@@ -333,7 +333,46 @@ export const StateMachine = object({
 })
 export type StateMachine = z.infer<typeof StateMachine>
 
-export const Behavior = z.discriminatedUnion('kind', [Interaction, Activity, StateMachine])
+/**
+ * One bar of a timeline: a task in a Gantt chart, or a span in a trace.
+ * Without `end` it is a milestone: one point in time.
+ */
+export const TimelineItem = object({
+  id: Id,
+  label: z.string().min(1),
+  /** Where it starts, in the timeline's unit. */
+  start: z.number(),
+  /** Where it ends. Omit for a milestone. */
+  end: z.number().optional(),
+  /** The item it is part of: a span's parent span, a task's summary task. */
+  parent: Id.optional(),
+  /** Where the item comes from, e.g. the log or the service that recorded it. */
+  source: z.string().optional(),
+  /** The entity that does the work. Its kind gives the bar its tone. */
+  entity: Id.optional(),
+  /** A short text drawn after the end of the bar, with a milestone mark. */
+  milestone: z.string().optional(),
+  description: z.string().optional(),
+})
+export type TimelineItem = z.infer<typeof TimelineItem>
+
+/**
+ * Work over time: a Gantt chart of tasks and milestones, or a trace of
+ * spans. Times are plain numbers; `unit` says what they count.
+ */
+export const Timeline = object({
+  kind: z.literal('timeline'),
+  id: Id,
+  name: z.string(),
+  summary: z.string(),
+  description: z.string().optional(),
+  /** What a time counts, e.g. "ms", "days" or "order of work". */
+  unit: z.string().optional(),
+  items: z.array(TimelineItem).min(1),
+})
+export type Timeline = z.infer<typeof Timeline>
+
+export const Behavior = z.discriminatedUnion('kind', [Interaction, Activity, StateMachine, Timeline])
 export type Behavior = z.infer<typeof Behavior>
 
 /** A use case (UML): something an actor does with the system. */

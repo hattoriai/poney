@@ -90,6 +90,36 @@ describe('walkthrough.setText', () => {
   })
 })
 
+describe('view.setText and behavior.setText', () => {
+  it('change the text of a lane, a note and a timeline item', async () => {
+    const { commerce } = await import('@hattoriai/poney-examples')
+    const { parseDocument } = await import('../validation/validate')
+    const { applyCommand } = await import('./commands')
+    const { ownership } = await import('@hattoriai/poney-ext-ownership')
+    const doc = parseDocument(commerce, { extensions: [ownership] })
+    let next = applyCommand(doc, { type: 'view.setText', viewId: 'payment-figure', path: ['lanes', 0, 'label'], value: 'Asks and keeps' })
+    next = applyCommand(next, { type: 'view.setText', viewId: 'payment-figure', path: ['notes', 0], value: 'One call crosses.' })
+    next = applyCommand(next, { type: 'behavior.setText', behaviorId: 'checkout-trace', path: ['items', 0, 'label'], value: 'POST /orders' })
+    const view = next.views.find((v) => v.id === 'payment-figure')
+    expect(view?.type === 'map' && view.lanes[0].label).toBe('Asks and keeps')
+    expect(view?.notes).toEqual(['One call crosses.'])
+    const trace = next.model.behaviors.find((b) => b.id === 'checkout-trace')
+    expect(trace?.kind === 'timeline' && trace.items[0].label).toBe('POST /orders')
+    expect(doc.views.find((v) => v.id === 'payment-figure')?.notes[0]).not.toBe('One call crosses.')
+  })
+
+  it('refuse an id, a type and a value the format does not allow', async () => {
+    const { commerce } = await import('@hattoriai/poney-examples')
+    const { parseDocument } = await import('../validation/validate')
+    const { applyCommand } = await import('./commands')
+    const { ownership } = await import('@hattoriai/poney-ext-ownership')
+    const doc = parseDocument(commerce, { extensions: [ownership] })
+    expect(() => applyCommand(doc, { type: 'view.setText', viewId: 'payment-figure', path: ['lanes', 0, 'id'], value: 'x' })).toThrow(/not text/)
+    expect(() => applyCommand(doc, { type: 'view.setText', viewId: 'payment-figure', path: ['layout', 'lines'], value: 'wavy' })).toThrow(/cannot be/)
+    expect(() => applyCommand(doc, { type: 'view.setText', viewId: 'nope', path: ['notes', 0], value: 'x' })).toThrow(/Unknown view/)
+  })
+})
+
 describe('behavior.rename', () => {
   it('renames a message inside a fragment, a state and a transition', async () => {
     const { commerce } = await import('@hattoriai/poney-examples')

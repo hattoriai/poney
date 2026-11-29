@@ -194,6 +194,48 @@
       "errorPaths": [
         "views.1.scope"
       ]
+    },
+    {
+      "file": "valid/map-figure.poney",
+      "valid": true,
+      "description": "A map drawn as a figure: lanes with a boundary, a frame, numbered steps, lines in a box, orthogonal lines, notes, a legend, and a badge, a tone and a line pattern in the presentation."
+    },
+    {
+      "file": "valid/timeline.poney",
+      "valid": true,
+      "description": "A trace as a timeline: nested spans, sources, an entity and a milestone."
+    },
+    {
+      "file": "invalid/timeline-bad-items.poney",
+      "valid": false,
+      "rule": "R17",
+      "description": "A timeline item names a parent that is not in the timeline, and another item ends before it starts.",
+      "errorPaths": [
+        "model.behaviors.0.items.1.parent",
+        "model.behaviors.0.items.2.end"
+      ]
+    },
+    {
+      "file": "invalid/timeline-parent-cycle.poney",
+      "valid": false,
+      "rule": "R17",
+      "description": "Two timeline items are each inside the other.",
+      "errorPaths": [
+        "model.behaviors.0.items.0.parent",
+        "model.behaviors.0.items.2.parent"
+      ]
+    },
+    {
+      "file": "invalid/map-lanes-and-steps.poney",
+      "valid": false,
+      "rule": "R18",
+      "description": "An entity is in two lanes, a group spans two lanes, a step names no relationship, and details name an entity that is not in the map.",
+      "errorPaths": [
+        "views.0.lanes.1.members.1",
+        "views.0.groups.0.members",
+        "views.0.steps.0",
+        "views.0.details.cache"
+      ]
     }
   ]
 }

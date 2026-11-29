@@ -34,6 +34,11 @@ export function sceneLines(scene: SceneBase, view: View): Map<string, LineShape>
   const out = new Map<string, LineShape>()
   if (view.type === 'map') {
     for (const e of (scene as MapScene).edges) {
+      if (e.points) {
+        const line = polyline(e.points, 8)
+        for (const r of e.relationships) out.set(`relationship:${r}`, { ...line, stepAt: 0.18, badge: { x: e.label.x + e.label.w / 2, y: e.label.y + e.label.h + 13 }, sign: { x: e.label.x + e.label.w + 13, y: e.label.y + e.label.h / 2 } })
+        continue
+      }
       const c = e.curve
       const shape: LineShape = {
         d: `M ${c[0].x} ${c[0].y} C ${c[1].x} ${c[1].y} ${c[2].x} ${c[2].y} ${c[3].x} ${c[3].y}`,

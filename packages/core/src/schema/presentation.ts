@@ -42,7 +42,12 @@ export const ElementOverride = object({
   height: z.number().positive().optional(),
   /** Emphasized elements draw a stronger outline. */
   emphasis: z.boolean().optional(),
+  /** A short tag in the corner of a box, e.g. "frozen". */
+  badge: z.string().min(1).optional(),
+  /** The pattern of a line, for one relationship. */
+  line: z.enum(['solid', 'dashed', 'dotted']).optional(),
 })
+export type ElementOverride = z.infer<typeof ElementOverride>
 
 export const Presentation = object({
   /** Style per entity kind, including extension kinds. */

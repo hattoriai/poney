@@ -80,5 +80,12 @@ export const commerce: PoneyDocumentInput = {
       'back-office': { icon: 'clipboard-list' },
       'store-operator': { icon: 'user-cog' },
     },
+    views: {
+      'payment-figure': {
+        'payment-service': { tone: 'lapis', badge: 'decides' },
+        'payment-db': { tone: 'malachite' },
+        'r-paystream-payment': { line: 'dashed' },
+      },
+    },
   },
 }

@@ -35,7 +35,7 @@ function Renderer({ scene, view }: { scene: MapScene; view: View }) {
   )
   return (
     <StoryProvider value={value}>
-      <MapStory scene={scene} />
+      <MapStory scene={scene} viewId={view.id} />
     </StoryProvider>
   )
 }

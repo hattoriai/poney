@@ -1,5 +1,6 @@
 import type { Entity, Relationship, PoneyDocument, View } from '../schema/document'
-import { Entity as EntitySchema, Relationship as RelationshipSchema } from '../schema/model'
+import { Behavior as BehaviorSchema, Entity as EntitySchema, Relationship as RelationshipSchema } from '../schema/model'
+import { View as ViewSchema } from '../schema/views'
 import { checkReferences, type ValidationIssue } from '../validation/validate'
 
 /**
@@ -32,6 +33,10 @@ export type Command =
   | { type: 'behavior.rename'; behaviorId: string; element: 'message' | 'state' | 'transition' | 'activityNode'; id: string; value: string }
   /** Changes one text field of a walkthrough, by its path inside the walkthrough, e.g. ["scenes", 2, "text"]. */
   | { type: 'walkthrough.setText'; walkthroughId: string; path: (string | number)[]; value: string }
+  /** Changes one text field of a view, by its path inside the view, e.g. ["lanes", 0, "label"] or ["notes", 1]. */
+  | { type: 'view.setText'; viewId: string; path: (string | number)[]; value: string }
+  /** Changes one text field of a behavior, by its path inside the behavior, e.g. ["items", 2, "label"]. */
+  | { type: 'behavior.setText'; behaviorId: string; path: (string | number)[]; value: string }
 
 export type CommandScope = 'semantic' | 'layout' | 'presentation'
 
@@ -189,7 +194,27 @@ function reduce(doc: PoneyDocument, c: Command): PoneyDocument {
       const walkthrough = setText(doc.walkthroughs[at], c.path, c.value)
       return { ...doc, walkthroughs: doc.walkthroughs.map((w, i) => (i === at ? walkthrough : w)) }
     }
+    case 'view.setText': {
+      const at = doc.views.findIndex((v) => v.id === c.viewId)
+      if (at < 0) throw new CommandError(`Unknown view "${c.viewId}"`)
+      const view = checked(ViewSchema, setText(doc.views[at], c.path, c.value), c.path)
+      return { ...doc, views: doc.views.map((v, i) => (i === at ? view : v)) }
+    }
+    case 'behavior.setText': {
+      const at = model.behaviors.findIndex((b) => b.id === c.behaviorId)
+      if (at < 0) throw new CommandError(`Unknown behavior "${c.behaviorId}"`)
+      const behavior = checked(BehaviorSchema, setText(model.behaviors[at], c.path, c.value), c.path)
+      return { ...doc, model: { ...model, behaviors: model.behaviors.map((b, i) => (i === at ? behavior : b)) } }
+    }
   }
+}
+
+/** The changed part, if it still has the shape the format needs: an id or a type is not free text. */
+function checked<T>(schema: { safeParse(v: unknown): { success: boolean } }, value: T, path: (string | number)[]): T {
+  const last = path[path.length - 1]
+  if (last === 'id' || last === 'type' || last === 'kind') throw new CommandError(`"${last}" is not text`)
+  if (!schema.safeParse(value).success) throw new CommandError(`"${path.join('.')}" cannot be "${String(value)}"`)
+  return value
 }
 
 /** Sets a text field by path, copying only the objects on the way. Only an existing text can change, or an optional one be added. */
@@ -214,6 +239,7 @@ function indexOfBehaviorsUsing(doc: PoneyDocument, id: string): string | undefin
   return doc.model.behaviors.find((b) => {
     if (b.kind === 'interaction') return b.participants.includes(id)
     if (b.kind === 'activity') return b.nodes.some((n) => n.performedBy === id)
+    if (b.kind === 'timeline') return b.items.some((t) => t.entity === id)
     return b.owner === id || b.transitions.some((t) => t.triggeredBy === id)
   })?.id
 }

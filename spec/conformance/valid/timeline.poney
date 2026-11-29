@@ -1,0 +1,106 @@
+{
+  "poneyVersion": "0.3.0",
+  "project": {
+    "id": "jobs",
+    "name": "Jobs",
+    "description": "A job runner."
+  },
+  "model": {
+    "entities": [
+      {
+        "id": "worker",
+        "kind": "service",
+        "name": "Worker",
+        "summary": "Runs the jobs."
+      },
+      {
+        "id": "runner",
+        "kind": "external",
+        "name": "Runner",
+        "summary": "Starts a process for each job."
+      },
+      {
+        "id": "log",
+        "kind": "database",
+        "name": "Job log",
+        "summary": "Lines of each job."
+      }
+    ],
+    "relationships": [
+      {
+        "id": "r-start",
+        "kind": "calls",
+        "source": "worker",
+        "target": "runner",
+        "label": "starts a job"
+      },
+      {
+        "id": "r-wait",
+        "kind": "calls",
+        "source": "worker",
+        "target": "runner",
+        "label": "waits for the end"
+      },
+      {
+        "id": "r-log",
+        "kind": "writes",
+        "source": "worker",
+        "target": "log",
+        "label": "writes the lines"
+      }
+    ],
+    "behaviors": [
+      {
+        "kind": "timeline",
+        "id": "one-job",
+        "name": "One job",
+        "summary": "The spans of one job.",
+        "unit": "ms",
+        "items": [
+          {
+            "id": "job",
+            "label": "job",
+            "start": 0,
+            "end": 120,
+            "source": "log"
+          },
+          {
+            "id": "start",
+            "label": "start",
+            "start": 5,
+            "end": 20,
+            "parent": "job",
+            "entity": "runner",
+            "source": "runner"
+          },
+          {
+            "id": "run",
+            "label": "run",
+            "start": 20,
+            "end": 110,
+            "parent": "job",
+            "source": "runner"
+          },
+          {
+            "id": "done",
+            "label": "done",
+            "start": 110,
+            "parent": "job",
+            "milestone": "the log has every line"
+          }
+        ]
+      }
+    ]
+  },
+  "views": [
+    {
+      "id": "trace",
+      "type": "timeline",
+      "title": "Trace",
+      "description": "One job.",
+      "category": "behavior",
+      "timeline": "one-job",
+      "axis": "time, from the log"
+    }
+  ]
+}

@@ -4,6 +4,16 @@ Every package in this repository has the same version. The format has its own ve
 
 ## Unreleased
 
+### Figures and timelines (format 0.3.0)
+
+- A map can read like a figure in a document. `lanes` put entities in columns (or rows), each with a heading; a lane's `boundary` draws a dashed line after it, such as "the network". `groups` draw a dashed frame with a title around entities that belong together. `steps` number lines in order. `details` write short lines in a box.
+- `layout.lines: "orthogonal"` draws a map's lines with straight segments and right angles, and shows every label. Curved lines stay the default.
+- Each view can have `notes`, drawn under the diagram, and a `legend` that says what each colour means.
+- Presentation overrides have a `badge` (a short tag in a box's corner) and a `line` pattern for one relationship. In a map, a tone set for one element fills its box and colours its line.
+- A new behaviour kind and view type, `timeline`: a Gantt chart or a trace. Items have a start, an end, a parent, a source and an entity; an item without an end, or with a `milestone` text, shows a milestone.
+- Rules R17 (timeline items) and R18 (lanes, groups, steps and details of a map). The Kestrel example has a trace and a figure.
+- In the Studio, double-click a lane's heading, a frame's title, a line in a box, a note, a legend label or a timeline item to change it. The change is in this view only (a timeline item, in its timeline), and Undo puts the old text back. Two new commands do it: `view.setText` and `behavior.setText`.
+
 ### Poney Studio
 
 - **Open inside** goes from a box to the views of its inside: the views whose `scope` is that box. It is in the box's right-click menu, and the inspector lists the same views under **Inside**.
