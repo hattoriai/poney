@@ -221,7 +221,7 @@ export function verifySources(doc: PoneyDocument, source: FileSource): Validatio
       }
       const lines = content.split('\n')
       if (r.line !== undefined && r.line > lines.length) issues.push({ path: `${at}.line`, message: `"${r.path}" has only ${lines.length} lines`, severity: 'error', code: 'source-not-found' })
-      if (r.symbol && !content.includes(r.symbol.split(/[.#:]/).pop()!)) issues.push({ path: `${at}.symbol`, message: `"${r.path}" does not mention "${r.symbol}"`, severity: 'error', code: 'source-not-found', hint: 'Use the name as it is written in the file.' })
+      if (r.symbol && !content.includes(r.symbol.split(/[.#:\\]/).pop()!)) issues.push({ path: `${at}.symbol`, message: `"${r.path}" does not mention "${r.symbol}"`, severity: 'error', code: 'source-not-found', hint: 'Use the name as it is written in the file.' })
     }),
   )
   return issues

@@ -4,6 +4,18 @@ Every package in this repository has the same version. The format has its own ve
 
 ## Unreleased
 
+### Guides for each language
+
+- A short guide for each of 12 languages and their main frameworks: TypeScript and JavaScript, Python, Java, Kotlin, C#, Go, Rust, PHP, Ruby, Elixir and Erlang, Swift, and C and C++. Each one says what a component, an interface and a class are in that language, where the schema and the entry points are, what the code hides, and how to cite its tests.
+- `poney brief --lang <language>` and `poney_guide` with `language` give one guide. The main guide lists them all, but not their text.
+- `poney check` names the guide of each language that a document describes. In an MCP session, it stops once the agent has read that guide.
+- Your own rules: `.poney/guide.md` in a repository and `~/.poney/guide.md` for you. `poney brief --repo <folder>` and `poney_guide` with `repo` add them, with the languages found in the repository. A check against a repository with its own guide names it.
+
+### CLI
+
+- `poney brief` writes the whole guide when a program reads it through a pipe. Before, the output stopped after about 8 KB, so an agent that ran it from a tool got a cut guide. The same applies to every command with long output.
+- `poney check` finds a source symbol written with backslashes, such as `App\Models\Order`.
+
 ### Format 0.3.0
 
 - Class diagrams (UML). A new entity kind `class`. A class or an interface can have `attributes` and `operations`, and a class can be `abstract`. New relationship kinds: `extends`, `association`, `aggregation` and `composition`. An association, an aggregation or a composition can have a `multiplicity` at each end.

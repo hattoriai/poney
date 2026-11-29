@@ -9,7 +9,7 @@ You write the content as one JSON document (a `.poney` file). You never write co
 
 ## The loop
 
-1. Read the code: for a change, the diff, the files around it and the tests; for a tour, the entry points, the main modules and the tests.
+1. Read the code: for a change, the diff, the files around it and the tests; for a tour, the entry points, the main modules and the tests. When you meet a language, read its guide first (see "Guides for each language" at the end).
 2. Write the document (shape below; the part for your kind and a full example follow this guide).
 3. **Copy code, do not retype it.** `poney excerpt <repo> <path> <from>-<to>` (or the `poney_excerpt` tool) prints a code block with `start` and `text`, copied from the file.
 4. **Check** it against the code: `poney check file.poney --git <repo>@<rev>`, or the `poney_check` tool with `repo` and `rev`. `rev` is a commit, a range `<base>..<head>`, or `working` for the files on disk. Besides the format, this proves that every line of code you show is where you say it is, that every test you cite exists, and that every path in `sourceRefs` exists. Fix every error — the hints say where the right line or file is. Read every warning: each one names a reason the walkthrough reads badly, and how to fix it.

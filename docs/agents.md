@@ -23,7 +23,7 @@ In another MCP client, use `poney-mcp` as the server command, or `npx` with the 
 
 | Tool | What it does |
 |---|---|
-| `poney_guide` | Returns the guide and a worked example for a change walkthrough (default) or a tour (`topic: "tour"`). |
+| `poney_guide` | Returns the guide and a worked example for a change walkthrough (default) or a tour (`topic: "tour"`). With `language`, returns the guide for one language instead. With `repo`, adds the repository's languages and its own guide. |
 | `poney_schema` | Returns the document’s JSON Schema for structured output. |
 | `poney_check` | Reports errors and warnings with hints. Pass `repo` to check excerpts, diffs, cited tests and `sourceRefs` against the code. Set `rev` to a commit, a range (`a..b`) or `working` for uncommitted changes. |
 | `poney_render` | Renders a scene or view as a PNG. Defaults to the document open in Studio. |
@@ -39,6 +39,8 @@ In another MCP client, use `poney-mcp` as the server command, or `npx` with the 
 
 ```sh
 poney brief                                   # authoring guide and example (add --tour for a tour)
+poney brief --lang elixir                     # the guide for one language
+poney brief --repo .                          # add this repository's languages and its own guide
 poney check lockout.poney                     # validate a document
 poney check tour.poney --git .                # check excerpts and references against the code
 poney render lockout.poney --scene states     # export one scene as a PNG
@@ -63,6 +65,21 @@ For a tour, call `poney_open`, then `poney_wait`. Answer each question with `pon
 ## What makes a good walkthrough
 
 Give each scene one thing to explain. Copy the relevant lines from the source file, and name the test that covers the case you describe. `poney brief` prints the [authoring guide](../packages/agent/brief.md) with instructions for a [change walkthrough](../packages/agent/brief-change.md) or a [tour](../packages/agent/brief-tour.md).
+
+## Guides for each language
+
+The main guide is the same for every language. A short guide for each language says how that language maps onto Poney: what a component, an interface and a class are, where the schema and the entry points are, what the code hides (macros, callbacks, generated code) and how to cite its tests. There are guides for TypeScript and JavaScript, Python, Java, Kotlin, C#, Go, Rust, PHP, Ruby, Elixir and Erlang, Swift, and C and C++.
+
+The main guide lists them, and an agent reads one when it starts to read code in that language. `poney check` reminds it: when a document describes code in a language, the check names that language's guide. In an MCP session, the reminder stops once the agent has read the guide.
+
+## Your own guide
+
+Add rules that the guide cannot know, in plain Markdown:
+
+- `.poney/guide.md` in a repository: the team's rules, kept with the code. For example, "We call them contexts, not services" or "Show each Oban worker as an activity".
+- `~/.poney/guide.md`: your own rules, for every repository.
+
+`poney brief --repo <folder>`, and `poney_guide` with `repo`, add both to the guide. `poney brief` and `poney_guide` without a repository add yours. When an agent checks a document against a repository with its own guide that the agent has not read, the check names it.
 
 ## Mermaid
 

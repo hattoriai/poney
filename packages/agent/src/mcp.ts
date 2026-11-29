@@ -13,7 +13,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
 import { renderScenePng } from '@hattoriai/poney-render'
-import { brief, check, example, excerpt, outline, schema, type Input, type Topic } from './ops'
+import { brief, check, example, excerpt, outline, schema, type GuidesRead, type Input, type Topic } from './ops'
+import { findLanguage, LANGUAGES, languageGuide, ownGuides, repositoryGuide } from './guides'
 import { attachOrStart } from './live/hub'
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { isAbsolute, resolve } from 'node:path'
@@ -79,18 +80,37 @@ async function dropped(next: { walkthroughs: { id: string }[]; views: { id: stri
 const SAVED = 'Saved in its workspace. It shows when the person opens that workspace.'
 const noWindow = () => `No Studio window is open. Ask the person to open ${live.studioUrl}.`
 
+/** The guides this session has read, so a check does not ask for them again. */
+const guidesRead: GuidesRead = { languages: new Set(), repos: new Set() }
+
 server.registerTool(
   'poney_guide',
   {
     title: 'How to write a Poney walkthrough',
     description:
-      'Returns the guide for writing a walkthrough (what each part is for, refs, limits, the check-and-render loop) and a complete valid example. Topic "change" explains one change (a commit, a pull request); topic "tour" teaches a codebase as it is. Read it before writing a document.',
-    inputSchema: { topic: z.enum(['change', 'tour']).optional().describe('"change" (default) or "tour".') },
+      'Returns the guide for writing a walkthrough (what each part is for, refs, limits, the check-and-render loop) and a complete valid example. Topic "change" explains one change (a commit, a pull request); topic "tour" teaches a codebase as it is. Read it before writing a document. With `language`, returns only the guide for that language: call it when you start to read code in a language. With `repo`, adds the languages of the repository and its own guide (.poney/guide.md).',
+    inputSchema: {
+      topic: z.enum(['change', 'tour']).optional().describe('"change" (default) or "tour".'),
+      language: z.string().optional().describe(`A language guide instead of the main guide: ${LANGUAGES.map((l) => l.id).join(', ')}.`),
+      repo: z.string().optional().describe('Path of the repository you explain: adds its languages and its own guide.'),
+    },
     annotations: { readOnlyHint: true },
   },
   async (args) => {
+    if (args.language) {
+      const lang = findLanguage(args.language)
+      if (!lang) return text(`No guide for "${args.language}". Guides: ${LANGUAGES.map((l) => l.id).join(', ')}.`, true)
+      guidesRead.languages.add(lang.id)
+      return text(languageGuide(lang.id)!)
+    }
     const topic: Topic = args.topic ?? 'change'
-    return text(`${brief(topic)}\n\n## Example\n\n\`\`\`json\n${example(topic)}\`\`\``)
+    let own = ownGuides().map((g) => `\n\n## From ${g.label}\n\n${g.text}`).join('')
+    if (args.repo) {
+      const repo = resolve(args.repo)
+      guidesRead.repos.add(repo)
+      own = `\n\n${repositoryGuide(repo)}`
+    }
+    return text(`${brief(topic)}${own}\n\n## Example\n\n\`\`\`json\n${example(topic)}\`\`\``)
   },
 )
 
@@ -122,7 +142,7 @@ server.registerTool(
   async (args) => {
     const input = await inputOrLive(args)
     if (!input) return text('Give a document or a path. Nothing is open in the Studio.', true)
-    const { result, report } = check(input, { repo: args.repo, rev: args.rev, diff: args.diff })
+    const { result, report } = check(input, { repo: args.repo ? resolve(args.repo) : undefined, rev: args.rev, diff: args.diff }, guidesRead)
     return text([report, result?.ok ? outline(result) : ''].filter(Boolean).join('\n\n'), !result?.ok)
   },
 )

@@ -43,6 +43,15 @@ describe('poney MCP server', () => {
     expect(tour).toContain('"kind": "tour"')
   })
 
+  it('gives a language guide, and stops asking for it once read', async () => {
+    const doc = { poneyVersion: '0.3.0', project: { id: 'p', name: 'P' }, model: { entities: [{ id: 'a', kind: 'component', name: 'Billing', summary: 'Bills.', technology: 'Rust crate' }], relationships: [] } }
+    expect(textOf(await call('poney_check', { document: doc }))).toContain('poney brief --lang rust')
+    expect(textOf(await call('poney_guide', { language: 'rust' }))).toMatch(/^# Rust/)
+    expect(textOf(await call('poney_check', { document: doc }))).not.toContain('poney brief --lang rust')
+    const r = await call('poney_guide', { language: 'cobol' })
+    expect(r.isError).toBe(true)
+  })
+
   it('checks a document and explains a mistake', async () => {
     expect(textOf(await call('poney_check', { path: examplePath }))).toContain('Valid.')
     const doc = JSON.parse(readFileSync(examplePath, 'utf8'))
