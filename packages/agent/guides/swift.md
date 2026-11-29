@@ -4,7 +4,7 @@ This guide maps Swift apps, Swift packages and Vapor servers onto Poney's entiti
 
 ## Parts of the code
 
-- A Vapor server is a `service`. Poney has no kind for a mobile or desktop app: model an app, or an app extension (widget, share extension), as a `web-app` (the closest client kind), with `technology` "iOS app" or "macOS app". A Swift package that others import is a `library`.
+- A Vapor server is a `service`. An iOS or iPadOS app is a `mobile-app` and a macOS app is a `desktop-app`, with `technology` "iOS app" or "macOS app". An app extension (widget, share extension) is a `component` inside its app. A Swift package that others import is a `library`.
 - A `component` is a module: a target in `Package.swift` (`.target`, `.executableTarget`), with its code in `Sources/<Target>/`, or a target in the Xcode project. Inside a large target, a feature folder is a `component` too.
 - `target(dependencies:)` in `Package.swift` and linked frameworks give `depends-on` relationships between modules.
 - Set `technology` to what the part is: "SwiftUI view", "Observable view model", "UIKit view controller", "Swift actor", "SwiftData model", "Vapor controller", "Fluent model".

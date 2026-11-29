@@ -25,6 +25,28 @@
             "repository": {
               "type": "string"
             },
+            "repositories": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "default": []
+            },
             "defaultView": {
               "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
             }
@@ -79,6 +101,8 @@
                           "person",
                           "system",
                           "web-app",
+                          "mobile-app",
+                          "desktop-app",
                           "service",
                           "gateway",
                           "database",
@@ -108,6 +132,9 @@
                     "type": "string"
                   },
                   "parent": {
+                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                  },
+                  "repository": {
                     "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
                   },
                   "technology": {
@@ -1025,6 +1052,9 @@
                     },
                     "default": {}
                   },
+                  "scope": {
+                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                  },
                   "ext": {
                     "$ref": "#/definitions/PoneyDocument/properties/model/properties/entities/items/properties/ext",
                     "default": {}
@@ -1127,6 +1157,9 @@
                   "positions": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
                   },
+                  "scope": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                  },
                   "ext": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
                   },
@@ -1201,6 +1234,9 @@
                   "positions": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
                   },
+                  "scope": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                  },
                   "ext": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
                   },
@@ -1239,6 +1275,9 @@
                   },
                   "positions": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
+                  },
+                  "scope": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
                   },
                   "ext": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
@@ -1287,6 +1326,9 @@
                   "positions": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
                   },
+                  "scope": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                  },
                   "ext": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
                   },
@@ -1329,6 +1371,9 @@
                   },
                   "positions": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
+                  },
+                  "scope": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
                   },
                   "ext": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
@@ -1382,6 +1427,9 @@
                   "positions": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
                   },
+                  "scope": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                  },
                   "ext": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
                   },
@@ -1420,6 +1468,9 @@
                   },
                   "positions": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
+                  },
+                  "scope": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
                   },
                   "ext": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
@@ -1463,6 +1514,9 @@
                   },
                   "positions": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
+                  },
+                  "scope": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
                   },
                   "ext": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
@@ -1520,6 +1574,9 @@
                   },
                   "positions": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
+                  },
+                  "scope": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
                   },
                   "ext": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
@@ -1587,6 +1644,9 @@
                   },
                   "positions": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
+                  },
+                  "scope": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
                   },
                   "ext": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
@@ -1731,6 +1791,9 @@
                           "positions": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
                           },
+                          "scope": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                          },
                           "ext": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
                           },
@@ -1777,6 +1840,9 @@
                           "positions": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
                           },
+                          "scope": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                          },
                           "ext": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
                           },
@@ -1811,6 +1877,9 @@
                           "positions": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
                           },
+                          "scope": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                          },
                           "ext": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
                           },
@@ -1844,6 +1913,9 @@
                           },
                           "positions": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
+                          },
+                          "scope": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
                           },
                           "ext": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
@@ -1881,6 +1953,9 @@
                           },
                           "positions": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
+                          },
+                          "scope": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
                           },
                           "ext": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
@@ -1928,6 +2003,9 @@
                           "positions": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
                           },
+                          "scope": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                          },
                           "ext": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
                           },
@@ -1964,6 +2042,9 @@
                           },
                           "positions": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
+                          },
+                          "scope": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
                           },
                           "ext": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
@@ -2005,6 +2086,9 @@
                           "positions": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
                           },
+                          "scope": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                          },
                           "ext": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
                           },
@@ -2038,6 +2122,9 @@
                           },
                           "positions": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
+                          },
+                          "scope": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
                           },
                           "ext": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
@@ -2079,6 +2166,9 @@
                           },
                           "positions": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
+                          },
+                          "scope": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
                           },
                           "ext": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
@@ -2334,6 +2424,9 @@
                           "test": {
                             "type": "string"
                           },
+                          "repository": {
+                            "type": "string"
+                          },
                           "missing": {
                             "type": "boolean",
                             "default": false
@@ -2362,6 +2455,9 @@
                         "type": "object",
                         "properties": {
                           "path": {
+                            "type": "string"
+                          },
+                          "repository": {
                             "type": "string"
                           },
                           "title": {
@@ -2696,6 +2792,18 @@
                 "tone": "tyrian",
                 "icon": "app-window",
                 "label": "Web app"
+              },
+              "mobile-app": {
+                "shape": "card",
+                "tone": "tyrian",
+                "icon": "smartphone",
+                "label": "Mobile app"
+              },
+              "desktop-app": {
+                "shape": "card",
+                "tone": "tyrian",
+                "icon": "monitor",
+                "label": "Desktop app"
               },
               "gateway": {
                 "shape": "card",

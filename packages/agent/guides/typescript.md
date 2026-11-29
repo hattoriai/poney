@@ -5,7 +5,7 @@ This guide maps TypeScript and JavaScript code, its Node and React frameworks an
 ## Parts of the code
 
 - A folder of modules with one purpose (`src/billing/`, a NestJS module, a feature folder) is a `component`. One file is a `component` only when it is a large part on its own. Give the folder as `sourceRefs`.
-- A Node program (an Express, Fastify or NestJS server, a worker) is a `service`. A React single-page app is a `web-app`. A Next.js app is a `web-app` with its own server code: model its route handlers and server actions as `component`s inside it.
+- A Node program (an Express, Fastify or NestJS server, a worker) is a `service`. A React single-page app is a `web-app`. A React Native or Expo app is a `mobile-app`; an Electron or Tauri app is a `desktop-app`. A Next.js app is a `web-app` with its own server code: model its route handlers and server actions as `component`s inside it.
 - A monorepo (npm, pnpm or Yarn workspaces, often under `apps/` and `packages/`) is a `system`. Each app is a `service` or `web-app`; each shared package is a `library` or a `component`. Its `package.json` `name` is the name people use.
 - Set `technology` to what the code is: "Express router", "NestJS module", "React component", "Next.js route handler", "Prisma schema".
 - For `symbol`, give the exported name as written: `createOrder`, `OrdersService`. For a method, `OrdersService.create` works; the check looks for the part after the last `.`.

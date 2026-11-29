@@ -4,7 +4,7 @@ This guide maps C and C++ code, built with CMake, Meson or Make, onto Poney's en
 
 ## Parts of the code
 
-- An executable (a server, a daemon, a command-line tool) is a `service`. Poney has no kind for a desktop app: model a GUI program as a `web-app` (the closest client kind), with `technology` "Qt app" or "desktop app". A library that other programs link is a `library`; a library target inside one program is a `component`.
+- An executable (a server, a daemon, a command-line tool) is a `service`. A GUI program is a `desktop-app`, with `technology` such as "Qt app". A library that other programs link is a `library`; a library target inside one program is a `component`.
 - The build file names the parts. CMake: `add_library`, `add_executable` and `add_subdirectory` in `CMakeLists.txt`. Meson: `library()` and `executable()` in `meson.build`. Make: the targets in the `Makefile`.
 - `target_link_libraries(a PRIVATE b)` (CMake) and `dependencies:` (Meson) give `depends-on` relationships between targets.
 - Inside a target, a `component` is a folder or a module: a `.h` and its `.c` or `.cpp`. Set `technology` to "CMake library", "C module", "C++ class", "C++ template", "Qt widget".

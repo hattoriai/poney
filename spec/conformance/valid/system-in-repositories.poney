@@ -1,0 +1,101 @@
+{
+  "poneyVersion": "0.3.0",
+  "project": {
+    "id": "shop",
+    "name": "Shop",
+    "description": "A shop in two repositories.",
+    "repositories": [
+      {
+        "id": "api",
+        "url": "https://example.com/api.git"
+      },
+      {
+        "id": "mobile",
+        "url": "https://example.com/mobile.git"
+      }
+    ]
+  },
+  "model": {
+    "entities": [
+      {
+        "id": "shop",
+        "kind": "system",
+        "name": "Shop",
+        "summary": "The shop.",
+        "repository": "api"
+      },
+      {
+        "id": "app",
+        "kind": "mobile-app",
+        "name": "Shop app",
+        "summary": "The app.",
+        "parent": "shop",
+        "repository": "mobile",
+        "sourceRefs": [
+          {
+            "path": "src/App.tsx"
+          }
+        ]
+      },
+      {
+        "id": "desk",
+        "kind": "desktop-app",
+        "name": "Till",
+        "summary": "The till in each store.",
+        "parent": "shop"
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "name": "API",
+        "summary": "Answers the app.",
+        "parent": "shop",
+        "sourceRefs": [
+          {
+            "path": "cmd/api/main.go"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "id": "r-app-api",
+        "kind": "calls",
+        "source": "app",
+        "target": "api",
+        "label": "Calls"
+      }
+    ]
+  },
+  "views": [
+    {
+      "id": "context",
+      "type": "map",
+      "title": "Context",
+      "description": "The shop.",
+      "category": "overview",
+      "entities": [
+        "shop",
+        "app",
+        "desk",
+        "api"
+      ],
+      "collapsed": [
+        "shop"
+      ]
+    },
+    {
+      "id": "inside",
+      "type": "map",
+      "title": "Inside the shop",
+      "description": "Its apps and services.",
+      "category": "overview",
+      "scope": "shop",
+      "entities": [
+        "app",
+        "desk",
+        "api"
+      ]
+    }
+  ]
+}

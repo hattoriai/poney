@@ -16,6 +16,10 @@ export const commerce: PoneyDocumentInput = {
     description:
       'An online store built from small services. Customers browse, fill a cart and check out; the platform reserves stock, takes payment through Paystream, and emails the customer. Operators manage products, stock and fulfilment from the back office.',
     repository: 'github.com/kestrel/commerce',
+    repositories: [
+      { id: 'commerce', url: 'https://github.com/kestrel/commerce', description: 'The services, the storefront and the back office.' },
+      { id: 'mobile', url: 'https://github.com/kestrel/mobile', description: 'The iOS and Android app.' },
+    ],
     defaultView: 'architecture',
   },
   extensions: [{ name: 'ownership', version: '0.1.0' }],

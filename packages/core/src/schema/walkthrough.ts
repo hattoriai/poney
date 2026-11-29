@@ -50,6 +50,8 @@ const Hunk = object({ header: z.string().optional(), lines: z.array(DiffLine).mi
 export const CodeBlock = z
   .object({
     path: z.string(),
+    /** The repository the file is in, by its id in `project.repositories`. Default: the document's main one. */
+    repository: z.string().optional(),
     /** What this part of the code does, e.g. "Order.Decline". */
     title: z.string().optional(),
     hunks: z.array(Hunk).min(1).optional(),
@@ -115,7 +117,7 @@ export const Scene = object({
    * Evidence: a test, a check, a run. `source` is the file, `test` the name of
    * the test in it. `missing` marks proof that does not exist yet.
    */
-  proof: z.array(object({ text: z.string(), source: z.string().optional(), test: z.string().optional(), missing: z.boolean().default(false) })).default([]),
+  proof: z.array(object({ text: z.string(), source: z.string().optional(), test: z.string().optional(), repository: z.string().optional(), missing: z.boolean().default(false) })).default([]),
   /** A question for the reader: a decision in a change, a check of understanding in a tour. */
   question: z.string().optional(),
   /** More questions, when one is not enough. */

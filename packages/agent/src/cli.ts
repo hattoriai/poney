@@ -7,13 +7,14 @@ import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { toJSON } from '@hattoriai/poney-core'
 import { renderScene, renderScenePng } from '@hattoriai/poney-render'
-import { brief, check, example, excerpt, outline, readInput, schema } from './ops'
+import { brief, check, example, excerpt, folderAt, outline, readInput, schema } from './ops'
 import { findLanguage, LANGUAGES, languageGuide, ownGuides, repositoryGuide } from './guides'
 
 /** Each command's usage, and what it does. */
 const COMMANDS: Record<string, string> = {
-  check: `poney check <file> [--json] [--git <repo>[@<commit, a..b, or working>]] [--diff <file>]
-  Checks a document. With --git or --diff, also checks its code blocks against the change.`,
+  check: `poney check <file> [--json] [--git <repo>[@<commit, a..b, or working>]] [--git <id>=<repo>[@<commit or working>]…] [--diff <file>]
+  Checks a document. With --git or --diff, also checks its code blocks against the change.
+  When the code is in several repositories, give each other one by its id in project.repositories.`,
   render: `poney render <file> [--walkthrough id] [--scene id|overview] [--view id] [--mode before|change|after] [--theme light|dark] [--format png|svg] [--out path]
   Draws a view or a walkthrough scene as a PNG or an SVG. Default: the first walkthrough's overview, as a PNG next to the file.`,
   brief: `poney brief [--tour] [--repo <folder>]
@@ -59,7 +60,7 @@ function parse() {
       theme: { type: 'string' },
       format: { type: 'string' },
       out: { type: 'string', short: 'o' },
-      git: { type: 'string' },
+      git: { type: 'string', multiple: true },
       diff: { type: 'string' },
       tour: { type: 'boolean' },
       lang: { type: 'string' },
@@ -80,8 +81,12 @@ async function main(): Promise<number> {
   switch (command) {
     case 'check': {
       if (!file) return usage()
-      const [repo, rev] = values.git ? (values.git.includes('@') ? [values.git.slice(0, values.git.lastIndexOf('@')), values.git.slice(values.git.lastIndexOf('@') + 1)] : [values.git, 'HEAD']) : []
-      const { result, report } = check({ path: file }, { repo, rev, diff: values.diff ? readFileSync(values.diff, 'utf8') : undefined })
+      // --git <folder>[@rev] is the main repository; --git <id>=<folder>[@rev] is another one, by its id.
+      const named = (values.git ?? []).filter((g) => /^[a-z0-9][a-z0-9-_.]*=/.test(g))
+      const main = (values.git ?? []).find((g) => !named.includes(g))
+      const { folder: repo, rev } = main ? folderAt(main) : { folder: undefined, rev: undefined }
+      const repos = Object.fromEntries(named.map((g) => [g.slice(0, g.indexOf('=')), g.slice(g.indexOf('=') + 1)]))
+      const { result, report } = check({ path: file }, { repo, rev, repos, diff: values.diff ? readFileSync(values.diff, 'utf8') : undefined })
       if (values.json) console.log(JSON.stringify({ ok: result?.ok ?? false, errors: result?.errors ?? [], warnings: result?.warnings ?? [] }, null, 2))
       else console.log([report, result?.ok ? outline(result) : ''].filter(Boolean).join('\n'))
       return result?.ok ? 0 : 1

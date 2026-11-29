@@ -2,7 +2,6 @@ import type { PoneyDocumentInput } from '@hattoriai/poney-core'
 
 type EntityInput = NonNullable<NonNullable<PoneyDocumentInput['model']>['entities']>[number]
 
-const REPO = 'github.com/kestrel/commerce'
 
 export const entities: EntityInput[] = [
   // ── People ────────────────────────────────────────────────────────────────
@@ -31,7 +30,19 @@ export const entities: EntityInput[] = [
     description:
       'A set of small services behind one API gateway. Each service owns its data. Services talk synchronously over gRPC for requests that need an answer now, and through the event bus for everything that can happen later.',
     ext: { ownership: { team: 'team-platform' } },
-    sourceRefs: [{ path: 'README.md', repository: REPO }],
+    sourceRefs: [{ path: 'README.md' }],
+  },
+  {
+    id: 'mobile-app',
+    kind: 'mobile-app',
+    name: 'Kestrel app',
+    parent: 'kestrel',
+    summary: 'The shop on iOS and Android: browse, buy and follow orders.',
+    technology: 'React Native',
+    repository: 'mobile',
+    ext: { ownership: { team: 'team-web' } },
+    tags: ['customer-facing'],
+    sourceRefs: [{ path: 'src/App.tsx' }],
   },
   {
     id: 'storefront',
@@ -42,7 +53,7 @@ export const entities: EntityInput[] = [
     technology: 'Next.js 15',
     ext: { ownership: { team: 'team-web' } },
     tags: ['customer-facing'],
-    sourceRefs: [{ path: 'apps/storefront/app/layout.tsx', repository: REPO }],
+    sourceRefs: [{ path: 'apps/storefront/app/layout.tsx' }],
   },
   {
     id: 'back-office',
@@ -53,7 +64,7 @@ export const entities: EntityInput[] = [
     technology: 'React · Vite',
     ext: { ownership: { team: 'team-ops-tooling' } },
     tags: ['internal'],
-    sourceRefs: [{ path: 'apps/back-office/src/main.tsx', repository: REPO }],
+    sourceRefs: [{ path: 'apps/back-office/src/main.tsx' }],
   },
   {
     id: 'api-gateway',
@@ -65,7 +76,7 @@ export const entities: EntityInput[] = [
       'Terminates TLS, applies rate limits, asks the auth service to verify the session on every request, and forwards the call to the owning service.',
     technology: 'Envoy',
     ext: { ownership: { team: 'team-platform' } },
-    sourceRefs: [{ path: 'infra/gateway/envoy.yaml', repository: REPO }],
+    sourceRefs: [{ path: 'infra/gateway/envoy.yaml' }],
   },
   {
     id: 'auth-service',
@@ -79,8 +90,8 @@ export const entities: EntityInput[] = [
     ext: { ownership: { team: 'team-identity' } },
     tags: ['security'],
     sourceRefs: [
-      { path: 'services/auth/cmd/auth/main.go', repository: REPO },
-      { path: 'services/auth/internal/sessions/service.go', line: 42, symbol: 'CreateSession', repository: REPO },
+      { path: 'services/auth/cmd/auth/main.go' },
+      { path: 'services/auth/internal/sessions/service.go', line: 42, symbol: 'CreateSession' },
     ],
   },
   {
@@ -92,7 +103,7 @@ export const entities: EntityInput[] = [
     description: 'The source of truth for what the store sells and for how much. Product pages are cached in Redis.',
     technology: 'Kotlin · Spring Boot',
     ext: { ownership: { team: 'team-catalog' } },
-    sourceRefs: [{ path: 'services/catalog/src/main/kotlin/CatalogApplication.kt', repository: REPO }],
+    sourceRefs: [{ path: 'services/catalog/src/main/kotlin/CatalogApplication.kt' }],
   },
   {
     id: 'cart-service',
@@ -103,7 +114,7 @@ export const entities: EntityInput[] = [
     description: 'Carts live in Redis for 30 days. Prices are refreshed from the catalog whenever the cart is read.',
     technology: 'Node.js · TypeScript',
     ext: { ownership: { team: 'team-web' } },
-    sourceRefs: [{ path: 'services/cart/src/server.ts', repository: REPO }],
+    sourceRefs: [{ path: 'services/cart/src/server.ts' }],
   },
   {
     id: 'order-service',
@@ -117,8 +128,8 @@ export const entities: EntityInput[] = [
     ext: { ownership: { team: 'team-checkout' } },
     tags: ['critical-path'],
     sourceRefs: [
-      { path: 'services/orders/cmd/orders/main.go', repository: REPO },
-      { path: 'services/orders/internal/checkout/orchestrator.go', line: 61, symbol: 'Orchestrator.Checkout', repository: REPO },
+      { path: 'services/orders/cmd/orders/main.go' },
+      { path: 'services/orders/internal/checkout/orchestrator.go', line: 61, symbol: 'Orchestrator.Checkout' },
     ],
   },
   {
@@ -133,8 +144,8 @@ export const entities: EntityInput[] = [
     ext: { ownership: { team: 'team-payments' } },
     tags: ['pci-scope', 'critical-path'],
     sourceRefs: [
-      { path: 'services/payments/internal/authorize.go', line: 28, symbol: 'Authorize', repository: REPO },
-      { path: 'services/payments/internal/webhooks/handler.go', repository: REPO },
+      { path: 'services/payments/internal/authorize.go', line: 28, symbol: 'Authorize' },
+      { path: 'services/payments/internal/webhooks/handler.go' },
     ],
   },
   {
@@ -147,7 +158,7 @@ export const entities: EntityInput[] = [
       'Reservations hold stock for 15 minutes during checkout. A paid order commits them; a cancelled order releases them.',
     technology: 'Kotlin · Spring Boot',
     ext: { ownership: { team: 'team-fulfilment' } },
-    sourceRefs: [{ path: 'services/inventory/src/main/kotlin/reservations/ReservationService.kt', repository: REPO }],
+    sourceRefs: [{ path: 'services/inventory/src/main/kotlin/reservations/ReservationService.kt' }],
   },
   {
     id: 'notification-service',
@@ -157,7 +168,7 @@ export const entities: EntityInput[] = [
     summary: 'Sends order confirmations and shipping updates by email.',
     technology: 'Node.js · TypeScript',
     ext: { ownership: { team: 'team-web' } },
-    sourceRefs: [{ path: 'services/notifications/src/consumers/orders.ts', repository: REPO }],
+    sourceRefs: [{ path: 'services/notifications/src/consumers/orders.ts' }],
   },
   {
     id: 'retry-worker',
@@ -169,7 +180,7 @@ export const entities: EntityInput[] = [
       'Runs every minute. Finds orders in Payment failed whose 30-minute window has closed, cancels them, releases their reservations and publishes OrderCancelled.',
     technology: 'Go',
     ext: { ownership: { team: 'team-checkout' } },
-    sourceRefs: [{ path: 'services/orders/cmd/retry-window/main.go', repository: REPO }],
+    sourceRefs: [{ path: 'services/orders/cmd/retry-window/main.go' }],
   },
   {
     id: 'identity-db',
@@ -261,7 +272,7 @@ export const entities: EntityInput[] = [
     parent: 'order-service',
     summary: 'gRPC and HTTP handlers for checkout and order queries.',
     technology: 'connect-go',
-    sourceRefs: [{ path: 'services/orders/internal/api/handlers.go', repository: REPO }],
+    sourceRefs: [{ path: 'services/orders/internal/api/handlers.go' }],
   },
   {
     id: 'checkout-orchestrator',
@@ -269,7 +280,7 @@ export const entities: EntityInput[] = [
     name: 'Checkout orchestrator',
     parent: 'order-service',
     summary: 'Runs the checkout steps in order and undoes them on failure.',
-    sourceRefs: [{ path: 'services/orders/internal/checkout/orchestrator.go', line: 61, repository: REPO }],
+    sourceRefs: [{ path: 'services/orders/internal/checkout/orchestrator.go', line: 61 }],
   },
   {
     id: 'event-publisher',
@@ -277,7 +288,7 @@ export const entities: EntityInput[] = [
     name: 'Outbox publisher',
     parent: 'order-service',
     summary: 'Reads the outbox table and publishes events to the bus.',
-    sourceRefs: [{ path: 'services/orders/internal/outbox/publisher.go', repository: REPO }],
+    sourceRefs: [{ path: 'services/orders/internal/outbox/publisher.go' }],
   },
   {
     id: 'order-domain',
@@ -285,7 +296,7 @@ export const entities: EntityInput[] = [
     name: 'Order domain',
     parent: 'order-service',
     summary: 'The order aggregate and its lifecycle rules.',
-    sourceRefs: [{ path: 'services/orders/internal/domain/order.go', line: 18, symbol: 'Order', repository: REPO }],
+    sourceRefs: [{ path: 'services/orders/internal/domain/order.go', line: 18, symbol: 'Order' }],
   },
   {
     id: 'pricing',
@@ -293,7 +304,7 @@ export const entities: EntityInput[] = [
     name: 'Pricing',
     parent: 'order-service',
     summary: 'Calculates subtotals, tax and shipping.',
-    sourceRefs: [{ path: 'services/orders/internal/pricing/totals.go', repository: REPO }],
+    sourceRefs: [{ path: 'services/orders/internal/pricing/totals.go' }],
   },
   {
     id: 'payment-port',
@@ -305,7 +316,7 @@ export const entities: EntityInput[] = [
       { name: 'Authorize', parameters: 'ctx, order: *Order, method: PaymentMethod', returns: 'Authorization, error', visibility: 'public' },
       { name: 'Void', parameters: 'ctx, auth: Authorization', returns: 'error', visibility: 'public' },
     ],
-    sourceRefs: [{ path: 'services/orders/internal/domain/ports.go', line: 9, symbol: 'PaymentGateway', repository: REPO }],
+    sourceRefs: [{ path: 'services/orders/internal/domain/ports.go', line: 9, symbol: 'PaymentGateway' }],
   },
   {
     id: 'inventory-port',
@@ -317,7 +328,7 @@ export const entities: EntityInput[] = [
       { name: 'Reserve', parameters: 'ctx, items: []LineItem', returns: 'ReservationID, error', visibility: 'public' },
       { name: 'Release', parameters: 'ctx, id: ReservationID', returns: 'error', visibility: 'public' },
     ],
-    sourceRefs: [{ path: 'services/orders/internal/domain/ports.go', line: 21, symbol: 'StockReservations', repository: REPO }],
+    sourceRefs: [{ path: 'services/orders/internal/domain/ports.go', line: 21, symbol: 'StockReservations' }],
   },
   {
     id: 'order-repository',
@@ -329,7 +340,7 @@ export const entities: EntityInput[] = [
       { name: 'Get', parameters: 'ctx, id: OrderID', returns: '*Order, error', visibility: 'public' },
       { name: 'Save', parameters: 'ctx, order: *Order, events: []Event', returns: 'error', visibility: 'public' },
     ],
-    sourceRefs: [{ path: 'services/orders/internal/domain/ports.go', line: 33, symbol: 'OrderRepository', repository: REPO }],
+    sourceRefs: [{ path: 'services/orders/internal/domain/ports.go', line: 33, symbol: 'OrderRepository' }],
   },
   {
     id: 'payment-client',
@@ -337,7 +348,7 @@ export const entities: EntityInput[] = [
     name: 'Payment client',
     parent: 'order-service',
     summary: 'gRPC client for the payment service.',
-    sourceRefs: [{ path: 'services/orders/internal/adapters/payments/client.go', repository: REPO }],
+    sourceRefs: [{ path: 'services/orders/internal/adapters/payments/client.go' }],
   },
   {
     id: 'inventory-client',
@@ -345,7 +356,7 @@ export const entities: EntityInput[] = [
     name: 'Inventory client',
     parent: 'order-service',
     summary: 'gRPC client for the inventory service.',
-    sourceRefs: [{ path: 'services/orders/internal/adapters/inventory/client.go', repository: REPO }],
+    sourceRefs: [{ path: 'services/orders/internal/adapters/inventory/client.go' }],
   },
   {
     id: 'postgres-repository',
@@ -354,21 +365,21 @@ export const entities: EntityInput[] = [
     parent: 'order-service',
     summary: 'Stores orders and outbox rows in one transaction.',
     technology: 'pgx',
-    sourceRefs: [{ path: 'services/orders/internal/adapters/postgres/orders.go', repository: REPO }],
+    sourceRefs: [{ path: 'services/orders/internal/adapters/postgres/orders.go' }],
   },
   {
     id: 'lib-money',
     kind: 'library',
     name: 'kestrel/money',
     summary: 'Integer money amounts with currency. No floats.',
-    sourceRefs: [{ path: 'libs/money/money.go', repository: REPO }],
+    sourceRefs: [{ path: 'libs/money/money.go' }],
   },
   {
     id: 'lib-telemetry',
     kind: 'library',
     name: 'kestrel/telemetry',
     summary: 'Tracing, metrics and structured logs.',
-    sourceRefs: [{ path: 'libs/telemetry/telemetry.go', repository: REPO }],
+    sourceRefs: [{ path: 'libs/telemetry/telemetry.go' }],
   },
 
   // ── Classes in the order domain (Go structs and interfaces) ──────────────
@@ -378,7 +389,7 @@ export const entities: EntityInput[] = [
     name: 'Order',
     parent: 'order-domain',
     summary: 'The order aggregate: its lines, its status and the rules that change it.',
-    sourceRefs: [{ path: 'services/orders/internal/domain/order.go', line: 18, symbol: 'Order', repository: REPO }],
+    sourceRefs: [{ path: 'services/orders/internal/domain/order.go', line: 18, symbol: 'Order' }],
     attributes: [
       { name: 'ID', type: 'OrderID', visibility: 'public' },
       { name: 'Status', type: 'Status', visibility: 'public' },
@@ -398,7 +409,7 @@ export const entities: EntityInput[] = [
     name: 'LineItem',
     parent: 'order-domain',
     summary: 'One product in an order, with the price at the time of purchase.',
-    sourceRefs: [{ path: 'services/orders/internal/domain/order.go', line: 64, symbol: 'LineItem', repository: REPO }],
+    sourceRefs: [{ path: 'services/orders/internal/domain/order.go', line: 64, symbol: 'LineItem' }],
     attributes: [
       { name: 'SKU', type: 'string', visibility: 'public' },
       { name: 'Quantity', type: 'int', visibility: 'public' },
@@ -412,7 +423,7 @@ export const entities: EntityInput[] = [
     name: 'Checkout',
     parent: 'checkout-orchestrator',
     summary: 'Runs one checkout: reserve stock, authorize payment, save the order.',
-    sourceRefs: [{ path: 'services/orders/internal/checkout/orchestrator.go', line: 24, symbol: 'Checkout', repository: REPO }],
+    sourceRefs: [{ path: 'services/orders/internal/checkout/orchestrator.go', line: 24, symbol: 'Checkout' }],
     attributes: [
       { name: 'payments', type: 'PaymentGateway', visibility: 'private' },
       { name: 'stock', type: 'StockReservations', visibility: 'private' },
@@ -429,7 +440,7 @@ export const entities: EntityInput[] = [
     name: 'OutboxReader',
     parent: 'order-service',
     summary: 'Reads the events that are not published yet.',
-    sourceRefs: [{ path: 'services/orders/internal/domain/ports.go', line: 45, symbol: 'OutboxReader', repository: REPO }],
+    sourceRefs: [{ path: 'services/orders/internal/domain/ports.go', line: 45, symbol: 'OutboxReader' }],
     operations: [
       { name: 'Unpublished', parameters: 'ctx, limit: int', returns: '[]Event, error', visibility: 'public' },
       { name: 'MarkPublished', parameters: 'ctx, ids: []EventID', returns: 'error', visibility: 'public' },

@@ -24,7 +24,7 @@ export interface Language {
 export const LANGUAGES: Language[] = [
   { id: 'typescript', name: 'TypeScript and JavaScript', markers: ['package.json', 'tsconfig.json', 'deno.json'], extensions: ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.mts', '.cts'], words: ['typescript', 'javascript', 'node', 'node.js', 'nodejs', 'react', 'next.js', 'nextjs', 'nestjs', 'express', 'fastify', 'deno', 'bun', 'vue', 'svelte', 'angular'] },
   { id: 'python', name: 'Python', markers: ['pyproject.toml', 'requirements.txt', 'setup.py', 'Pipfile'], extensions: ['.py'], words: ['python', 'django', 'fastapi', 'flask', 'celery', 'sqlalchemy', 'pydantic'] },
-  { id: 'java', name: 'Java', markers: ['pom.xml', 'build.gradle'], extensions: ['.java'], words: ['java', 'spring', 'spring boot', 'jpa', 'hibernate'] },
+  { id: 'java', name: 'Java', markers: ['pom.xml', 'build.gradle'], extensions: ['.java'], words: ['java', 'jakarta', 'jpa', 'hibernate'] },
   { id: 'kotlin', name: 'Kotlin', markers: ['build.gradle.kts', 'settings.gradle.kts'], extensions: ['.kt', '.kts'], words: ['kotlin', 'ktor', 'jetpack compose', 'android'] },
   { id: 'csharp', name: 'C# and .NET', markers: ['*.csproj', '*.sln', 'global.json'], extensions: ['.cs'], words: ['c#', 'csharp', '.net', 'dotnet', 'asp.net', 'asp.net core', 'ef core', 'blazor'] },
   { id: 'go', name: 'Go', markers: ['go.mod'], extensions: ['.go'], words: ['go', 'golang', 'gin', 'chi', 'sqlc', 'gorm'] },

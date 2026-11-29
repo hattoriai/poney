@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { commerce } from '@hattoriai/poney-examples'
 import { ownership } from '@hattoriai/poney-ext-ownership'
 import { validateDocument } from './validate'
+import { indexOf } from '../model/query'
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v))
 
@@ -83,5 +84,43 @@ describe('walkthroughs (R13)', () => {
     const doc = clone(commerce)
     doc.walkthroughs![0].scenes[1].view = 'nowhere'
     expect(withExt(doc).issues.some((i) => i.path === 'walkthroughs.0.scenes.1.view')).toBe(true)
+  })
+})
+
+describe('systems across repositories', () => {
+  const doc = () =>
+    validateDocument({
+      poneyVersion: '0.3.0',
+      project: { id: 's', name: 'S', repositories: [{ id: 'api' }, { id: 'mobile' }] },
+      model: {
+        entities: [
+          { id: 'shop', kind: 'system', name: 'Shop', summary: '', repository: 'api' },
+          { id: 'api', kind: 'service', name: 'API', summary: '', parent: 'shop' },
+          { id: 'app', kind: 'mobile-app', name: 'App', summary: '', parent: 'shop', repository: 'mobile' },
+          { id: 'screen', kind: 'component', name: 'Screen', summary: '', parent: 'app' },
+          { id: 'lone', kind: 'desktop-app', name: 'Till', summary: '' },
+        ],
+        relationships: [],
+      },
+      views: [{ id: 'inside', type: 'map', title: 'Inside', description: '', category: 'overview', scope: 'shop', entities: ['api', 'app'] }],
+    })
+
+  it("gives an entity its own repository, else its parent's", () => {
+    const r = doc()
+    expect(r.ok).toBe(true)
+    const idx = indexOf(r.document!)
+    expect(['shop', 'api', 'app', 'screen', 'lone'].map((id) => idx.repositoryOf(id))).toEqual(['api', 'api', 'mobile', 'mobile', undefined])
+  })
+
+  it('finds the views inside an entity by their scope', () => {
+    const idx = indexOf(doc().document!)
+    expect(idx.viewsInside('shop').map((v) => v.id)).toEqual(['inside'])
+    expect(idx.viewsInside('api')).toEqual([])
+  })
+
+  it('styles the app kinds by default', () => {
+    const idx = indexOf(doc().document!)
+    expect(idx.style('app')).toMatchObject({ icon: 'smartphone', label: 'Mobile app' })
+    expect(idx.style('lone')).toMatchObject({ icon: 'monitor', label: 'Desktop app' })
   })
 })

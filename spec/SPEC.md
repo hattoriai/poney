@@ -51,7 +51,9 @@ A document is a JSON object with these members:
 
 A document can be **stand-alone**: one walkthrough with the few elements it talks about, its views written inside its scenes, and no presentation. This is the usual form for a document an agent writes.
 
-**Project:** `id` (identifier), `name`, `description` (default empty), optional `repository`, optional `defaultView` (the id of the view to open first).
+**Project:** `id` (identifier), `name`, `description` (default empty), optional `repository` (where the document's own code is, e.g. a Git address), `repositories` (default `[]`), optional `defaultView` (the id of the view to open first).
+
+**Repositories.** A system's code can be in several repositories. `repositories` lists them: `[{ id, url?, description? }]`. Entities, source references, code blocks and proof name one by its `id` in their `repository` member. A reference with no repository is in the document's main repository: the one the reader checks first. A document with one listed repository or none has only the main one.
 
 Members marked with a default MAY be omitted. A reader MUST treat an omitted member as its default. The **canonical form** of a document has every default filled in. `spec/poney.schema.json` gives the shape and the defaults of every member.
 
@@ -81,6 +83,7 @@ An entity is a part of the system or of its surroundings.
 | `summary` | string | One line on what it is for. |
 | `description` | string? | Longer explanation. |
 | `parent` | identifier? | The entity that contains this one. |
+| `repository` | identifier? | The repository its code is in (section 3.2). Default: its parent's, else the main repository. |
 | `technology` | string? | e.g. "Go", "PostgreSQL 16". |
 | `tags` | string[] | Default `[]`. |
 | `sourceRefs` | SourceRef[] | Where it lives in code. Default `[]`. |
@@ -90,7 +93,7 @@ An entity is a part of the system or of its surroundings.
 | `metadata` | object | String, number or boolean values. Default `{}`. |
 | `ext` | object | Extension data by extension name (section 8). Default `{}`. |
 
-Core kinds: `person`, `system`, `web-app`, `service`, `gateway`, `database`, `cache`, `message-broker`, `external`, `component`, `interface`, `library`, `class`. They follow the C4 model where it names them: a `component` is a part of the code inside a running program (a module, class or package), and a `message-broker` is a message queue, broker or event bus. A `class` is a class in the code, as UML names it; a struct or a record with methods is a class too.
+Core kinds: `person`, `system`, `web-app`, `mobile-app`, `desktop-app`, `service`, `gateway`, `database`, `cache`, `message-broker`, `external`, `component`, `interface`, `library`, `class`. They follow the C4 model where it names them: a `component` is a part of the code inside a running program (a module, class or package), and a `message-broker` is a message queue, broker or event bus. A `web-app` runs in a browser, a `mobile-app` on a phone or a tablet, and a `desktop-app` is installed on a computer. A `class` is a class in the code, as UML names it; a struct or a record with methods is a class too.
 
 **Attribute:** `name`, optional `type`, optional `visibility` (`public`, `protected`, `private`, `package`; drawn `+`, `#`, `-`, `~`), optional `static`.
 
@@ -98,7 +101,7 @@ Core kinds: `person`, `system`, `web-app`, `service`, `gateway`, `database`, `ca
 
 A class diagram is for a reader, not a copy of the code: an entity SHOULD list the members that its explanation needs, not every member it has.
 
-**SourceRef:** `path` (repository-relative), optional `line` (positive integer), `symbol`, `repository`.
+**SourceRef:** `path` (relative to the root of its repository), optional `line` (positive integer), `symbol`, `repository` (the id of a repository in `project.repositories`; default: the entity's repository).
 
 **Containment.** `parent` builds a tree: a system contains services, a service contains modules.
 
@@ -200,7 +203,7 @@ A walkthrough explains software to a reader in **scenes**, in reading order. It 
 | `removed` | Elements the change removed, as they were: `{ entities, relationships, transitions: [{ stateMachine, transition }] }`. Default empty. |
 | `scenes` | At least one Scene. |
 
-**Scene:** `id`, `title`, `text`, `risk` (`look` or `routine`, default `routine`), optional `view` (a view id, or a view written here), `focus` (refs to frame; everything else dims; default `[]`), `callouts` (`[{ target, text }]`, numbered in order), `cases` (`[{ when, then, note? }]`), `proof` (`[{ text, source?, test?, missing }]`: `source` a file, `test` the name of a test in it), optional `question` and `questions` (in a change, decisions for the reader; in a tour, questions that check understanding), `code` (`[{ path, title?, hunks: [{ header?, lines: [{ kind: add \| del \| ctx, old?, new?, text }] }], notes: [{ line, text }] }]`).
+**Scene:** `id`, `title`, `text`, `risk` (`look` or `routine`, default `routine`), optional `view` (a view id, or a view written here), `focus` (refs to frame; everything else dims; default `[]`), `callouts` (`[{ target, text }]`, numbered in order), `cases` (`[{ when, then, note? }]`), `proof` (`[{ text, source?, test?, repository?, missing }]`: `source` a file, `test` the name of a test in it), optional `question` and `questions` (in a change, decisions for the reader; in a tour, questions that check understanding), `code` (`[{ path, repository?, title?, hunks: [{ header?, lines: [{ kind: add \| del \| ctx, old?, new?, text }] }], notes: [{ line, text }] }]`).
 
 **Emphasis.** A scene may also have `trace` (`[{ ref, caption? }]`: a path through its view, in order, that a reader can play step by step), `effects` (`[{ target, as, tone? }]`, where `as` is `flow`, `attention`, `hot-path`, `slow`, `failing` or `blocked`) and `badges` (`[{ target, text, tone? }]`: a short fact on an element). All default to `[]`. They say what a reader must see, by meaning; a renderer chooses how. An interactive renderer MAY animate a trace and the `flow` and `attention` effects; a still renderer draws them without motion (a still picture SHOULD number the steps of a trace). A renderer MUST NOT animate when the reader asks for reduced motion. `flow` applies to lines (relationships, messages, transitions).
 
@@ -224,6 +227,7 @@ A view selects part of the model for one diagram and organizes it. Every view ha
 | `type` | The diagram type, below. |
 | `category` | Navigation group. Core values: `overview`, `behavior`, `data`, `structure`, `use-cases`. Any other string is allowed. |
 | `positions` | Manual positions by element id: `{ "<id>": { "x": n, "y": n } }`. Default `{}`. Layout engines SHOULD keep them as fixed points. |
+| `scope` | Optional entity whose inside the view shows, as C4 names it: a system for a view of its apps and services, a service for a view of its components. A reader MAY offer to open, from an entity, the views whose scope it is. |
 | `ext` | Extension data. Default `{}`. |
 
 Diagram types and their members:
@@ -322,11 +326,12 @@ These rules apply after the shape check. Each one is an error unless marked as a
 | R8 | An activity has exactly one `initial` node; flows connect nodes of the same activity; `performedBy` is an entity. |
 | R9 | A state machine has exactly one `initial` state; transitions connect states of the same machine; `subject` is a data type; `owner` and `triggeredBy` are entities. |
 | R10 | A use case's `actors`, `supporting` and `realizedBy` are entities; `behaviors` are behaviors; `includes` are use cases. |
-| R11 | Every identifier a view references exists. Groups and layers list only entities that are in the view; a map's `passThrough` names entities. `collapsed` lists entities or groups of the view; in a map, each entity in `collapsed` contains another entity of the view. `sequence`, `activity` and `state` views reference a behavior of the matching kind. A `class` view's `entities` and `relationships` exist, and each class in its `members` is in the view and has the attributes and operations it names. |
+| R11 | Every identifier a view references exists. Groups and layers list only entities that are in the view; a map's `passThrough` names entities. `collapsed` lists entities or groups of the view; in a map, each entity in `collapsed` contains another entity of the view. `sequence`, `activity` and `state` views reference a behavior of the matching kind. A `class` view's `entities` and `relationships` exist, and each class in its `members` is in the view and has the attributes and operations it names. A view's `scope` is an entity. |
 | R12 | `project.defaultView`, when present, names a view. |
 | R13 | In each walkthrough: `overview` and every scene `view` name views; every mark, focus, callout, trace, effect and badge ref names an element of the model or of `removed`; a mark is `removed` exactly when its element is in `removed`; removed elements are not also in the model, and their ends exist. |
 | R14 | A `change` walkthrough has `story.before` and `story.after`. A `tour` has no marks, and its code has only `ctx` lines. |
 | R15 | Only a `class` or an `interface` has `attributes` and `operations`; only a `class` has `abstract`. Only an `association`, `aggregation` or `composition` has a `multiplicity`. |
+| R16 | Repository ids in `project.repositories` are unique. Every `repository` of an entity, a source reference, a code block or a proof names one of them. |
 | W1 | *Warning:* an entity kind has no style in `presentation.kinds`. Renderers use a default. |
 
 ### 9.3 Lints
@@ -389,14 +394,17 @@ Poney JSON ─▶ parse + validate ─▶ model (canonical form)
 
 A document names the version of the format it was written for in `poneyVersion`. A reader of this version MUST accept a document of an earlier version and upgrade it before validating; a writer writes the current version.
 
-**0.2.0 → 0.3.0** (class diagrams, UML): only additions. A reader sets `poneyVersion` to `0.3.0` and changes nothing else.
+**0.2.0 → 0.3.0** (class diagrams, native apps, systems across repositories): only additions. A reader sets `poneyVersion` to `0.3.0` and changes nothing else.
 
 | 0.2.0 | 0.3.0 |
 |---|---|
 | — | Entity kind `class`; an entity's `abstract`, `attributes` and `operations` |
 | — | Relationship kinds `extends`, `association`, `aggregation`, `composition`; a relationship's `multiplicity` |
 | — | View type `class` |
-| — | Rule R15 |
+| — | Entity kinds `mobile-app` and `desktop-app` |
+| — | `project.repositories`; a `repository` on entities, code blocks and proof; a source reference's `repository` names one of them |
+| — | A view's `scope` |
+| — | Rules R15 and R16 |
 
 **0.1.0 → 0.2.0** (the names that follow the industry's terms):
 
