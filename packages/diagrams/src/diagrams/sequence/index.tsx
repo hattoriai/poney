@@ -2,7 +2,7 @@
 /** @jsxImportSource @hattoriai/poney-diagrams */
 import { useMemo } from '../../runtime'
 import { LUCIDE } from '../../icons'
-import { fragmentLabel, type ViewOf } from '@hattoriai/poney-core'
+import { fragmentLabel, guardText, type ViewOf } from '@hattoriai/poney-core'
 import { clip, measure, type SequenceScene } from '@hattoriai/poney-layout'
 import { ArrowHead } from '../shared/Edge'
 import { Rings } from '../shared/EntityNode'
@@ -131,17 +131,17 @@ function Renderer({ scene }: { scene: SequenceScene; view: View }) {
                 <text x={f.x + 10} y={f.y + 16} fontSize={11.5} fontWeight={650} fill="var(--poney-paper)">
                   {name}
                 </text>
-                <rect x={f.x + tabW + 4} y={f.y + 3} width={measure(f.kind === 'loop' || f.kind === 'opt' ? first : `If ${first}`, 12, 500) + 12} height={18} rx={4} fill="var(--poney-plaster)" />
+                <rect x={f.x + tabW + 4} y={f.y + 3} width={measure(guardText(f.kind, first, 0), 12, 500) + 12} height={18} rx={4} fill="var(--poney-plaster)" />
                 <text x={f.x + tabW + 10} y={f.y + 16} fontSize={12} fontWeight={500} fill="var(--poney-ink-2)">
-                  {f.kind === 'loop' || f.kind === 'opt' ? first : `If ${first}`}
+                  {guardText(f.kind, first, 0)}
                 </text>
               </g>
               {f.branches.slice(1).map((b, i) => (
                 <g key={i}>
                   <line x1={f.x} x2={f.x + f.w} y1={b.y} y2={b.y} stroke="var(--poney-rule-strong)" strokeDasharray="5 4" />
-                  <rect x={f.x + 6} y={b.y + 4} width={measure(f.kind === 'par' ? `And ${b.guard}` : `Else, if ${b.guard}`, 12, 500) + 12} height={18} rx={4} fill="var(--poney-plaster)" />
+                  <rect x={f.x + 6} y={b.y + 4} width={measure(guardText(f.kind, b.guard, i + 1), 12, 500) + 12} height={18} rx={4} fill="var(--poney-plaster)" />
                   <text x={f.x + 12} y={b.y + 17} fontSize={12} fontWeight={500} fill="var(--poney-ink-2)">
-                    {f.kind === 'par' ? `And ${b.guard}` : `Else, if ${b.guard}`}
+                    {guardText(f.kind, b.guard, i + 1)}
                   </text>
                 </g>
               ))}

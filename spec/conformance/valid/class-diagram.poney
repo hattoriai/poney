@@ -76,6 +76,17 @@
         "kind": "component",
         "name": "Postgres orders",
         "summary": "Stores orders in Postgres."
+      },
+      {
+        "id": "status",
+        "kind": "enumeration",
+        "name": "Status",
+        "summary": "The statuses of an order.",
+        "literals": [
+          "Open",
+          "Paid",
+          "Cancelled"
+        ]
       }
     ],
     "relationships": [
@@ -113,6 +124,56 @@
         "multiplicity": {
           "target": "*"
         }
+      },
+      {
+        "id": "order-status",
+        "kind": "association",
+        "source": "order",
+        "target": "status",
+        "label": "Has a status",
+        "multiplicity": {
+          "target": "1"
+        }
+      }
+    ],
+    "behaviors": [
+      {
+        "kind": "state-machine",
+        "id": "order-life",
+        "name": "Order lifecycle",
+        "summary": "How an order moves between its statuses.",
+        "enumeration": "status",
+        "states": [
+          {
+            "id": "start",
+            "kind": "initial",
+            "name": "Start"
+          },
+          {
+            "id": "open",
+            "kind": "state",
+            "name": "Open"
+          },
+          {
+            "id": "paid",
+            "kind": "final",
+            "name": "Paid"
+          }
+        ],
+        "transitions": [
+          {
+            "id": "t1",
+            "from": "start",
+            "to": "open",
+            "event": "Created"
+          },
+          {
+            "id": "t2",
+            "from": "open",
+            "to": "paid",
+            "event": "Paid"
+          }
+        ]
       }
     ]
   },
@@ -128,7 +189,8 @@
         "line",
         "entity",
         "repo",
-        "pg"
+        "pg",
+        "status"
       ],
       "members": {
         "order": [

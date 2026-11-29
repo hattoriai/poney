@@ -116,7 +116,18 @@ export const behaviors: NonNullable<M['behaviors']> = [
             guard: 'authorized',
             steps: [
               { type: 'message', id: 'c12', kind: 'return', from: 'payment-service', to: 'order-service', label: 'Authorized', data: ['payment-result'] },
-              { type: 'message', id: 'c13', kind: 'self', from: 'order-service', to: 'order-service', label: 'Mark paid, write OrderConfirmed to outbox' },
+              {
+                type: 'fragment',
+                id: 'c-critical',
+                kind: 'critical',
+                label: 'One transaction',
+                branches: [
+                  {
+                    guard: 'in one database transaction',
+                    steps: [{ type: 'message', id: 'c13', kind: 'self', from: 'order-service', to: 'order-service', label: 'Mark paid, write OrderConfirmed to outbox' }],
+                  },
+                ],
+              },
               {
                 type: 'fragment',
                 id: 'c-par',
@@ -271,11 +282,13 @@ export const behaviors: NonNullable<M['behaviors']> = [
     description: 'Stored in orders.status. Only the order domain module changes it, and every change writes an event to the outbox.',
     subject: 'orders',
     owner: 'order-service',
+    enumeration: 'order-status',
     states: [
       { id: 's-initial', kind: 'initial', name: 'Start' },
       { id: 's-created', kind: 'state', name: 'Created', description: 'Cart validated and prices frozen. Stock is being reserved.', entryActions: ['Snapshot cart lines', 'Calculate totals'] },
-      { id: 's-awaiting', kind: 'state', name: 'Awaiting payment', description: 'Stock is held. Waiting for the payment provider.', entryActions: ['Request authorization'] },
-      { id: 's-failed', kind: 'state', name: 'Payment failed', description: 'The last attempt was declined. The customer may retry.', outcome: 'failure', entryActions: ['Record decline reason'] },
+      { id: 's-paying', kind: 'state', name: 'Paying', description: 'Stock is held while the customer pays. The order leaves this state paid or cancelled.', exitActions: ['Stop the 30-minute timer'] },
+      { id: 's-awaiting', kind: 'state', name: 'Awaiting payment', parent: 's-paying', description: 'Stock is held. Waiting for the payment provider.', entryActions: ['Request authorization'] },
+      { id: 's-failed', kind: 'state', name: 'Payment failed', parent: 's-paying', description: 'The last attempt was declined. The customer may retry.', outcome: 'failure', entryActions: ['Record decline reason'] },
       { id: 's-paid', kind: 'state', name: 'Paid', description: 'Payment authorized. The customer has been told.', outcome: 'success', entryActions: ['Publish OrderConfirmed'] },
       { id: 's-processing', kind: 'state', name: 'Processing', description: 'The warehouse is picking and packing.' },
       { id: 's-shipped', kind: 'state', name: 'Shipped', description: 'With the carrier.', entryActions: ['Capture payment', 'Send shipping email'] },
@@ -294,6 +307,55 @@ export const behaviors: NonNullable<M['behaviors']> = [
       { id: 't-pick', from: 's-paid', to: 's-processing', event: 'Picking started', triggeredBy: 'back-office' },
       { id: 't-ship', from: 's-processing', to: 's-shipped', event: 'Label printed', triggeredBy: 'back-office', actions: ['Capture payment', 'Send shipping email'] },
       { id: 't-deliver', from: 's-shipped', to: 's-delivered', event: 'Carrier confirms delivery', actions: ['Send delivery email'] },
+    ],
+  },
+  // ── Refunds ──────────────────────────────────────────────────────────────
+  {
+    kind: 'state-machine',
+    id: 'refund-lifecycle',
+    name: 'Refund lifecycle',
+    summary: 'From a refund request to money back, or a refusal.',
+    description: 'Small refunds go through at once; larger ones wait for an operator.',
+    owner: 'payment-service',
+    states: [
+      { id: 'rf-start', kind: 'initial', name: 'Start' },
+      { id: 'rf-requested', kind: 'state', name: 'Requested', entryActions: ['Record the reason'] },
+      { id: 'rf-limit', kind: 'choice', name: 'Within the limit?' },
+      { id: 'rf-review', kind: 'state', name: 'Under review', description: 'An operator checks the order and the reason.' },
+      { id: 'rf-approved', kind: 'state', name: 'Approved', entryActions: ['Send the refund to Paystream'] },
+      { id: 'rf-refunded', kind: 'final', name: 'Refunded', outcome: 'success', entryActions: ['Email the customer'] },
+      { id: 'rf-rejected', kind: 'final', name: 'Rejected', outcome: 'failure', entryActions: ['Email the reason'] },
+    ],
+    transitions: [
+      { id: 'rf-t-ask', from: 'rf-start', to: 'rf-requested', event: 'Refund asked', triggeredBy: 'store-operator' },
+      { id: 'rf-t-check', from: 'rf-requested', to: 'rf-limit', event: 'Order checked' },
+      { id: 'rf-t-auto', from: 'rf-limit', to: 'rf-approved', event: '', guard: 'up to $50' },
+      { id: 'rf-t-manual', from: 'rf-limit', to: 'rf-review', event: '', guard: 'else' },
+      { id: 'rf-t-approve', from: 'rf-review', to: 'rf-approved', event: 'Operator approves', triggeredBy: 'store-operator' },
+      { id: 'rf-t-reject', from: 'rf-review', to: 'rf-rejected', event: 'Operator rejects', triggeredBy: 'store-operator' },
+      { id: 'rf-t-done', from: 'rf-approved', to: 'rf-refunded', event: 'Paystream confirms', triggeredBy: 'paystream' },
+    ],
+  },
+  // ── How the Order class changed, from saved walkthroughs ──────────────────
+  {
+    kind: 'timeline',
+    id: 'order-history',
+    name: 'How Order changed',
+    summary: 'The Order class and its operations, change by change. Each dot is a change; a coloured one opens the walkthrough that explains it.',
+    unit: 'changes, in order',
+    scale: 'ordinal',
+    ticks: [
+      { at: 1, label: '!12' },
+      { at: 2, label: '!57' },
+      { at: 3, label: '!128' },
+    ],
+    items: [
+      { id: 'h-order', label: 'Order', start: 1, ongoing: true, entity: 'order-class', source: 'order.go', events: [{ at: 1, label: 'Created', state: 'new' }, { at: 3, label: 'Counts attempts', state: 'changed', walkthrough: 'payment-retry', scene: 'retry' }] },
+      { id: 'h-total', label: 'Total', parent: 'h-order', start: 1, ongoing: true, source: 'order.go', events: [{ at: 1, state: 'new' }] },
+      { id: 'h-markpaid', label: 'MarkPaid', parent: 'h-order', start: 1, ongoing: true, source: 'order.go', events: [{ at: 1, state: 'new' }] },
+      { id: 'h-cancel', label: 'Cancel', parent: 'h-order', start: 2, ongoing: true, source: 'order.go', events: [{ at: 2, label: 'Cancel before picking', state: 'new' }] },
+      { id: 'h-decline', label: 'Decline', parent: 'h-order', start: 1, end: 3, source: 'order.go', events: [{ at: 1, state: 'new' }, { at: 3, label: 'Removed', state: 'removed', walkthrough: 'payment-retry', scene: 'lifecycle' }] },
+      { id: 'h-record', label: 'RecordDecline', parent: 'h-order', start: 3, ongoing: true, source: 'order.go', events: [{ at: 3, label: 'Payment retry', state: 'new', walkthrough: 'payment-retry', scene: 'retry' }] },
     ],
   },
   // ── One checkout, as a trace ──────────────────────────────────────────────

@@ -25,7 +25,7 @@ export const useCases: NonNullable<M['useCases']> = [
   { id: 'cap-products', name: 'Manage products and prices', summary: 'Create, edit and retire products.', area: 'Operations', actors: ['store-operator'], realizedBy: ['back-office', 'catalog-service'] },
   { id: 'cap-stock', name: 'Adjust stock', summary: 'Record deliveries, counts and damaged goods.', area: 'Operations', actors: ['store-operator'], realizedBy: ['back-office', 'inventory-service'] },
   { id: 'cap-fulfil', name: 'Fulfil orders', summary: 'Pick, pack and ship paid orders.', area: 'Operations', actors: ['store-operator'], realizedBy: ['back-office', 'order-service'], behaviors: ['order-lifecycle'] },
-  { id: 'cap-refund', name: 'Refund an order', summary: 'Return money for a delivered or cancelled order.', area: 'Operations', actors: ['store-operator'], supporting: ['paystream'], realizedBy: ['back-office', 'payment-service'] },
+  { id: 'cap-refund', name: 'Refund an order', summary: 'Return money for a delivered or cancelled order.', area: 'Operations', actors: ['store-operator'], supporting: ['paystream'], realizedBy: ['back-office', 'payment-service'], behaviors: ['refund-lifecycle'] },
 ]
 
 const platform = [
@@ -182,6 +182,14 @@ export const views: NonNullable<PoneyDocumentInput['views']> = [
     stateMachine: 'order-lifecycle',
   },
   {
+    id: 'refund-lifecycle',
+    type: 'state',
+    category: 'behavior',
+    title: 'Refund lifecycle',
+    description: 'How a refund is approved: at once when it is small, by an operator when it is not.',
+    stateMachine: 'refund-lifecycle',
+  },
+  {
     id: 'checkout-dataflow',
     type: 'dataflow',
     category: 'data',
@@ -334,7 +342,25 @@ export const views: NonNullable<PoneyDocumentInput['views']> = [
     title: 'Checkout classes',
     scope: 'order-service',
     description: 'The classes and interfaces that one checkout uses, inside the order service.',
-    entities: ['checkout-class', 'order-class', 'line-item-class', 'payment-port', 'inventory-port', 'order-repository', 'outbox-reader', 'payment-client', 'postgres-repository'],
+    entities: ['checkout-class', 'order-class', 'order-status', 'line-item-class', 'payment-port', 'inventory-port', 'order-repository', 'outbox-reader', 'payment-client', 'postgres-repository'],
+  },
+  {
+    id: 'deployment',
+    type: 'deployment',
+    category: 'overview',
+    title: 'Where checkout runs',
+    description: 'The parts that take an order, and where each one runs: the storefront on Vercel, the rest in one AWS region.',
+    nodes: ['vercel', 'aws'],
+    entities: ['storefront', 'api-gateway', 'order-service', 'payment-service', 'inventory-service', 'event-bus', 'order-db', 'payment-db', 'inventory-db'],
+  },
+  {
+    id: 'order-history',
+    type: 'timeline',
+    category: 'structure',
+    title: 'How Order changed',
+    description: 'The Order class over its last three merge requests: what each one added, changed or removed.',
+    timeline: 'order-history',
+    axis: 'merge requests, in order',
   },
   {
     id: 'checkout-trace',

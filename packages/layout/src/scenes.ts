@@ -9,7 +9,7 @@ export * from './dependency'
 export * from './map'
 export * from './class'
 
-import type { Entity, Relationship, PoneyDocument, Transition, View } from '@hattoriai/poney-core'
+import { deploymentAsMap, type Entity, type Relationship, type PoneyDocument, type Transition, type View } from '@hattoriai/poney-core'
 import type { SceneBase, SceneFooter } from './types'
 import { layoutArchitecture } from './architecture'
 import { layoutSequence } from './sequence'
@@ -99,6 +99,11 @@ async function layoutBody(doc: PoneyDocument, view: View, options: ViewLayoutOpt
       return layoutArchitecture(doc, view, options)
     case 'map':
       return layoutMap(doc, view, options)
+    case 'deployment': {
+      // Drawn as a map: each node a frame, each entity inside the node it runs on.
+      const m = deploymentAsMap(doc, view, { entities: options.extraEntities, relationships: options.extraRelationships })
+      return layoutMap(m.doc, m.view, { ...options, extraEntities: m.extraEntities })
+    }
     case 'sequence':
       return layoutSequence(doc, view, options)
     case 'dataflow':

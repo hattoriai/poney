@@ -1,0 +1,167 @@
+{
+  "poneyVersion": "0.3.0",
+  "project": {
+    "id": "tiny",
+    "name": "Tiny",
+    "description": "The smallest useful document."
+  },
+  "model": {
+    "entities": [
+      {
+        "id": "user",
+        "kind": "person",
+        "name": "User",
+        "summary": "Uses the app."
+      },
+      {
+        "id": "app",
+        "kind": "web-app",
+        "name": "App",
+        "summary": "The app people use."
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "name": "API",
+        "summary": "Answers the app."
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "name": "Database",
+        "summary": "Keeps the data."
+      },
+      {
+        "id": "cloud",
+        "kind": "deployment-node",
+        "name": "Cloud",
+        "technology": "A cloud provider",
+        "summary": "Where the backend runs."
+      },
+      {
+        "id": "cluster",
+        "kind": "deployment-node",
+        "name": "Cluster",
+        "parent": "cloud",
+        "technology": "Kubernetes",
+        "summary": "Runs the API."
+      },
+      {
+        "id": "managed-db",
+        "kind": "deployment-node",
+        "name": "Managed database",
+        "parent": "cloud",
+        "technology": "PostgreSQL service",
+        "summary": "Runs the database."
+      },
+      {
+        "id": "cdn",
+        "kind": "deployment-node",
+        "name": "CDN",
+        "technology": "Edge network",
+        "summary": "Serves the app."
+      },
+      {
+        "id": "pod",
+        "kind": "deployment-node",
+        "name": "Pod",
+        "parent": "api",
+        "summary": "A node inside a service."
+      }
+    ],
+    "relationships": [
+      {
+        "id": "r-user-app",
+        "kind": "uses",
+        "source": "user",
+        "target": "app",
+        "label": "Uses"
+      },
+      {
+        "id": "r-app-api",
+        "kind": "calls",
+        "source": "app",
+        "target": "api",
+        "label": "Fetches data from",
+        "protocol": "HTTPS"
+      },
+      {
+        "id": "r-api-db",
+        "kind": "reads-writes",
+        "source": "api",
+        "target": "db",
+        "label": "Stores data in"
+      },
+      {
+        "id": "d-app",
+        "kind": "deployed-on",
+        "source": "app",
+        "target": "cdn",
+        "label": "Runs on"
+      },
+      {
+        "id": "d-api",
+        "kind": "deployed-on",
+        "source": "api",
+        "target": "cluster",
+        "label": "Runs on"
+      },
+      {
+        "id": "d-db",
+        "kind": "deployed-on",
+        "source": "db",
+        "target": "managed-db",
+        "label": "Runs on"
+      },
+      {
+        "id": "d-bad-source",
+        "kind": "deployed-on",
+        "source": "cluster",
+        "target": "cloud",
+        "label": "Runs on"
+      },
+      {
+        "id": "d-bad-target",
+        "kind": "deployed-on",
+        "source": "db",
+        "target": "api",
+        "label": "Runs on"
+      }
+    ]
+  },
+  "views": [
+    {
+      "id": "main",
+      "type": "architecture",
+      "title": "Main",
+      "description": "Everything.",
+      "category": "overview",
+      "entities": [
+        "user",
+        "app",
+        "api"
+      ]
+    },
+    {
+      "id": "deploy",
+      "type": "deployment",
+      "title": "Where it runs",
+      "description": "x",
+      "category": "overview",
+      "nodes": [
+        "cloud",
+        "api"
+      ],
+      "entities": [
+        "user"
+      ],
+      "collapsed": [
+        "cdn"
+      ]
+    }
+  ],
+  "presentation": {
+    "kinds": {},
+    "relationships": {}
+  }
+}

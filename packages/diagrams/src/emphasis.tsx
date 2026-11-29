@@ -32,7 +32,7 @@ export interface LineShape {
 /** The shape of every line in a scene, by ref key. Boxes come from the scene's anchors. */
 export function sceneLines(scene: SceneBase, view: View): Map<string, LineShape> {
   const out = new Map<string, LineShape>()
-  if (view.type === 'map') {
+  if (view.type === 'map' || view.type === 'deployment') {
     for (const e of (scene as MapScene).edges) {
       if (e.points) {
         const line = polyline(e.points, 8)

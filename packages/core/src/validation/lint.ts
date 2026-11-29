@@ -1,5 +1,6 @@
 import type { PoneyDocument, View, Walkthrough } from '../schema/document'
 import { indexOf, type ModelIndex } from '../model/query'
+import { deploymentAsMap } from '../projections/deployment'
 import { parseRef, refKey, type Ref } from '../model/refs'
 import { validateDocument, type ValidateOptions, type ValidationIssue } from './validate'
 
@@ -35,7 +36,7 @@ export const LIMITS = {
 } as const
 
 /** View types that walkthrough scenes draw with focus, marks, callouts and a trace, in the Studio and as PNG. */
-export const STORY_VIEWS = ['map', 'sequence', 'state', 'activity', 'erd', 'class'] as const
+export const STORY_VIEWS = ['map', 'sequence', 'state', 'activity', 'erd', 'class', 'deployment'] as const
 
 /** Plain names of the views that scenes draw without their focus, marks and callouts. */
 const VIEW_NAME: Partial<Record<View['type'], string>> = {
@@ -65,11 +66,26 @@ export function lintDocument(doc: PoneyDocument, options: ValidateOptions = {}):
         if (message.label.length > LIMITS.messageLabel)
           warn(`model.behaviors.${i}`, 'long-label', `Message "${message.id}" has a ${message.label.length}-character label`, `Keep message labels under ${LIMITS.messageLabel} characters; use "description" for detail.`)
       })
-    if (b.kind === 'state-machine')
+    if (b.kind === 'timeline')
+      b.items.forEach((t, j) =>
+        t.events.forEach((ev, k) => {
+          if (ev.walkthrough === undefined) return
+          const at = `model.behaviors.${i}.items.${j}.events.${k}`
+          const w = doc.walkthroughs.find((x) => x.id === ev.walkthrough)
+          if (!w) warn(`${at}.walkthrough`, 'event-link', `No walkthrough "${ev.walkthrough}" in this document`, 'Readers of this document cannot open it. Add the walkthrough, or remove the link.')
+          else if (ev.scene !== undefined && !w.scenes.some((s) => s.id === ev.scene))
+            warn(`${at}.scene`, 'event-link', `"${ev.walkthrough}" has no scene "${ev.scene}"`, `Use one of: ${w.scenes.map((s) => s.id).join(', ')}.`)
+        }),
+      )
+    if (b.kind === 'state-machine') {
+      const choices = new Set(b.states.filter((s) => s.kind === 'choice').map((s) => s.id))
       b.transitions.forEach((t, j) => {
         if (t.event.length > LIMITS.transitionEvent)
           warn(`model.behaviors.${i}.transitions.${j}.event`, 'long-label', `The event "${t.event}" is ${t.event.length} characters`, `Keep events under ${LIMITS.transitionEvent} characters; put conditions in "guard".`)
+        if (choices.has(t.from) && !t.guard)
+          warn(`model.behaviors.${i}.transitions.${j}.guard`, 'choice-without-guard', `A transition out of the choice "${t.from}" has no guard`, 'Give each transition out of a choice the condition that takes it, such as "amount over limit", or "else" for the rest.')
       })
+    }
   })
 
   // A class in a diagram shows what a reader needs, not every member in the code.
@@ -197,7 +213,7 @@ function entitiesOf(refs: string[], idx: ModelIndex): string[] {
 function removedShownBy(view: View, ref: Ref, w: Walkthrough, drawsStory: (view: View) => boolean): boolean {
   if (ref.kind === 'transition') return view.type === 'state' && view.stateMachine === ref.behavior
   if (ref.kind === 'entity' || ref.kind === 'relationship') {
-    if ((view.type === 'map' || view.type === 'class') && w.removed !== undefined) return true
+    if ((view.type === 'map' || view.type === 'class' || view.type === 'deployment') && w.removed !== undefined) return true
     // An extension view that draws stories gets the removed entities: count one whose parent the view shows.
     if (ref.kind === 'entity' && view.type === 'extension' && drawsStory(view)) {
       const parent = w.removed.entities.find((e) => e.id === ref.id)?.parent
@@ -212,6 +228,11 @@ function sceneSize(view: View, focus: string[], idx: ModelIndex): string | undef
     case 'map': {
       const n = mapBoxes(view, idx)
       return n > LIMITS.mapEntities ? `The map shows ${n} boxes (keep to ${LIMITS.mapEntities}; close groups with "collapsed")` : undefined
+    }
+    case 'deployment': {
+      const m = deploymentAsMap(idx.doc, view)
+      const n = mapBoxes(m.view, indexOf(m.doc))
+      return n > LIMITS.mapEntities ? `The deployment view shows ${n} boxes (keep to ${LIMITS.mapEntities}; close nodes with "collapsed")` : undefined
     }
     case 'sequence': {
       const all = idx.messages(view.interaction)

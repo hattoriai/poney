@@ -794,6 +794,33 @@
         "ext": {}
       },
       {
+        "id": "order-status",
+        "kind": "enumeration",
+        "name": "Status",
+        "summary": "The statuses an order can have. The order lifecycle moves an order between them.",
+        "parent": "order-domain",
+        "tags": [],
+        "sourceRefs": [
+          {
+            "path": "services/orders/internal/domain/status.go",
+            "line": 5,
+            "symbol": "Status"
+          }
+        ],
+        "literals": [
+          "Created",
+          "AwaitingPayment",
+          "PaymentFailed",
+          "Paid",
+          "Processing",
+          "Shipped",
+          "Delivered",
+          "Cancelled"
+        ],
+        "metadata": {},
+        "ext": {}
+      },
+      {
         "id": "line-item-class",
         "kind": "class",
         "name": "LineItem",
@@ -907,6 +934,96 @@
             "parameters": "ctx, ids: []EventID",
             "returns": "error",
             "visibility": "public"
+          }
+        ],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "aws",
+        "kind": "deployment-node",
+        "name": "AWS",
+        "summary": "The cloud account that runs the backend.",
+        "technology": "Amazon Web Services",
+        "tags": [],
+        "sourceRefs": [
+          {
+            "path": "infra/terraform/main.tf"
+          }
+        ],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "aws-eu-west-1",
+        "kind": "deployment-node",
+        "name": "eu-west-1",
+        "summary": "The one region Kestrel runs in.",
+        "parent": "aws",
+        "technology": "AWS region · Ireland",
+        "tags": [],
+        "sourceRefs": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "eks",
+        "kind": "deployment-node",
+        "name": "Kubernetes cluster",
+        "summary": "Runs every service as a deployment, three pods each.",
+        "parent": "aws-eu-west-1",
+        "technology": "Amazon EKS",
+        "tags": [],
+        "sourceRefs": [
+          {
+            "path": "infra/k8s"
+          }
+        ],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "rds",
+        "kind": "deployment-node",
+        "name": "Databases",
+        "summary": "One PostgreSQL instance per service that owns data, with a standby in a second zone.",
+        "parent": "aws-eu-west-1",
+        "technology": "Amazon RDS for PostgreSQL",
+        "tags": [],
+        "sourceRefs": [
+          {
+            "path": "infra/terraform/rds.tf"
+          }
+        ],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "elasticache",
+        "kind": "deployment-node",
+        "name": "Cache",
+        "summary": "The Redis cluster for sessions and carts.",
+        "parent": "aws-eu-west-1",
+        "technology": "Amazon ElastiCache",
+        "tags": [],
+        "sourceRefs": [
+          {
+            "path": "infra/terraform/cache.tf"
+          }
+        ],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "vercel",
+        "kind": "deployment-node",
+        "name": "Vercel",
+        "summary": "Serves the storefront close to customers.",
+        "technology": "Edge network",
+        "tags": [],
+        "sourceRefs": [
+          {
+            "path": "apps/storefront/vercel.json"
           }
         ],
         "metadata": {},
@@ -1623,6 +1740,19 @@
         "ext": {}
       },
       {
+        "id": "a-order-status",
+        "kind": "association",
+        "source": "order-class",
+        "target": "order-status",
+        "label": "Has a status",
+        "data": [],
+        "multiplicity": {
+          "target": "1"
+        },
+        "metadata": {},
+        "ext": {}
+      },
+      {
         "id": "c-order-lines",
         "kind": "composition",
         "source": "order-class",
@@ -1691,6 +1821,176 @@
         "source": "order-repository",
         "target": "outbox-reader",
         "label": "Embeds",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-storefront",
+        "kind": "deployed-on",
+        "source": "storefront",
+        "target": "vercel",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-api-gateway",
+        "kind": "deployed-on",
+        "source": "api-gateway",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-auth-service",
+        "kind": "deployed-on",
+        "source": "auth-service",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-catalog-service",
+        "kind": "deployed-on",
+        "source": "catalog-service",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-cart-service",
+        "kind": "deployed-on",
+        "source": "cart-service",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-order-service",
+        "kind": "deployed-on",
+        "source": "order-service",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-payment-service",
+        "kind": "deployed-on",
+        "source": "payment-service",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-inventory-service",
+        "kind": "deployed-on",
+        "source": "inventory-service",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-notification-service",
+        "kind": "deployed-on",
+        "source": "notification-service",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-retry-worker",
+        "kind": "deployed-on",
+        "source": "retry-worker",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-event-bus",
+        "kind": "deployed-on",
+        "source": "event-bus",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-identity-db",
+        "kind": "deployed-on",
+        "source": "identity-db",
+        "target": "rds",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-catalog-db",
+        "kind": "deployed-on",
+        "source": "catalog-db",
+        "target": "rds",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-order-db",
+        "kind": "deployed-on",
+        "source": "order-db",
+        "target": "rds",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-payment-db",
+        "kind": "deployed-on",
+        "source": "payment-db",
+        "target": "rds",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-inventory-db",
+        "kind": "deployed-on",
+        "source": "inventory-db",
+        "target": "rds",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-redis",
+        "kind": "deployed-on",
+        "source": "redis",
+        "target": "elasticache",
+        "label": "Runs on",
         "data": [],
         "metadata": {},
         "ext": {}
@@ -3446,13 +3746,26 @@
                     ]
                   },
                   {
-                    "type": "message",
-                    "id": "c13",
-                    "kind": "self",
-                    "from": "order-service",
-                    "to": "order-service",
-                    "label": "Mark paid, write OrderConfirmed to outbox",
-                    "data": []
+                    "type": "fragment",
+                    "id": "c-critical",
+                    "kind": "critical",
+                    "label": "One transaction",
+                    "branches": [
+                      {
+                        "guard": "in one database transaction",
+                        "steps": [
+                          {
+                            "type": "message",
+                            "id": "c13",
+                            "kind": "self",
+                            "from": "order-service",
+                            "to": "order-service",
+                            "label": "Mark paid, write OrderConfirmed to outbox",
+                            "data": []
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "type": "fragment",
@@ -4022,12 +4335,14 @@
         "description": "Stored in orders.status. Only the order domain module changes it, and every change writes an event to the outbox.",
         "subject": "orders",
         "owner": "order-service",
+        "enumeration": "order-status",
         "states": [
           {
             "id": "s-initial",
             "kind": "initial",
             "name": "Start",
             "entryActions": [],
+            "exitActions": [],
             "outcome": "neutral"
           },
           {
@@ -4039,6 +4354,18 @@
               "Snapshot cart lines",
               "Calculate totals"
             ],
+            "exitActions": [],
+            "outcome": "neutral"
+          },
+          {
+            "id": "s-paying",
+            "kind": "state",
+            "name": "Paying",
+            "description": "Stock is held while the customer pays. The order leaves this state paid or cancelled.",
+            "entryActions": [],
+            "exitActions": [
+              "Stop the 30-minute timer"
+            ],
             "outcome": "neutral"
           },
           {
@@ -4046,9 +4373,11 @@
             "kind": "state",
             "name": "Awaiting payment",
             "description": "Stock is held. Waiting for the payment provider.",
+            "parent": "s-paying",
             "entryActions": [
               "Request authorization"
             ],
+            "exitActions": [],
             "outcome": "neutral"
           },
           {
@@ -4056,9 +4385,11 @@
             "kind": "state",
             "name": "Payment failed",
             "description": "The last attempt was declined. The customer may retry.",
+            "parent": "s-paying",
             "entryActions": [
               "Record decline reason"
             ],
+            "exitActions": [],
             "outcome": "failure"
           },
           {
@@ -4069,6 +4400,7 @@
             "entryActions": [
               "Publish OrderConfirmed"
             ],
+            "exitActions": [],
             "outcome": "success"
           },
           {
@@ -4077,6 +4409,7 @@
             "name": "Processing",
             "description": "The warehouse is picking and packing.",
             "entryActions": [],
+            "exitActions": [],
             "outcome": "neutral"
           },
           {
@@ -4088,6 +4421,7 @@
               "Capture payment",
               "Send shipping email"
             ],
+            "exitActions": [],
             "outcome": "neutral"
           },
           {
@@ -4096,6 +4430,7 @@
             "name": "Delivered",
             "description": "The carrier confirmed delivery.",
             "entryActions": [],
+            "exitActions": [],
             "outcome": "success"
           },
           {
@@ -4106,6 +4441,7 @@
             "entryActions": [
               "Release reservations"
             ],
+            "exitActions": [],
             "outcome": "failure"
           }
         ],
@@ -4231,17 +4567,279 @@
         ]
       },
       {
+        "kind": "state-machine",
+        "id": "refund-lifecycle",
+        "name": "Refund lifecycle",
+        "summary": "From a refund request to money back, or a refusal.",
+        "description": "Small refunds go through at once; larger ones wait for an operator.",
+        "owner": "payment-service",
+        "states": [
+          {
+            "id": "rf-start",
+            "kind": "initial",
+            "name": "Start",
+            "entryActions": [],
+            "exitActions": [],
+            "outcome": "neutral"
+          },
+          {
+            "id": "rf-requested",
+            "kind": "state",
+            "name": "Requested",
+            "entryActions": [
+              "Record the reason"
+            ],
+            "exitActions": [],
+            "outcome": "neutral"
+          },
+          {
+            "id": "rf-limit",
+            "kind": "choice",
+            "name": "Within the limit?",
+            "entryActions": [],
+            "exitActions": [],
+            "outcome": "neutral"
+          },
+          {
+            "id": "rf-review",
+            "kind": "state",
+            "name": "Under review",
+            "description": "An operator checks the order and the reason.",
+            "entryActions": [],
+            "exitActions": [],
+            "outcome": "neutral"
+          },
+          {
+            "id": "rf-approved",
+            "kind": "state",
+            "name": "Approved",
+            "entryActions": [
+              "Send the refund to Paystream"
+            ],
+            "exitActions": [],
+            "outcome": "neutral"
+          },
+          {
+            "id": "rf-refunded",
+            "kind": "final",
+            "name": "Refunded",
+            "entryActions": [
+              "Email the customer"
+            ],
+            "exitActions": [],
+            "outcome": "success"
+          },
+          {
+            "id": "rf-rejected",
+            "kind": "final",
+            "name": "Rejected",
+            "entryActions": [
+              "Email the reason"
+            ],
+            "exitActions": [],
+            "outcome": "failure"
+          }
+        ],
+        "transitions": [
+          {
+            "id": "rf-t-ask",
+            "from": "rf-start",
+            "to": "rf-requested",
+            "event": "Refund asked",
+            "actions": [],
+            "triggeredBy": "store-operator"
+          },
+          {
+            "id": "rf-t-check",
+            "from": "rf-requested",
+            "to": "rf-limit",
+            "event": "Order checked",
+            "actions": []
+          },
+          {
+            "id": "rf-t-auto",
+            "from": "rf-limit",
+            "to": "rf-approved",
+            "event": "",
+            "guard": "up to $50",
+            "actions": []
+          },
+          {
+            "id": "rf-t-manual",
+            "from": "rf-limit",
+            "to": "rf-review",
+            "event": "",
+            "guard": "else",
+            "actions": []
+          },
+          {
+            "id": "rf-t-approve",
+            "from": "rf-review",
+            "to": "rf-approved",
+            "event": "Operator approves",
+            "actions": [],
+            "triggeredBy": "store-operator"
+          },
+          {
+            "id": "rf-t-reject",
+            "from": "rf-review",
+            "to": "rf-rejected",
+            "event": "Operator rejects",
+            "actions": [],
+            "triggeredBy": "store-operator"
+          },
+          {
+            "id": "rf-t-done",
+            "from": "rf-approved",
+            "to": "rf-refunded",
+            "event": "Paystream confirms",
+            "actions": [],
+            "triggeredBy": "paystream"
+          }
+        ]
+      },
+      {
+        "kind": "timeline",
+        "id": "order-history",
+        "name": "How Order changed",
+        "summary": "The Order class and its operations, change by change. Each dot is a change; a coloured one opens the walkthrough that explains it.",
+        "unit": "changes, in order",
+        "scale": "ordinal",
+        "ticks": [
+          {
+            "at": 1,
+            "label": "!12"
+          },
+          {
+            "at": 2,
+            "label": "!57"
+          },
+          {
+            "at": 3,
+            "label": "!128"
+          }
+        ],
+        "items": [
+          {
+            "id": "h-order",
+            "label": "Order",
+            "start": 1,
+            "ongoing": true,
+            "events": [
+              {
+                "at": 1,
+                "label": "Created",
+                "state": "new"
+              },
+              {
+                "at": 3,
+                "label": "Counts attempts",
+                "state": "changed",
+                "walkthrough": "payment-retry",
+                "scene": "retry"
+              }
+            ],
+            "source": "order.go",
+            "entity": "order-class"
+          },
+          {
+            "id": "h-total",
+            "label": "Total",
+            "start": 1,
+            "ongoing": true,
+            "events": [
+              {
+                "at": 1,
+                "state": "new"
+              }
+            ],
+            "parent": "h-order",
+            "source": "order.go"
+          },
+          {
+            "id": "h-markpaid",
+            "label": "MarkPaid",
+            "start": 1,
+            "ongoing": true,
+            "events": [
+              {
+                "at": 1,
+                "state": "new"
+              }
+            ],
+            "parent": "h-order",
+            "source": "order.go"
+          },
+          {
+            "id": "h-cancel",
+            "label": "Cancel",
+            "start": 2,
+            "ongoing": true,
+            "events": [
+              {
+                "at": 2,
+                "label": "Cancel before picking",
+                "state": "new"
+              }
+            ],
+            "parent": "h-order",
+            "source": "order.go"
+          },
+          {
+            "id": "h-decline",
+            "label": "Decline",
+            "start": 1,
+            "end": 3,
+            "events": [
+              {
+                "at": 1,
+                "state": "new"
+              },
+              {
+                "at": 3,
+                "label": "Removed",
+                "state": "removed",
+                "walkthrough": "payment-retry",
+                "scene": "lifecycle"
+              }
+            ],
+            "parent": "h-order",
+            "source": "order.go"
+          },
+          {
+            "id": "h-record",
+            "label": "RecordDecline",
+            "start": 3,
+            "ongoing": true,
+            "events": [
+              {
+                "at": 3,
+                "label": "Payment retry",
+                "state": "new",
+                "walkthrough": "payment-retry",
+                "scene": "retry"
+              }
+            ],
+            "parent": "h-order",
+            "source": "order.go"
+          }
+        ]
+      },
+      {
         "kind": "timeline",
         "id": "checkout-trace",
         "name": "One checkout, traced",
         "summary": "The spans of one checkout, from the request to the confirmation event.",
         "unit": "ms",
+        "scale": "linear",
+        "ticks": [],
         "items": [
           {
             "id": "sp-checkout",
             "label": "POST /checkout",
             "start": 0,
             "end": 412,
+            "events": [],
             "source": "gateway",
             "entity": "api-gateway"
           },
@@ -4250,6 +4848,7 @@
             "label": "PlaceOrder",
             "start": 6,
             "end": 404,
+            "events": [],
             "parent": "sp-checkout",
             "source": "order",
             "entity": "order-service"
@@ -4259,6 +4858,7 @@
             "label": "GetCart",
             "start": 10,
             "end": 38,
+            "events": [],
             "parent": "sp-place",
             "source": "order",
             "entity": "cart-service"
@@ -4268,6 +4868,7 @@
             "label": "ReserveStock",
             "start": 40,
             "end": 96,
+            "events": [],
             "parent": "sp-place",
             "source": "order",
             "entity": "inventory-service"
@@ -4277,6 +4878,7 @@
             "label": "INSERT orders",
             "start": 98,
             "end": 120,
+            "events": [],
             "parent": "sp-place",
             "source": "database",
             "entity": "order-db"
@@ -4286,6 +4888,7 @@
             "label": "Charge",
             "start": 122,
             "end": 380,
+            "events": [],
             "parent": "sp-place",
             "source": "payment",
             "entity": "payment-service"
@@ -4295,6 +4898,7 @@
             "label": "POST /charges",
             "start": 130,
             "end": 372,
+            "events": [],
             "parent": "sp-charge",
             "source": "payment",
             "entity": "paystream",
@@ -4305,6 +4909,7 @@
             "label": "UPDATE orders",
             "start": 382,
             "end": 398,
+            "events": [],
             "parent": "sp-place",
             "source": "database",
             "entity": "order-db"
@@ -4313,6 +4918,7 @@
             "id": "sp-event",
             "label": "OrderConfirmed",
             "start": 404,
+            "events": [],
             "parent": "sp-checkout",
             "source": "events"
           }
@@ -4562,7 +5168,9 @@
           "back-office",
           "payment-service"
         ],
-        "behaviors": [],
+        "behaviors": [
+          "refund-lifecycle"
+        ],
         "includes": [],
         "ext": {}
       }
@@ -4894,6 +5502,18 @@
       "stateMachine": "order-lifecycle"
     },
     {
+      "id": "refund-lifecycle",
+      "title": "Refund lifecycle",
+      "description": "How a refund is approved: at once when it is small, by an operator when it is not.",
+      "category": "behavior",
+      "positions": {},
+      "notes": [],
+      "legend": [],
+      "ext": {},
+      "type": "state",
+      "stateMachine": "refund-lifecycle"
+    },
+    {
       "id": "checkout-dataflow",
       "title": "Checkout data flow",
       "description": "What data moves where when a customer places an order.",
@@ -5165,6 +5785,7 @@
       "entities": [
         "checkout-class",
         "order-class",
+        "order-status",
         "line-item-class",
         "payment-port",
         "inventory-port",
@@ -5175,6 +5796,50 @@
       ],
       "showMembers": true,
       "members": {}
+    },
+    {
+      "id": "deployment",
+      "title": "Where checkout runs",
+      "description": "The parts that take an order, and where each one runs: the storefront on Vercel, the rest in one AWS region.",
+      "category": "overview",
+      "positions": {},
+      "notes": [],
+      "legend": [],
+      "ext": {},
+      "type": "deployment",
+      "nodes": [
+        "vercel",
+        "aws"
+      ],
+      "entities": [
+        "storefront",
+        "api-gateway",
+        "order-service",
+        "payment-service",
+        "inventory-service",
+        "event-bus",
+        "order-db",
+        "payment-db",
+        "inventory-db"
+      ],
+      "collapsed": [],
+      "layout": {
+        "direction": "right",
+        "lines": "orthogonal"
+      }
+    },
+    {
+      "id": "order-history",
+      "title": "How Order changed",
+      "description": "The Order class over its last three merge requests: what each one added, changed or removed.",
+      "category": "structure",
+      "positions": {},
+      "notes": [],
+      "legend": [],
+      "ext": {},
+      "type": "timeline",
+      "timeline": "order-history",
+      "axis": "merge requests, in order"
     },
     {
       "id": "checkout-trace",

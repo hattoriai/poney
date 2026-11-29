@@ -1,6 +1,6 @@
 /** @jsxRuntime automatic */
 /** @jsxImportSource @hattoriai/poney-diagrams */
-import { fragmentLabel } from '@hattoriai/poney-core'
+import { fragmentLabel, guardText } from '@hattoriai/poney-core'
 import { clip, measure, type SequenceScene } from '@hattoriai/poney-layout'
 import { useRenderBind as useBind, useRenderIndex as useIndex } from './render'
 import { Glyph } from './icons'
@@ -174,13 +174,15 @@ function FragmentLabels({ f, behavior }: { f: SequenceScene['fragments'][number]
         {name}
       </text>
       <text x={f.x + 24 + nameW} y={f.y + 19} fontSize={12} fill="var(--poney-ink-2)" {...halo}>
-        {f.kind === 'loop' || f.kind === 'opt' ? first : `if ${first}`}
+        {lowerFirst(guardText(f.kind, first, 0))}
       </text>
       {f.branches.slice(1).map((b, i) => (
         <text key={i} x={f.x + 14} y={b.y + 18} fontSize={12} fill="var(--poney-ink-2)" {...halo}>
-          {f.kind === 'par' ? `and ${b.guard}` : `else, if ${b.guard}`}
+          {lowerFirst(guardText(f.kind, b.guard, i + 1))}
         </text>
       ))}
     </g>
   )
 }
+
+const lowerFirst = (s: string) => (/^(If|Else|And|Or),? /.test(s) ? s[0].toLowerCase() + s.slice(1) : s)

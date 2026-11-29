@@ -4,6 +4,7 @@ import { CoreEntityKind, CoreRelationshipKind } from '../schema/model'
 import { namespaceOf, type PoneyExtension } from '../extensions/extension'
 import { indexOf } from '../model/query'
 import { parseRef, refKey } from '../model/refs'
+import { deploymentAsMap } from '../projections/deployment'
 import { upgradeDocument } from '../upgrade'
 import { DEFAULT_PRESENTATION } from '../defaults'
 
@@ -168,13 +169,27 @@ export function checkReferences(doc: PoneyDocument): ValidationIssue[] {
     }
   })
 
-  // R15: members belong to classes and interfaces; multiplicity to the ends of an association.
+  // R15: members belong to classes, interfaces and enumerations; literals to enumerations; multiplicity to the ends of an association.
   m.entities.forEach((e, i) => {
     const path = `model.entities.${i}`
-    const classifier = e.kind === 'class' || e.kind === 'interface'
+    const classifier = e.kind === 'class' || e.kind === 'interface' || e.kind === 'enumeration'
     if (!classifier && (e.attributes || e.operations))
-      report(e.attributes ? `${path}.attributes` : `${path}.operations`, `A ${e.kind} has no attributes or operations`, 'Only a "class" or an "interface" has attributes and operations. Change the kind, or remove them.')
+      report(e.attributes ? `${path}.attributes` : `${path}.operations`, `A ${e.kind} has no attributes or operations`, 'Only a "class", an "interface" or an "enumeration" has attributes and operations. Change the kind, or remove them.')
+    if (e.literals && e.kind !== 'enumeration') report(`${path}.literals`, `A ${e.kind} has no literals`, 'Only an "enumeration" has literals. Change the kind to "enumeration", or remove them.')
     if (e.abstract !== undefined && e.kind !== 'class') report(`${path}.abstract`, `Only a class is abstract`, 'Remove "abstract", or change the kind to "class".')
+  })
+
+  // R19: deployment nodes nest in deployment nodes; a deployed-on relationship runs from a part that is not a node to a node.
+  m.entities.forEach((e, i) => {
+    if (e.kind !== 'deployment-node' || !e.parent || !entities.has(e.parent)) return
+    if (entities.get(e.parent)!.kind !== 'deployment-node') report(`model.entities.${i}.parent`, `A deployment node is inside "${e.parent}", which is not a deployment node`, 'Put a deployment node inside another deployment node, or at the top. Say what runs on it with a "deployed-on" relationship.')
+  })
+  m.relationships.forEach((r, i) => {
+    if (r.kind !== 'deployed-on') return
+    const s = entities.get(r.source)
+    const t = entities.get(r.target)
+    if (s?.kind === 'deployment-node') report(`model.relationships.${i}.source`, `"${r.source}" is a deployment node`, 'A node goes inside another with "parent". "deployed-on" starts at what runs on a node.')
+    if (t && t.kind !== 'deployment-node') report(`model.relationships.${i}.target`, `"${r.target}" is not a deployment node`, 'Point "deployed-on" at an entity of kind "deployment-node".')
   })
 
   m.relationships.forEach((r, i) => {
@@ -255,6 +270,13 @@ export function checkReferences(doc: PoneyDocument): ValidationIssue[] {
         const at = `${path}.items.${j}`
         entity(t.entity, `${at}.entity`)
         if (t.end !== undefined && t.end < t.start) report(`${at}.end`, `"${t.id}" ends before it starts`, `Make "end" ${t.start} or more, or remove it for a milestone.`)
+        if (t.ongoing && t.end !== undefined) report(`${at}.ongoing`, `"${t.id}" is ongoing and has an end`, 'Remove "end" for an item that has not ended, or remove "ongoing".')
+        t.events.forEach((ev, k) => {
+          const ep = `${at}.events.${k}`
+          if (ev.at < t.start || (t.end !== undefined && ev.at > t.end)) report(`${ep}.at`, `An event of "${t.id}" is outside it`, t.end !== undefined ? `Give it a time from ${t.start} to ${t.end}.` : `Give it a time of ${t.start} or more.`)
+          // A link to a walkthrough that is not in the document is a warning (a lint): it may be in another file.
+          if (ev.scene !== undefined && ev.walkthrough === undefined) report(`${ep}.scene`, 'A scene without its walkthrough', 'Name the walkthrough the scene is in, in "walkthrough".')
+        })
         if (t.parent === undefined) return
         if (!items.has(t.parent)) report(`${at}.parent`, `Unknown item "${t.parent}"`, didYouMean(t.parent, items.keys(), 'item'))
         else {
@@ -272,9 +294,34 @@ export function checkReferences(doc: PoneyDocument): ValidationIssue[] {
     } else {
       dataType(b.subject, `${path}.subject`)
       entity(b.owner, `${path}.owner`)
+      entity(b.enumeration, `${path}.enumeration`)
+      if (b.enumeration && entities.has(b.enumeration) && entities.get(b.enumeration)?.kind !== 'enumeration')
+        report(`${path}.enumeration`, `"${b.enumeration}" is not an enumeration`, 'Name an entity of kind "enumeration", or remove "enumeration".')
       const states = index(b.states, `${path}.states`)
-      if (b.states.filter((s) => s.kind === 'initial').length !== 1)
-        report(`${path}.states`, 'A state machine needs exactly one initial state')
+      // One initial state at the top level, and at most one inside each composite state.
+      if (b.states.filter((s) => s.kind === 'initial' && !(s.parent && states.has(s.parent))).length !== 1)
+        report(`${path}.states`, 'A state machine needs exactly one initial state at its top level')
+      b.states.forEach((s, j) => {
+        const at = `${path}.states.${j}`
+        if (s.parent === undefined) return
+        const p = states.get(s.parent)
+        if (!p) return report(`${at}.parent`, `Unknown state "${s.parent}"`, didYouMean(s.parent, states.keys(), 'state'))
+        if (p.kind !== 'state') return report(`${at}.parent`, `"${s.parent}" is ${p.kind === 'initial' ? 'an' : 'a'} ${p.kind} state`, 'Only a state of kind "state" can hold other states.')
+        const seen = new Set<string>()
+        for (let q: string | undefined = s.parent; q && !seen.has(q); q = states.get(q)?.parent) {
+          if (q === s.id) {
+            report(`${at}.parent`, `"${s.id}" is inside itself`, 'Remove one "parent" so the states form a tree.')
+            break
+          }
+          seen.add(q)
+        }
+        if (s.kind === 'initial' && b.states.filter((x) => x.kind === 'initial' && x.parent === s.parent).length > 1)
+          report(`${at}`, `"${s.parent}" has more than one initial state`, 'Keep one initial state inside each composite state.')
+      })
+      b.states.forEach((s, j) => {
+        if (s.kind === 'choice' && !b.transitions.some((t) => t.from === s.id))
+          report(`${path}.states.${j}`, `The choice "${s.id}" has no transition out`, 'Add a transition from it for each guard.')
+      })
       b.transitions.forEach((t, j) => {
         if (!states.has(t.from)) report(`${path}.transitions.${j}.from`, `Unknown state "${t.from}"`, didYouMean(t.from, states.keys(), 'state'))
         if (!states.has(t.to)) report(`${path}.transitions.${j}.to`, `Unknown state "${t.to}"`, didYouMean(t.to, states.keys(), 'state'))
@@ -380,8 +427,8 @@ export function checkReferences(doc: PoneyDocument): ValidationIssue[] {
             if (!shown.has(id)) report(`${path}.members.${id}`, `"${id}" is not in this view`)
             else if (e)
               names.forEach((n, j) => {
-                const all = [...(e.attributes ?? []), ...(e.operations ?? [])].map((m) => m.name)
-                if (!all.includes(n)) report(`${path}.members.${id}.${j}`, `"${e.name}" has no attribute or operation "${n}"`, all.length ? didYouMean(n, all, 'member') : 'Add it to the entity\'s "attributes" or "operations".')
+                const all = [...(e.attributes ?? []), ...(e.operations ?? [])].map((m) => m.name).concat(e.literals ?? [])
+                if (!all.includes(n)) report(`${path}.members.${id}.${j}`, `"${e.name}" has no attribute, operation or literal "${n}"`, all.length ? didYouMean(n, all, 'member') : 'Add it to the entity\'s "attributes", "operations" or "literals".')
               })
           }
         if (v.type === 'architecture')
@@ -403,6 +450,23 @@ export function checkReferences(doc: PoneyDocument): ValidationIssue[] {
       case 'timeline':
         behaviorOfKind(v.timeline, 'timeline', `${path}.timeline`)
         break
+      case 'deployment': {
+        // R19: a deployment view shows deployment nodes, things deployed on them, and closes only its nodes.
+        v.nodes.forEach((n, j) => {
+          entity(n, `${path}.nodes.${j}`)
+          if (entities.has(n) && entities.get(n)!.kind !== 'deployment-node') report(`${path}.nodes.${j}`, `"${n}" is not a deployment node`, 'List deployment nodes here; what runs on them is shown inside them.')
+        })
+        v.relationships?.forEach((r, j) => relationship(r, `${path}.relationships.${j}`))
+        const projected = deploymentAsMap(doc, v).view.entities
+        v.entities?.forEach((e, j) => {
+          entity(e, `${path}.entities.${j}`)
+          if (entities.has(e) && !projected.includes(e)) report(`${path}.entities.${j}`, `"${e}" is not deployed on a node of this view`, 'Add a "deployed-on" relationship from it to one of the view\'s nodes, or remove it.')
+        })
+        v.collapsed.forEach((c, j) => {
+          if (!projected.includes(c) || entities.get(c)?.kind !== 'deployment-node') report(`${path}.collapsed.${j}`, `"${c}" is not a node of this view`, 'Close only deployment nodes the view shows.')
+        })
+        break
+      }
       case 'erd':
         v.dataTypes.forEach((d, j) => dataType(d, `${path}.dataTypes.${j}`))
         break

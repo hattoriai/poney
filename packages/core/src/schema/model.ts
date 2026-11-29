@@ -53,6 +53,8 @@ export const CoreEntityKind = z.enum([
   'interface', // a contract implemented by modules
   'library', // a shared library
   'class', // a class in the code (UML): its attributes and operations go in the entity
+  'enumeration', // an enum in the code (UML enumeration): its values go in `literals`
+  'deployment-node', // where software runs (UML and C4 deployment node): a cloud region, a cluster, a server, a container; nodes nest with `parent`
 ])
 export type CoreEntityKind = z.infer<typeof CoreEntityKind>
 /** A core kind, or a kind defined by an extension. */
@@ -102,10 +104,12 @@ export const Entity = object({
   sourceRefs: z.array(SourceRef).default([]),
   /** A `class` that cannot be created on its own (UML). */
   abstract: z.boolean().optional(),
-  /** Of a `class` or an `interface`: what it holds (UML attributes). */
+  /** Of a `class`, an `interface` or an `enumeration`: what it holds (UML attributes). */
   attributes: z.array(Attribute).optional(),
-  /** Of a `class` or an `interface`: what it does (UML operations). */
+  /** Of a `class`, an `interface` or an `enumeration`: what it does (UML operations). */
   operations: z.array(Operation).optional(),
+  /** Of an `enumeration`: its values, in order (UML enumeration literals). */
+  literals: z.array(z.string().min(1)).optional(),
   metadata: Metadata.default({}),
   ext: Ext.default({}),
 })
@@ -125,6 +129,7 @@ export const CoreRelationshipKind = z.enum([
   'association', // one class holds or knows another (UML)
   'aggregation', // the source holds the target, which can live without it (UML)
   'composition', // the source owns the target, which lives and dies with it (UML)
+  'deployed-on', // the source runs on the target, a deployment node (UML deployment)
 ])
 export type CoreRelationshipKind = z.infer<typeof CoreRelationshipKind>
 export const RelationshipKind = z.union([CoreRelationshipKind, ExtensionKind])
@@ -229,10 +234,19 @@ export const Message = object({
 })
 export type Message = z.infer<typeof Message>
 
+/**
+ * UML combined fragments: `alt` (one branch runs), `opt` (the branch runs when
+ * its guard holds), `loop`, `par` (branches run at once), `break` (when its
+ * guard holds, the branch runs and the rest of the enclosing steps do not) and
+ * `critical` (the steps run as one, with nothing in between).
+ */
+export const FragmentKind = z.enum(['alt', 'opt', 'loop', 'par', 'break', 'critical'])
+export type FragmentKind = z.infer<typeof FragmentKind>
+
 export type Fragment = {
   type: 'fragment'
   id: string
-  kind: 'alt' | 'opt' | 'loop' | 'par'
+  kind: FragmentKind
   label: string
   branches: { guard: string; steps: Step[] }[]
 }
@@ -242,7 +256,7 @@ export const Fragment: z.ZodType<Fragment, z.ZodTypeDef, unknown> = z.lazy(() =>
   object({
     type: z.literal('fragment'),
     id: Id,
-    kind: z.enum(['alt', 'opt', 'loop', 'par']),
+    kind: FragmentKind,
     label: z.string(),
     branches: z.array(object({ guard: z.string(), steps: z.array(Step) })).min(1),
   }),
@@ -295,12 +309,19 @@ export const Activity = object({
 })
 export type Activity = z.infer<typeof Activity>
 
+/**
+ * A state (UML). `choice` is UML's choice pseudostate: a point where the
+ * guards of the transitions out of it pick the next state.
+ */
 export const State = object({
   id: Id,
-  kind: z.enum(['initial', 'state', 'final']),
+  kind: z.enum(['initial', 'state', 'final', 'choice']),
   name: z.string(),
   description: z.string().optional(),
+  /** The composite state this one is inside. */
+  parent: Id.optional(),
   entryActions: z.array(z.string()).default([]),
+  exitActions: z.array(z.string()).default([]),
   outcome: z.enum(['success', 'failure', 'neutral']).default('neutral'),
 })
 export type State = z.infer<typeof State>
@@ -328,10 +349,30 @@ export const StateMachine = object({
   subject: Id.optional(),
   /** The entity that owns the lifecycle. */
   owner: Id.optional(),
+  /** The enumeration in the code whose values are its states, when there is one. */
+  enumeration: Id.optional(),
   states: z.array(State).min(2),
   transitions: z.array(Transition).min(1),
 })
 export type StateMachine = z.infer<typeof StateMachine>
+
+/**
+ * Something that happened at one moment on a timeline's row: a commit that
+ * changed a class, a deploy, an error. It can link to the walkthrough that
+ * explains it.
+ */
+export const TimelineEvent = object({
+  /** When, in the timeline's unit. */
+  at: z.number(),
+  label: z.string().min(1).optional(),
+  /** What it did to the row's subject: as a walkthrough marks it. */
+  state: z.enum(['new', 'changed', 'removed']).optional(),
+  /** The walkthrough that explains it, by id in this document. */
+  walkthrough: Id.optional(),
+  /** The scene of that walkthrough to open. */
+  scene: Id.optional(),
+})
+export type TimelineEvent = z.infer<typeof TimelineEvent>
 
 /**
  * One bar of a timeline: a task in a Gantt chart, or a span in a trace.
@@ -344,6 +385,10 @@ export const TimelineItem = object({
   start: z.number(),
   /** Where it ends. Omit for a milestone. */
   end: z.number().optional(),
+  /** It has not ended: the bar runs to the end of the axis. */
+  ongoing: z.boolean().optional(),
+  /** Moments on this row, such as the changes to one class. */
+  events: z.array(TimelineEvent).default([]),
   /** The item it is part of: a span's parent span, a task's summary task. */
   parent: Id.optional(),
   /** Where the item comes from, e.g. the log or the service that recorded it. */
@@ -368,6 +413,14 @@ export const Timeline = object({
   description: z.string().optional(),
   /** What a time counts, e.g. "ms", "days" or "order of work". */
   unit: z.string().optional(),
+  /**
+   * `linear` (the default): distance on the axis is time. `ordinal`: each
+   * distinct time gets an equal step, so a busy week and a quiet year take
+   * the same room, as in a history of commits.
+   */
+  scale: z.enum(['linear', 'ordinal']).default('linear'),
+  /** Labels on the axis, such as dates, versions or commits. */
+  ticks: z.array(object({ at: z.number(), label: z.string().min(1) })).default([]),
   items: z.array(TimelineItem).min(1),
 })
 export type Timeline = z.infer<typeof Timeline>

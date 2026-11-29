@@ -9,13 +9,13 @@ import { erd } from './erd'
 import { state } from './state'
 import { usecase } from './usecase'
 import { dependency } from './dependency'
-import { map } from './map'
+import { deployment, map } from './map'
 import { classDiagram } from './class'
 import { timeline } from './timeline'
 import { withSceneFooter } from './footer'
 
 /** The core diagram types. Extensions add theirs with registerDiagram. */
-export const BUILT_IN_DIAGRAMS: AnyDiagramModule[] = [architecture, map, sequence, dataflow, activity, erd, state, usecase, dependency, classDiagram, timeline].map(withSceneFooter)
+export const BUILT_IN_DIAGRAMS: AnyDiagramModule[] = [architecture, map, sequence, dataflow, activity, erd, state, usecase, dependency, classDiagram, timeline, deployment].map(withSceneFooter)
 
 const modules = new Map<string, AnyDiagramModule>(BUILT_IN_DIAGRAMS.map((m) => [m.key, m]))
 

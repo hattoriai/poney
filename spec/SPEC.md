@@ -88,12 +88,13 @@ An entity is a part of the system or of its surroundings.
 | `tags` | string[] | Default `[]`. |
 | `sourceRefs` | SourceRef[] | Where it lives in code. Default `[]`. |
 | `abstract` | boolean? | Of a `class`: it cannot be created on its own (UML). |
-| `attributes` | Attribute[]? | Of a `class` or an `interface`: what it holds (UML). |
-| `operations` | Operation[]? | Of a `class` or an `interface`: what it does (UML). |
+| `attributes` | Attribute[]? | Of a `class`, an `interface` or an `enumeration`: what it holds (UML). |
+| `operations` | Operation[]? | Of a `class`, an `interface` or an `enumeration`: what it does (UML). |
+| `literals` | string[]? | Of an `enumeration`: its values, in order (UML enumeration literals). |
 | `metadata` | object | String, number or boolean values. Default `{}`. |
 | `ext` | object | Extension data by extension name (section 8). Default `{}`. |
 
-Core kinds: `person`, `system`, `web-app`, `mobile-app`, `desktop-app`, `service`, `gateway`, `database`, `cache`, `message-broker`, `external`, `component`, `interface`, `library`, `class`. They follow the C4 model where it names them: a `component` is a part of the code inside a running program (a module, class or package), and a `message-broker` is a message queue, broker or event bus. A `web-app` runs in a browser, a `mobile-app` on a phone or a tablet, and a `desktop-app` is installed on a computer. A `class` is a class in the code, as UML names it; a struct or a record with methods is a class too.
+Core kinds: `person`, `system`, `web-app`, `mobile-app`, `desktop-app`, `service`, `gateway`, `database`, `cache`, `message-broker`, `external`, `component`, `interface`, `library`, `class`, `enumeration`, `deployment-node`. They follow the C4 model where it names them: a `component` is a part of the code inside a running program (a module, class or package), and a `message-broker` is a message queue, broker or event bus. A `web-app` runs in a browser, a `mobile-app` on a phone or a tablet, and a `desktop-app` is installed on a computer. A `class` is a class in the code, as UML names it; a struct or a record with methods is a class too. An `enumeration` is an enum in the code, a type whose values are a fixed list. A `deployment-node` is a place where software runs (UML and C4): a cloud account, a region, a cluster, a server, a container or a function host; its `technology` says which, and nodes nest with `parent`.
 
 **Attribute:** `name`, optional `type`, optional `visibility` (`public`, `protected`, `private`, `package`; drawn `+`, `#`, `-`, `~`), optional `static`.
 
@@ -111,7 +112,7 @@ A relationship is a lasting connection between two entities.
 
 `id`, `kind`, `source`, `target`, `label` (short verb phrase, e.g. "Authorizes payments"), optional `description`, optional `protocol`, `data` (identifiers of data types that travel along it, default `[]`), optional `multiplicity`, `metadata`, `ext`.
 
-Core kinds: `uses`, `calls` (request and response), `reads`, `writes`, `reads-writes`, `publishes`, `subscribes` (asynchronous), `depends-on` (structural, in code; UML dependency), `implements` (UML realization), `extends` (UML generalization: a class inherits from a class, or an interface from an interface), `association` (one class holds or knows another), `aggregation` (the source holds the target, which can live without it), `composition` (the source owns the target, which lives and dies with it). Extensions MAY add `"<extension>/<kind>"`.
+Core kinds: `uses`, `calls` (request and response), `reads`, `writes`, `reads-writes`, `publishes`, `subscribes` (asynchronous), `depends-on` (structural, in code; UML dependency), `implements` (UML realization), `extends` (UML generalization: a class inherits from a class, or an interface from an interface), `association` (one class holds or knows another), `aggregation` (the source holds the target, which can live without it), `composition` (the source owns the target, which lives and dies with it), `deployed-on` (the source runs on the target, a deployment node; UML deployment). Extensions MAY add `"<extension>/<kind>"`.
 
 **Multiplicity** (UML), of an `association`, `aggregation` or `composition` only: `{ source?, target? }`, how many objects are at each end: `1`, `0..1`, `*`, `1..*`, `2..5`.
 
@@ -154,7 +155,7 @@ An ordered exchange of messages: a sequence.
 A **Step** is a Message or a Fragment, in reading order.
 
 - **Message:** `"type": "message"`, `id`, `kind` (`call`: the sender waits; `return`: the answer to an earlier call; `async`: sent without waiting; `self`: work inside one participant), `from`, `to`, `label`, optional `description`, optional `relationship` (the relationship it travels along), `data` (default `[]`).
-- **Fragment:** `"type": "fragment"`, `id`, `kind` (`alt`: exactly one branch runs; `opt`: the single branch runs only when its guard holds; `loop`: the branch repeats; `par`: the branches run at the same time), `label`, `branches` (at least one `{ guard, steps }`).
+- **Fragment:** `"type": "fragment"`, `id`, `kind` (`alt`: exactly one branch runs; `opt`: the single branch runs only when its guard holds; `loop`: the branch repeats; `par`: the branches run at the same time; `break`: when its single branch's guard holds, the branch runs and the rest of the enclosing fragment, or of the interaction, does not; `critical`: the steps of its first branch run as one, with nothing in between, and any other branches are options taken instead), `label`, `branches` (at least one `{ guard, steps }`).
 
 Fragments nest. Message order is the depth-first order of steps. Message and fragment identifiers are unique within the interaction.
 
@@ -172,19 +173,27 @@ A flow of activities: a flowchart or activity diagram.
 
 The lifecycle of one thing.
 
-`id`, `name`, `summary`, optional `description`, optional `subject` (the data type whose lifecycle this is), optional `owner` (the entity that owns the lifecycle), `states` (at least two), `transitions` (at least one).
+`id`, `name`, `summary`, optional `description`, optional `subject` (the data type whose lifecycle this is), optional `owner` (the entity that owns the lifecycle), optional `enumeration` (an entity of kind `enumeration` whose literals are its states, when the code keeps the state in one), `states` (at least two), `transitions` (at least one).
 
-**State:** `id`, `kind` (`initial`, `state`, `final`), `name`, optional `description`, `entryActions` (default `[]`), `outcome` (`success`, `failure`, `neutral`; default `neutral`).
+**State:** `id`, `kind` (`initial`, `state`, `final`, `choice`), `name`, optional `description`, optional `parent` (the composite state it is inside), `entryActions` and `exitActions` (default `[]`), `outcome` (`success`, `failure`, `neutral`; default `neutral`).
+
+**Composite states.** A state of kind `state` that other states name as their `parent` is a *composite state* (UML): while the machine is in one of the states inside it, it is also in the composite state. A composite state MAY have its own `initial` state, where a transition into the composite state continues, and its own `final` states. A transition MAY start or end at a composite state: one that leaves it leaves whichever state inside is current. A reader draws a composite state as a frame around the states inside it.
+
+**Choice.** A state of kind `choice` is UML's choice pseudostate: the machine does not stay in it. The guards of the transitions out of it pick the next state, and one of them MAY be `else`. Those transitions usually have no event: their `event` MAY be empty.
 
 **Transition:** `id`, `from`, `to`, `event` (what happens), optional `guard` (what must be true), `actions` (what is done, in order; default `[]`), optional `description`, optional `triggeredBy` (the entity that raises the event).
 
 #### 5.6.4 Timeline (`"kind": "timeline"`)
 
-Work over time: the tasks and milestones of a Gantt chart, or the spans of a trace.
+Work over time: the tasks and milestones of a Gantt chart, the spans of a trace, or the history of a part of the code, change by change.
 
-`id`, `name`, `summary`, optional `description`, optional `unit` (what a time counts, e.g. `ms`, `days` or `order of work`), `items` (at least one).
+`id`, `name`, `summary`, optional `description`, optional `unit` (what a time counts, e.g. `ms`, `days` or `order of work`), `scale` (`linear` or `ordinal`, default `linear`), `ticks` (labels on the axis, `[{ at, label }]`, such as dates, versions or commits; default `[]`), `items` (at least one).
 
-**Item:** `id`, `label`, `start` (a number), optional `end` (a number, not less than `start`; without it the item is a milestone, one point in time), optional `parent` (the item it is part of: a span's parent span, a summary task), optional `source` (where the item comes from, e.g. the log that recorded it), optional `entity` (the entity that does the work), optional `milestone` (a short text drawn after the end of the item, with a milestone mark), optional `description`.
+**Scale.** On a `linear` scale, distance along the axis is time. On an `ordinal` scale, the distinct times of the timeline (every `start`, `end`, event `at` and tick `at`) are placed in order at equal steps, so a busy week and a quiet year take the same room. A history of changes uses an ordinal scale, with one time per change.
+
+**Item:** `id`, `label`, `start` (a number), optional `end` (a number, not less than `start`; without it the item is a milestone, one point in time), optional `parent` (the item it is part of: a span's parent span, a summary task), optional `source` (where the item comes from, e.g. the log that recorded it), optional `entity` (the entity that does the work), optional `milestone` (a short text drawn after the end of the item, with a milestone mark), optional `ongoing` (`true`: the item has not ended, and its bar runs to the end of the axis; it then has no `end`), `events` (default `[]`), optional `description`.
+
+**Event:** a moment on an item's row: `at` (a number, within the item), optional `label`, optional `state` (`new`, `changed` or `removed`: what it did to the item, as a walkthrough marks it), optional `walkthrough` (the id of the walkthrough that explains it, usually in this document) and `scene` (a scene of that walkthrough; only with `walkthrough`). An interactive reader SHOULD let a person open the walkthrough, at the scene, from the event. A history of a class is a timeline with one item for the class and one inside it for each member, an event for each change that touched it, and each event linked to the change walkthrough that explains it.
 
 Items form a tree through `parent`. Item identifiers are unique within the timeline. Readers draw the items in tree order: an item, then the items inside it, each in the order of `items`.
 
@@ -255,7 +264,8 @@ Diagram types and their members:
 | `state` | `stateMachine`: a state machine behavior. |
 | `usecase` | `useCases` (at least one). |
 | `dependency` | `entities`; `relationships` (optional); `layers` (at least one group, top to bottom). |
-| `class` | `entities` (at least one); `relationships` (optional: omit to show every relationship between shown entities); `showMembers` (draw attributes and operations, default `true`); `members` (by class id, the names of the attributes and operations to draw; a class not listed draws all of them; default `{}`). A UML class diagram. A reader MAY draw only the first members of a long list, and SHOULD say how many it leaves out. Classes and interfaces draw in three compartments: name, attributes, operations. Other entities draw as a name. |
+| `class` | `entities` (at least one); `relationships` (optional: omit to show every relationship between shown entities); `showMembers` (draw attributes and operations, default `true`); `members` (by class id, the names of the attributes and operations to draw; a class not listed draws all of them; default `{}`). A UML class diagram. A reader MAY draw only the first members of a long list, and SHOULD say how many it leaves out. Classes and interfaces draw in three compartments: name, attributes, operations. An enumeration draws its name, then its literals, then its operations when it has any. Other entities draw as a name. A class view's `members` may also name literals. |
+| `deployment` | `nodes` (at least one deployment node; the nodes inside each are shown too, when something shown runs in them); `entities` (optional: what runs on them to show; omit to show everything `deployed-on` a shown node); `relationships` (optional: omit to draw every relationship between shown entities); `collapsed` (nodes drawn closed, default `[]`); `layout.direction` (default `right`) and `layout.lines` (default `orthogonal`), as in a map. A deployment diagram (UML, C4): each node is a frame inside its parent node, and each entity is drawn inside the node it is `deployed-on`, in place of its own parent. A reader draws it as a map whose groups are the nodes; it draws no line for `deployed-on`. An entity deployed on several shown nodes is drawn once, on the first node in document order. |
 | `timeline` | `timeline`: a timeline behavior; `axis` (optional text at the end of the axis, e.g. "time, from the records"). A Gantt chart or a trace: one row for each item, indented under its parent, with its bar on one axis. |
 | `extension` | `extension` (`"<extension>/<view type>"`); `entities` (entities the view shows, default `[]`); `data` (any value, defined by the extension). |
 
@@ -345,16 +355,17 @@ These rules apply after the shape check. Each one is an error unless marked as a
 | R6 | A data relation's `from` and `to` are data types, and `via`, when present, is a field of one of them. A data flow's `source` and `target` are entities, its `data` entries are data types, and `via` is a relationship. |
 | R7 | An interaction's participants are entities. A message's `from` and `to` are participants of its interaction; its `relationship` and `data` exist. |
 | R8 | An activity has exactly one `initial` node; flows connect nodes of the same activity; `performedBy` is an entity. |
-| R9 | A state machine has exactly one `initial` state; transitions connect states of the same machine; `subject` is a data type; `owner` and `triggeredBy` are entities. |
+| R9 | A state machine has exactly one `initial` state at its top level, and at most one inside each composite state; a state's `parent` is a state of kind `state` of the same machine, and no state is inside itself; a `choice` has at least one transition out; transitions connect states of the same machine; `subject` is a data type; `owner` and `triggeredBy` are entities. |
 | R10 | A use case's `actors`, `supporting` and `realizedBy` are entities; `behaviors` are behaviors; `includes` are use cases. |
 | R11 | Every identifier a view references exists. Groups and layers list only entities that are in the view; a map's `passThrough` names entities. `collapsed` lists entities or groups of the view; in a map, each entity in `collapsed` contains another entity of the view. `sequence`, `activity`, `state` and `timeline` views reference a behavior of the matching kind. A `class` view's `entities` and `relationships` exist, and each class in its `members` is in the view and has the attributes and operations it names. A view's `scope` is an entity. |
 | R12 | `project.defaultView`, when present, names a view. |
 | R13 | In each walkthrough: `overview` and every scene `view` name views; every mark, focus, callout, trace, effect and badge ref names an element of the model or of `removed`; a mark is `removed` exactly when its element is in `removed`; removed elements are not also in the model, and their ends exist. |
 | R14 | A `change` walkthrough has `story.before` and `story.after`. A `tour` has no marks, and its code has only `ctx` lines. |
-| R15 | Only a `class` or an `interface` has `attributes` and `operations`; only a `class` has `abstract`. Only an `association`, `aggregation` or `composition` has a `multiplicity`. |
+| R15 | Only a `class`, an `interface` or an `enumeration` has `attributes` and `operations`; only an `enumeration` has `literals`; only a `class` has `abstract`. A state machine's `enumeration` is an entity of kind `enumeration`. Only an `association`, `aggregation` or `composition` has a `multiplicity`. |
 | R16 | Repository ids in `project.repositories` are unique. Every `repository` of an entity, a source reference, a code block or a proof names one of them. |
-| R17 | In a timeline, item identifiers are unique; a `parent` is an item of the same timeline, and no item is inside itself; an item's `end` is not less than its `start`; `entity` is an entity. |
+| R17 | In a timeline, item identifiers are unique; a `parent` is an item of the same timeline, and no item is inside itself; an item's `end` is not less than its `start`, and an `ongoing` item has no `end`; `entity` is an entity. An event's `at` is within its item, and its `scene` is given only with its `walkthrough`. |
 | R18 | In a map, the members of `lanes`, `groups` and `details` are entities of the view; an entity is in one lane at most; the members of a group are in one lane; lane and group identifiers are unique; `steps` are relationships. |
+| R19 | A `deployment-node`'s `parent`, when it is an entity, is a `deployment-node`. A `deployed-on` relationship's `source` is not a `deployment-node` and its `target` is one. A `deployment` view's `nodes` are deployment nodes; each of its `entities` is `deployed-on` one of the nodes it shows; its `collapsed` names nodes it shows. |
 | W1 | *Warning:* an entity kind has no style in `presentation.kinds`. Renderers use a default. |
 
 ### 9.3 Lints
@@ -364,7 +375,7 @@ A valid document can still read badly. Readers MAY report these warnings, each w
 | Code | Warns when |
 |---|---|
 | `scene-too-big` | A scene shows too much: a map over 12 boxes (a closed group counts as one, an open group as none), a sequence over 16 messages or 7 participants, a large state machine, ERD (over 8 tables), activity (over 16 steps), class diagram (over 10 classes) or other view with no focus. |
-| `view-not-drawn` | A scene shows a view that does not draw its focus, marks and callouts. Scenes draw them on `map`, `sequence`, `state`, `activity`, `erd` and `class` views, and on extension views whose view type says so. |
+| `view-not-drawn` | A scene shows a view that does not draw its focus, marks and callouts. Scenes draw them on `map`, `sequence`, `state`, `activity`, `erd`, `class` and `deployment` views, and on extension views whose view type says so. |
 | `too-many-members` | A class or an interface lists more than 8 attributes or 8 operations: more than a diagram shows. |
 | `focus-outside-view`, `callout-outside-view` | A scene focuses or numbers an element that its view does not show. |
 | `callout-not-focused` | A callout points at an element that the focus dims. |
@@ -376,6 +387,8 @@ A valid document can still read badly. Readers MAY report these warnings, each w
 | `no-source` | In a tour: a scene has no code, no proof file, and none of what it is about has `sourceRefs`. |
 | `thin-story`, `empty-scene` | The story is a fragment, or a scene has neither a view nor code. |
 | `long-name`, `long-label` | Names, labels or events too long to sit on a diagram. |
+| `choice-without-guard` | A transition out of a `choice` has no `guard`. |
+| `event-link` | A timeline event links to a walkthrough that is not in the document, or to a scene that walkthrough does not have. |
 
 ### 9.4 Error paths
 
@@ -409,7 +422,7 @@ Poney JSON ─▶ parse + validate ─▶ model (canonical form)
 |---|---|
 | `spec/SPEC.md` | This document. |
 | `spec/poney.schema.json` | JSON Schema (draft-07) of the document shape, generated from the reference implementation. |
-| `spec/examples/kestrel-commerce.poney` | A complete example: a commerce platform with sixteen views (one from the ownership extension, one a class diagram), a change walkthrough and a tour. |
+| `spec/examples/kestrel-commerce.poney` | A complete example: a commerce platform with twenty views (among them one from the ownership extension, a class diagram, a timeline, two state machines and a deployment diagram), a change walkthrough and a tour. |
 | `spec/examples/walkthrough.poney` | A stand-alone walkthrough, as an agent writes one. |
 | `spec/conformance/` | Valid and invalid documents with expected results (`manifest.json`). |
 
@@ -433,6 +446,11 @@ A document names the version of the format it was written for in `poneyVersion`.
 | — | A map's `lanes`, `groups`, `steps`, `details` and `layout.lines` |
 | — | Presentation overrides `badge` and `line` |
 | — | Rules R17 and R18 |
+| — | Fragment kinds `break` and `critical` |
+| — | Entity kind `enumeration`, an entity's `literals`, a state machine's `enumeration` |
+| — | State kind `choice`; a state's `parent` (composite states) and `exitActions` |
+| — | Entity kind `deployment-node`, relationship kind `deployed-on`, view type `deployment`, rule R19 |
+| — | A timeline's `scale` and `ticks`; an item's `ongoing` and `events` |
 
 **0.1.0 → 0.2.0** (the names that follow the industry's terms):
 

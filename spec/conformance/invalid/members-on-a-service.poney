@@ -23,10 +23,43 @@
         "kind": "database",
         "name": "DB",
         "summary": "Stores data.",
-        "abstract": true
+        "abstract": true,
+        "literals": [
+          "primary",
+          "replica"
+        ]
       }
     ],
-    "relationships": []
+    "relationships": [],
+    "behaviors": [
+      {
+        "kind": "state-machine",
+        "id": "life",
+        "name": "Lifecycle",
+        "summary": "A lifecycle that names a service as its enumeration.",
+        "enumeration": "api",
+        "states": [
+          {
+            "id": "start",
+            "kind": "initial",
+            "name": "Start"
+          },
+          {
+            "id": "up",
+            "kind": "state",
+            "name": "Up"
+          }
+        ],
+        "transitions": [
+          {
+            "id": "t1",
+            "from": "start",
+            "to": "up",
+            "event": "Started"
+          }
+        ]
+      }
+    ]
   },
   "views": [
     {

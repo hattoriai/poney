@@ -1,0 +1,185 @@
+{
+  "poneyVersion": "0.3.0",
+  "project": {
+    "id": "tiny",
+    "name": "Tiny",
+    "description": "The smallest useful document."
+  },
+  "model": {
+    "entities": [
+      {
+        "id": "user",
+        "kind": "person",
+        "name": "User",
+        "summary": "Uses the app."
+      },
+      {
+        "id": "app",
+        "kind": "web-app",
+        "name": "App",
+        "summary": "The app people use."
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "name": "API",
+        "summary": "Answers the app."
+      },
+      {
+        "id": "order",
+        "kind": "class",
+        "name": "Order",
+        "summary": "An order and the rules that change it.",
+        "operations": [
+          {
+            "name": "Pay"
+          },
+          {
+            "name": "Cancel"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "id": "r-user-app",
+        "kind": "uses",
+        "source": "user",
+        "target": "app",
+        "label": "Uses"
+      },
+      {
+        "id": "r-app-api",
+        "kind": "calls",
+        "source": "app",
+        "target": "api",
+        "label": "Fetches data from",
+        "protocol": "HTTPS"
+      }
+    ],
+    "behaviors": [
+      {
+        "kind": "timeline",
+        "id": "order-history",
+        "name": "How Order changed",
+        "summary": "The Order class, change by change.",
+        "unit": "changes",
+        "scale": "ordinal",
+        "ticks": [
+          {
+            "at": 1,
+            "label": "v1.0"
+          },
+          {
+            "at": 2,
+            "label": "v1.4"
+          }
+        ],
+        "items": [
+          {
+            "id": "order",
+            "label": "Order",
+            "start": 1,
+            "ongoing": true,
+            "entity": "order",
+            "events": [
+              {
+                "at": 1,
+                "label": "Created",
+                "state": "new"
+              },
+              {
+                "at": 2,
+                "label": "Can be cancelled",
+                "state": "changed",
+                "walkthrough": "cancel",
+                "scene": "rule"
+              }
+            ]
+          },
+          {
+            "id": "pay",
+            "label": "Pay",
+            "parent": "order",
+            "start": 1,
+            "ongoing": true,
+            "events": [
+              {
+                "at": 1,
+                "state": "new"
+              }
+            ]
+          },
+          {
+            "id": "cancel",
+            "label": "Cancel",
+            "parent": "order",
+            "start": 2,
+            "ongoing": true,
+            "events": [
+              {
+                "at": 2,
+                "state": "new",
+                "walkthrough": "cancel"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "views": [
+    {
+      "id": "main",
+      "type": "architecture",
+      "title": "Main",
+      "description": "Everything.",
+      "category": "overview",
+      "entities": [
+        "user",
+        "app",
+        "api"
+      ]
+    },
+    {
+      "id": "history",
+      "type": "timeline",
+      "title": "How Order changed",
+      "description": "Each change to Order, in order.",
+      "category": "structure",
+      "timeline": "order-history"
+    }
+  ],
+  "presentation": {
+    "kinds": {},
+    "relationships": {}
+  },
+  "walkthroughs": [
+    {
+      "id": "cancel",
+      "title": "Orders can be cancelled",
+      "summary": "Adds Cancel to Order.",
+      "story": {
+        "text": "A customer can now cancel an order before it ships.",
+        "before": "Orders could not be cancelled.",
+        "after": "An order can be cancelled until it ships."
+      },
+      "marks": [
+        {
+          "ref": "entity:order",
+          "state": "changed"
+        }
+      ],
+      "scenes": [
+        {
+          "id": "rule",
+          "title": "Cancel checks the status",
+          "text": "Cancel refuses an order that has shipped.",
+          "focus": [
+            "entity:order"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -123,7 +123,7 @@ function reduce(doc: PoneyDocument, c: Command): PoneyDocument {
         ...doc,
         model: { ...model, relationships: model.relationships.filter((r) => r.id !== c.id) },
         views: doc.views.map((v) =>
-          (v.type === 'architecture' || v.type === 'dependency' || v.type === 'map' || v.type === 'class') && v.relationships
+          (v.type === 'architecture' || v.type === 'dependency' || v.type === 'map' || v.type === 'class' || v.type === 'deployment') && v.relationships
             ? { ...v, relationships: v.relationships.filter((r) => !removed.has(r)) }
             : v,
         ),
@@ -272,5 +272,14 @@ function withoutEntity(v: View, id: string, removedRels: Set<string>): View {
     return { ...v, positions, members, entities: v.entities.filter((e) => e !== id), relationships: v.relationships?.filter((r) => !removedRels.has(r)) }
   }
   if (v.type === 'extension' || v.type === 'map') return { ...v, positions, entities: v.entities.filter((e) => e !== id) }
+  if (v.type === 'deployment')
+    return {
+      ...v,
+      positions,
+      nodes: v.nodes.filter((n) => n !== id),
+      entities: v.entities?.filter((e) => e !== id),
+      collapsed: v.collapsed.filter((n) => n !== id),
+      relationships: v.relationships?.filter((r) => !removedRels.has(r)),
+    }
   return v
 }

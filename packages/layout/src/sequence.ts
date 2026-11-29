@@ -1,4 +1,4 @@
-import { indexOf, refKey, type Message, type PoneyDocument, type Step, type ViewOf } from '@hattoriai/poney-core'
+import { fragmentLabel, guardText, indexOf, refKey, type FragmentKind, type Message, type PoneyDocument, type Step, type ViewOf } from '@hattoriai/poney-core'
 import { measure } from './text'
 import type { Rect, SceneBase } from './types'
 
@@ -34,7 +34,7 @@ export interface SequenceActivation {
 
 export interface SequenceFragment extends Rect {
   id: string
-  kind: 'alt' | 'opt' | 'loop' | 'par'
+  kind: FragmentKind
   label: string
   depth: number
   branches: { guard: string; y: number }[]
@@ -226,6 +226,9 @@ export function layoutSequence(doc: PoneyDocument, view: ViewOf<'sequence'>, opt
         walk(b.steps, [...stackIds, f.id], level + 1)
       })
       for (const m of messages.slice(before)) if (m.loop) right = Math.max(right, m.loop.x + m.loop.w + measure(m.label, SEQ.labelSize, 500) + 48)
+      // Wide enough for the fragment's name and each guard.
+      const head = measure(fragmentLabel(f.kind), 11.5, 650) + measure(guardText(f.kind, f.branches[0].guard, 0), 12, 500) + 48
+      right = Math.max(right, x + head, ...f.branches.slice(1).map((b, i) => x + measure(guardText(f.kind, b.guard, i + 1), 12, 500) + 36))
       const bottom = y - 18 + SEQ.fragmentEnd
       fragments.push({ id: f.id, kind: f.kind, label: f.label, depth: level, branches, x, y: top, w: right - x, h: bottom - top })
       maxRight = Math.max(maxRight, right)

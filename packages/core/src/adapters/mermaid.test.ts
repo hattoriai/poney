@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { detectMermaid, fromMermaid, MermaidImportError } from './mermaid'
 import { indexOf } from '../model/query'
+import { validateDocument } from '../validation/validate'
 
 describe('fromMermaid', () => {
   it('converts a sequence diagram with nested blocks', () => {
@@ -27,6 +28,23 @@ describe('fromMermaid', () => {
     const flat = idx.messages('sequence')
     expect(flat.map((m) => m.message.kind)).toEqual(['call', 'call', 'async', 'self', 'self', 'return'])
     expect(flat[3].context.map((c) => c.fragment.kind)).toEqual(['alt', 'opt'])
+  })
+
+  it('keeps break and critical blocks', () => {
+    const { document } = fromMermaid(`sequenceDiagram
+      A->>B: Pay
+      critical in one transaction
+        B->>B: Mark paid
+      option the lock is taken
+        B->>B: Retry later
+      end
+      break card declined
+        B-->>A: 402 Declined
+      end`)
+    const flat = indexOf(document).messages('sequence')
+    expect(flat[1].context.map((c) => [c.fragment.kind, c.guard])).toEqual([['critical', 'in one transaction']])
+    expect(flat[2].context.map((c) => [c.fragment.kind, c.guard])).toEqual([['critical', 'the lock is taken']])
+    expect(flat[3].context[0].fragment).toMatchObject({ kind: 'break', label: 'Break' })
   })
 
   it('converts a flowchart with lanes and guards', () => {
@@ -59,6 +77,29 @@ describe('fromMermaid', () => {
     expect(t.actions).toEqual(['pause SLA'])
     expect(sm.states.find((s) => s.name === 'Resolved')?.kind).toBe('final')
     expect(sm.states.filter((s) => s.kind === 'initial')).toHaveLength(1)
+  })
+
+  it('converts composite states and a choice', () => {
+    const { document } = fromMermaid(`stateDiagram-v2
+      [*] --> Paying
+      state Paying {
+        [*] --> Waiting
+        Waiting --> Declined : Card declined
+        Declined --> Waiting : Retry
+      }
+      Paying --> Check : Window closed
+      state Check <<choice>>
+      Check --> Cancelled : [no payment]
+      Check --> Paid : else
+      Paid --> [*]
+      Cancelled --> [*]`)
+    const sm = indexOf(document).stateMachine('lifecycle')!
+    const id = (name: string) => sm.states.find((s) => s.name === name)!.id
+    expect(sm.states.find((s) => s.name === 'Waiting')?.parent).toBe(id('Paying'))
+    expect(sm.states.filter((s) => s.kind === 'initial').map((s) => s.parent)).toEqual([undefined, id('Paying')])
+    expect(sm.states.find((s) => s.name === 'Check')?.kind).toBe('choice')
+    expect(sm.transitions.filter((t) => t.from === id('Check')).map((t) => [t.event, t.guard])).toEqual([['', 'no payment'], ['', 'else']])
+    expect(validateDocument(document).ok).toBe(true)
   })
 
   it('converts an ER diagram with keys and cardinality', () => {

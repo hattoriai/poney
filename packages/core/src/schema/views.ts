@@ -25,6 +25,7 @@ export const DiagramType = z.enum([
   'dependency',
   'class',
   'timeline',
+  'deployment',
 ])
 export type DiagramType = z.infer<typeof DiagramType>
 
@@ -194,6 +195,26 @@ export const ClassView = ViewBase.extend({
   members: z.record(Id, z.array(z.string().min(1))).default({}),
 })
 
+/**
+ * A deployment diagram (UML, C4): deployment nodes drawn as frames, nested by
+ * `parent`, with what runs on each (`deployed-on`) drawn inside it.
+ */
+export const DeploymentView = ViewBase.extend({
+  type: z.literal('deployment'),
+  /** Deployment nodes to show. The nodes inside each are shown too. */
+  nodes: z.array(Id).min(1),
+  /** What runs on them to show. Omit to show everything deployed on the shown nodes. */
+  entities: z.array(Id).optional(),
+  /** Relationships to draw between what runs on the nodes. Omit to draw every relationship between shown entities. */
+  relationships: z.array(Id).optional(),
+  /** Nodes drawn closed: one box, where the lines of everything inside join. */
+  collapsed: z.array(Id).default([]),
+  layout: object({
+    direction: Direction.default('right'),
+    lines: z.enum(['curved', 'orthogonal']).default('orthogonal'),
+  }).default({}),
+})
+
 /** A Gantt chart or a trace: a timeline behavior's items as bars along one axis. */
 export const TimelineView = ViewBase.extend({
   type: z.literal('timeline'),
@@ -230,6 +251,7 @@ export const View = z.discriminatedUnion('type', [
   DependencyView,
   ClassView,
   TimelineView,
+  DeploymentView,
   ExtensionView,
 ])
 export type View = z.infer<typeof View>

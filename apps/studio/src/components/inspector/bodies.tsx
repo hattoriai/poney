@@ -386,7 +386,7 @@ export function FragmentBody({ behavior, id }: { behavior: string; id: string })
   const idx = useIndex()
   const f = idx.findFragment(behavior, id)
   if (!f) return null
-  const explain = { alt: 'Exactly one of these paths happens, depending on the condition.', opt: 'This happens only when the condition is true.', loop: 'These steps repeat.', par: 'These paths happen at the same time.' }[f.kind]
+  const explain = { alt: 'Exactly one of these paths happens, depending on the condition.', opt: 'This happens only when the condition is true.', loop: 'These steps repeat.', par: 'These paths happen at the same time.', break: 'When the condition is true, these steps happen and the rest of the flow does not.', critical: 'These steps happen as one, with nothing in between.' }[f.kind]
   return (
     <Section title={fragmentLabel(f.kind)}>
       <Prose>{explain}</Prose>

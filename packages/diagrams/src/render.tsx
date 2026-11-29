@@ -54,6 +54,8 @@ export interface RenderValue {
   setViewState?: (viewId: string, patch: Partial<ViewState>) => void
   /** A still picture (an image, a print): controls such as open/close buttons are not drawn. */
   still?: boolean
+  /** Opens a walkthrough, at a scene when one is given: a timeline event links to the change it records. Without it, such links are not drawn. */
+  openScene?: (walkthrough: string, scene?: string) => void
 }
 
 const RenderContext = createContext<RenderValue | null>(null)
@@ -100,6 +102,12 @@ export const useRenderZoom = () => useContext(ZoomContext)
 
 /** Is this a still picture? Renderers leave out their controls. */
 export const useRenderStill = () => !!useContext(RenderContext)?.still
+
+/** How to open a walkthrough at a scene, when the host can; never in a still picture. */
+export const useOpenScene = () => {
+  const value = useContext(RenderContext)
+  return value?.still ? undefined : value?.openScene
+}
 
 /** A text a person can change where it is drawn: a field of a view or of a behavior, by its path. */
 export type EditTarget = { view: string; path: (string | number)[] } | { behavior: string; path: (string | number)[] }
