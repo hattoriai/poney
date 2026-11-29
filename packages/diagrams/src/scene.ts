@@ -9,7 +9,8 @@ import type { Mode, StoryState } from './context'
 export function sceneLayoutOptions(view: View, walkthrough: Walkthrough | undefined, focus: string[], also?: string[]): ViewLayoutOptions {
   const o: ViewLayoutOptions = {}
   if (walkthrough && view.type === 'state') o.extraTransitions = walkthrough.removed.transitions.filter((t) => t.stateMachine === view.stateMachine).map((t) => t.transition)
-  if (walkthrough && (view.type === 'map' || view.type === 'class')) {
+  // Extension layouts get them too, to draw what a change removed if they can.
+  if (walkthrough && (view.type === 'map' || view.type === 'class' || view.type === 'extension')) {
     o.extraEntities = walkthrough.removed.entities
     o.extraRelationships = walkthrough.removed.relationships
   }
@@ -206,7 +207,11 @@ export function followFrame(scene: SceneBase, whole: Rect, step: string | undefi
   return { x: cx - w / 2, y: cy - h / 2, w, h }
 }
 
-/** View types that draw as walkthrough stories (marks, focus, callouts); the others draw with their diagram renderer. */
+/**
+ * Core view types that draw as walkthrough stories (marks, focus, callouts);
+ * the others draw with their diagram renderer. Extension views opt in with
+ * `story` on their DiagramModule: ask drawsAsStory(view).
+ */
 export const STORY_TYPES: readonly string[] = ['map', 'sequence', 'state', 'activity', 'erd', 'class']
 
 /** What to draw: a view on its own, or a walkthrough scene. */

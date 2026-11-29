@@ -39,7 +39,7 @@ There are no classes. Do not draw a class diagram. A struct is data, not an obje
 ## Behaviour
 
 - Sequence: participants are modules or processes. `GenServer.call` is a `call` with a `return` (from `handle_call/3`); `GenServer.cast` and `send` are `async` (to `handle_cast/2` and `handle_info/2`). `Phoenix.PubSub.broadcast` is `async`, and the PubSub is a `message-broker`. `Oban.insert` is `async`.
-- Supervision: there is no supervision tree diagram yet. Draw a map: the supervisor is the `parent` of its children, so each child is drawn inside it. Say the strategy (`:one_for_one`, `:one_for_all`, `:rest_for_one`) and the `restart` option in callouts. A `DynamicSupervisor` or a `Registry` is one box with a badge.
+- Supervision: use the `supervision` extension and a `supervision/tree` view. Each supervisor is a `supervision/supervisor` with its `strategy` (`:one_for_one` is `one-for-one`); its children have it as `parent`, in the order of the `children` list, with their `restart` (from `child_spec` or `use GenServer, restart: ...`). A `DynamicSupervisor` or `Task.Supervisor` has `dynamic: true` and one child that stands for the ones it starts. A `Registry` is a worker.
 - State machine: `:gen_statem` (states are functions or `handle_event/4` clauses), a GenServer that keeps a `state` field, or an `Ecto.Enum` status field with `values: [...]`.
 - Activity: a `with` chain (each clause is a decision, `else` is the failure), an `Ecto.Multi`, Oban retries (`max_attempts`, `{:error, _}`, `{:snooze, _}`).
 
@@ -60,7 +60,7 @@ There are no classes. Do not draw a class diagram. A struct is data, not an obje
 ## A first tour
 
 - A map of the contexts and the web layer, as closed groups.
-- The children in `application.ex`, as a map of the supervisor with its children inside.
+- The children in `application.ex`, as a `supervision/tree` view.
 - An excerpt of the router, and a sequence of one request from the router through a context to the `Repo`.
 - An ERD of the main Ecto schemas.
 - A state machine for the main record's status, or a sequence of the GenServer messages that change it.

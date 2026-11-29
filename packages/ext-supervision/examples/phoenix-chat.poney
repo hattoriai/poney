@@ -1,0 +1,192 @@
+{
+  "poneyVersion": "0.3.0",
+  "project": { "id": "chat", "name": "Chat", "description": "A Phoenix chat app with rooms that live in processes." },
+  "extensions": [{ "name": "supervision", "version": "0.1.0" }],
+  "model": {
+    "entities": [
+      {
+        "id": "app-sup",
+        "kind": "supervision/supervisor",
+        "name": "Chat.Supervisor",
+        "summary": "The top supervisor. Chat.Application.start/2 gives it its children.",
+        "technology": "Application supervisor",
+        "sourceRefs": [{ "path": "lib/chat/application.ex", "symbol": "Chat.Application.start/2" }],
+        "ext": { "supervision": { "strategy": "one-for-one", "maxRestarts": 3, "maxSeconds": 5 } }
+      },
+      {
+        "id": "telemetry",
+        "kind": "supervision/supervisor",
+        "name": "ChatWeb.Telemetry",
+        "summary": "Starts the poller that reports VM and Repo metrics.",
+        "technology": "Supervisor",
+        "parent": "app-sup",
+        "ext": { "supervision": { "strategy": "one-for-one", "restart": "permanent" } }
+      },
+      {
+        "id": "poller",
+        "kind": "component",
+        "name": "Telemetry poller",
+        "summary": "Measures the VM every 10 seconds.",
+        "technology": ":telemetry_poller",
+        "parent": "telemetry",
+        "ext": { "supervision": { "restart": "permanent" } }
+      },
+      {
+        "id": "repo",
+        "kind": "component",
+        "name": "Chat.Repo",
+        "summary": "The pool of Postgres connections.",
+        "technology": "Ecto repo",
+        "parent": "app-sup",
+        "ext": { "supervision": { "restart": "permanent" } }
+      },
+      {
+        "id": "pubsub",
+        "kind": "component",
+        "name": "Chat.PubSub",
+        "summary": "Sends each message to every client in a room.",
+        "technology": "Phoenix.PubSub",
+        "parent": "app-sup",
+        "ext": { "supervision": { "restart": "permanent" } }
+      },
+      {
+        "id": "rooms-sup",
+        "kind": "supervision/supervisor",
+        "name": "Chat.Rooms",
+        "summary": "Keeps the room registry and the room processes together.",
+        "technology": "Supervisor",
+        "parent": "app-sup",
+        "ext": { "supervision": { "strategy": "rest-for-one", "restart": "permanent" } }
+      },
+      {
+        "id": "registry",
+        "kind": "component",
+        "name": "Chat.Rooms.Registry",
+        "summary": "Finds the process of a room by its name.",
+        "technology": "Registry",
+        "parent": "rooms-sup",
+        "ext": { "supervision": { "restart": "permanent" } }
+      },
+      {
+        "id": "room-sup",
+        "kind": "supervision/supervisor",
+        "name": "Chat.Rooms.RoomSupervisor",
+        "summary": "Starts a room process when the first person joins the room.",
+        "technology": "DynamicSupervisor",
+        "parent": "rooms-sup",
+        "ext": { "supervision": { "strategy": "one-for-one", "dynamic": true, "maxRestarts": 10, "maxSeconds": 60, "restart": "permanent" } }
+      },
+      {
+        "id": "room",
+        "kind": "component",
+        "name": "Chat.Rooms.Room",
+        "summary": "One process for each open room: its members and its last 50 messages.",
+        "technology": "GenServer",
+        "parent": "room-sup",
+        "sourceRefs": [{ "path": "lib/chat/rooms/room.ex", "symbol": "Chat.Rooms.Room" }],
+        "ext": { "supervision": { "restart": "transient", "shutdown": 5000 } }
+      },
+      {
+        "id": "tasks",
+        "kind": "supervision/supervisor",
+        "name": "Chat.TaskSupervisor",
+        "summary": "Runs one-off jobs, such as push notifications.",
+        "technology": "Task.Supervisor",
+        "parent": "app-sup",
+        "ext": { "supervision": { "dynamic": true, "restart": "permanent" } }
+      },
+      {
+        "id": "push",
+        "kind": "component",
+        "name": "Push notification",
+        "summary": "Sends one push notification, once.",
+        "technology": "Task",
+        "parent": "tasks",
+        "ext": { "supervision": { "restart": "temporary", "shutdown": "brutal-kill" } }
+      },
+      {
+        "id": "endpoint",
+        "kind": "component",
+        "name": "ChatWeb.Endpoint",
+        "summary": "Takes HTTP and WebSocket connections. It starts last, when everything it needs is up.",
+        "technology": "Phoenix endpoint",
+        "parent": "app-sup",
+        "ext": { "supervision": { "restart": "permanent", "shutdown": "infinity" } }
+      }
+    ]
+  },
+  "views": [
+    {
+      "id": "processes",
+      "type": "extension",
+      "extension": "supervision/tree",
+      "category": "structure",
+      "title": "What runs",
+      "description": "The supervision tree that Chat.Application starts.",
+      "entities": ["app-sup", "telemetry", "poller", "repo", "pubsub", "rooms-sup", "registry", "room-sup", "room", "tasks", "push", "endpoint"],
+      "data": { "root": "app-sup" }
+    },
+    {
+      "id": "rooms",
+      "type": "extension",
+      "extension": "supervision/tree",
+      "category": "structure",
+      "title": "Rooms",
+      "description": "The rooms part of the tree.",
+      "entities": ["rooms-sup", "registry", "room-sup", "room"],
+      "data": { "root": "rooms-sup" }
+    }
+  ],
+  "presentation": {
+    "kinds": {
+      "supervision/supervisor": { "shape": "card", "tone": "slate", "icon": "boxes", "label": "Supervisor" }
+    },
+    "relationships": {}
+  },
+  "walkthroughs": [
+    {
+      "id": "rooms-restart",
+      "kind": "change",
+      "title": "Restart the rooms with their registry",
+      "summary": "Chat.Rooms now restarts the rooms after its registry, so a crash of the registry no longer leaves rooms that nobody can find.",
+      "story": {
+        "text": "Chat.Rooms restarted only the child that stopped. When the registry crashed, it came back empty, and every open room kept running with no name: people could not join it, and a janitor process stopped those rooms a minute later. Now Chat.Rooms restarts the room supervisor after the registry, and each room registers its name again. The janitor is gone.",
+        "before": "Registry crashes → rooms keep running, but nobody can find them.",
+        "after": "Registry crashes → the rooms restart too, and register again."
+      },
+      "overview": "processes",
+      "removed": {
+        "entities": [
+          {
+            "id": "janitor",
+            "kind": "component",
+            "name": "Chat.Rooms.Janitor",
+            "summary": "Stopped rooms that had lost their name.",
+            "technology": "GenServer",
+            "parent": "rooms-sup",
+            "ext": { "supervision": { "restart": "permanent" } }
+          }
+        ]
+      },
+      "marks": [
+        { "ref": "entity:rooms-sup", "state": "changed" },
+        { "ref": "entity:janitor", "state": "removed" }
+      ],
+      "scenes": [
+        {
+          "id": "rest-for-one",
+          "title": "The rooms restart after the registry",
+          "text": "Chat.Rooms starts the registry first and the room supervisor second. Its strategy is now rest-for-one: a crash of the registry also restarts the room supervisor, and each room registers its name again when it starts. Without rooms that have lost their name, the janitor has nothing to do.",
+          "view": "rooms",
+          "focus": ["entity:rooms-sup", "entity:registry", "entity:room-sup", "entity:room", "entity:janitor"],
+          "callouts": [
+            { "target": "entity:rooms-sup", "text": "rest-for-one: the children started after the one that crashed restart too." },
+            { "target": "entity:registry", "text": "Started first, so its crash restarts everything after it." },
+            { "target": "entity:room-sup", "text": "Started second: it restarts when the registry does." }
+          ],
+          "badges": [{ "target": "entity:room", "text": "1 per open room" }]
+        }
+      ]
+    }
+  ]
+}

@@ -24,9 +24,13 @@ export const ownership = defineExtension({
 })
 ```
 
+The supervision extension adds supervisors and a supervision tree view for Erlang/OTP, Elixir and Akka. See the [supervision extension](../packages/ext-supervision).
+
 Use `validate` to catch errors such as a service naming a team that doesn’t exist. Use `lint` for warnings and include a stable code and a suggested fix. For example, the security extension warns when sensitive data crosses a trust boundary without encryption. It shows the zones as groups in an architecture view. [Security extension source](../packages/ext-security)
 
 **The layout and renderer** draw the team map. The ownership package exports them from `/layout` and `/diagram`. Register them with `registerExtensionLayout` from `@hattoriai/poney-layout` and `registerDiagram` from `@hattoriai/poney-diagrams`. The CLI already registers both for `poney render`.
+
+**Walkthrough scenes** draw an extension view with its focus, marks and callouts only if the view opts in. Set `story: true` on the view type in `defineExtension`, so the check does not warn, and on the `DiagramModule`, so the Studio, `poney render` and `<poney-diagram>` draw it as a story. The renderer then reads the story state with `useStory` or `useLook`, and anchors each element by its ref key, such as `entity:<id>`. See the [supervision tree renderer](../packages/ext-supervision/src/diagram.tsx).
 
 **The Studio inspector** can show details when a reader selects an element. Register a section with `registerStudioExtension`. See the [ownership inspector](../apps/studio/src/extensions/ownership).
 

@@ -43,6 +43,7 @@ How to model Kotlin code on the server and on Android in Poney.
 - Android data flow is a sequence: Compose screen, view model, repository, DAO or API client. The view model exposes a `StateFlow` that the screen collects (`collectAsState`, `collectAsStateWithLifecycle`).
 - A `sealed interface` or `sealed class` of UI or domain states (`Loading`, `Success`, `Error`) is a state machine. The subclasses are the states. The transitions are the places that assign a new state (`_state.value = ...`, `_state.update { }`); an `enum class` status field works the same way.
 - Retries (`retry`, `retryWhen` on a Flow, a loop with `delay`) and `when` branches with business rules are an activity.
+- Akka actors form a supervision tree: draw it with the `supervision` extension (`OneForOneStrategy` is `one-for-one`, `AllForOneStrategy` is `one-for-all`). A `SupervisorJob` in coroutines is not a supervision tree; leave it out.
 
 ## Traps
 

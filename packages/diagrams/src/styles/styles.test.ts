@@ -10,7 +10,7 @@ const css = (name: string) => readFileSync(here(`./${name}`), 'utf8')
 const all = ['tokens.css', 'diagrams.css', 'stories.css', 'motion.css', 'legend.css'].map(css).join('\n')
 const sources = (dir: string): string[] =>
   readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? sources(join(dir, f)) : /\.tsx?$/.test(f) && !f.includes('.test.') ? [join(dir, f)] : []))
-const code = [...sources(here('..')), ...sources(here('../../../ext-ownership/src'))].map((f) => readFileSync(f, 'utf8')).join('\n')
+const code = [...sources(here('..')), ...sources(here('../../../ext-ownership/src')), ...sources(here('../../../ext-supervision/src'))].map((f) => readFileSync(f, 'utf8')).join('\n')
 
 /** The --poney-* tokens a CSS block declares. */
 const tokensIn = (block: string) => Object.fromEntries([...block.matchAll(/--poney-([a-z0-9-]+):\s*(#[0-9a-fA-F]+);/g)].map((m) => [m[1], m[2]]))

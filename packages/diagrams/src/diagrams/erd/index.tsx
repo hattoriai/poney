@@ -327,5 +327,6 @@ export const erd: DiagramModule<View, ErdScene> = {
   icon: LUCIDE.table2,
   howToRead: 'Each box is a table; the symbols at the line ends say how many rows can be on each side. Tables show their keys first. Select a field to see what it links to.',
   Renderer,
+  story: true,
   Legend,
 }

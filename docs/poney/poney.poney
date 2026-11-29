@@ -58,6 +58,18 @@
         ]
       },
       {
+        "id": "ext-supervision",
+        "kind": "library",
+        "name": "poney-ext-supervision",
+        "summary": "Supervisors, restart strategies and the supervision tree.",
+        "technology": "Extension",
+        "sourceRefs": [
+          {
+            "path": "packages/ext-supervision"
+          }
+        ]
+      },
+      {
         "id": "diagrams",
         "kind": "library",
         "name": "poney-diagrams",
@@ -153,6 +165,13 @@
         "label": "Security lints"
       },
       {
+        "id": "d-studio-ext-supervision",
+        "kind": "depends-on",
+        "source": "studio",
+        "target": "ext-supervision",
+        "label": "Supervision tree"
+      },
+      {
         "id": "d-cli-studio",
         "kind": "depends-on",
         "source": "cli",
@@ -195,6 +214,13 @@
         "label": "Checks its data"
       },
       {
+        "id": "d-element-ext-supervision",
+        "kind": "depends-on",
+        "source": "element",
+        "target": "ext-supervision",
+        "label": "Supervision tree"
+      },
+      {
         "id": "d-cli-ext-ownership",
         "kind": "depends-on",
         "source": "cli",
@@ -206,6 +232,13 @@
         "kind": "depends-on",
         "source": "cli",
         "target": "ext-security",
+        "label": "Registers it"
+      },
+      {
+        "id": "d-cli-ext-supervision",
+        "kind": "depends-on",
+        "source": "cli",
+        "target": "ext-supervision",
         "label": "Registers it"
       },
       {
@@ -221,6 +254,13 @@
         "source": "ext-security",
         "target": "core",
         "label": "Defines the extension"
+      },
+      {
+        "id": "d-ext-supervision-diagrams",
+        "kind": "depends-on",
+        "source": "ext-supervision",
+        "target": "diagrams",
+        "label": "Tree renderer"
       },
       {
         "id": "d-render-diagrams",
@@ -422,6 +462,7 @@
         "element",
         "ext-ownership",
         "ext-security",
+        "ext-supervision",
         "react",
         "render",
         "diagrams",
@@ -445,7 +486,8 @@
           "description": "Add to the format.",
           "members": [
             "ext-ownership",
-            "ext-security"
+            "ext-security",
+            "ext-supervision"
           ]
         },
         {

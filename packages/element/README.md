@@ -11,7 +11,7 @@
 </poney-diagram>
 ```
 
-`poney.js` and `poney.css` are in this package, in `dist/browser/` (also `poney.min.js`). `poney.js` is one ES module with no imports: the format, the layout (ELK), the renderers and the element, with the ownership and security extensions. Copy it into your app's assets; it needs no Node at run time. With a bundler, import the package instead and call `definePoneyDiagram()`.
+`poney.js` and `poney.css` are in this package, in `dist/browser/` (also `poney.min.js`). `poney.js` is one ES module with no imports: the format, the layout (ELK), the renderers and the element, with the ownership, security and supervision extensions. Copy it into your app's assets; it needs no Node at run time. With a bundler, import the package instead and call `definePoneyDiagram()`.
 
 ## Attributes
 

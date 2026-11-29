@@ -99,6 +99,15 @@ describe('scenes on activity, ERD and class views', () => {
     expect(w.hint).not.toContain('cannot draw')
   })
 
+  it('trusts an extension view type that says scenes draw it as a story', () => {
+    const doc = clone(commerce)
+    doc.walkthroughs![0].scenes.push({ id: 'extra', title: 'More', text: 'x', view: 'team-map', focus: [], callouts: [] } as never)
+    const codes = (ext: typeof ownership) => checkDocument(doc, { extensions: [ext] }).warnings.filter((x) => x.path.startsWith('walkthroughs.0.scenes')).map((x) => x.code)
+    expect(codes(ownership)).toContain('view-not-drawn')
+    const story = { ...ownership, views: { 'team-map': { ...ownership.views['team-map'], story: true } } }
+    expect(codes(story)).not.toContain('view-not-drawn')
+  })
+
   it('asks for a focus on a large ERD or activity', () => {
     expect(sceneOn('data-model').map((x) => x.code)).toContain('scene-too-big')
     expect(sceneOn('data-model', ['dataType:orders']).map((x) => x.code)).not.toContain('scene-too-big')

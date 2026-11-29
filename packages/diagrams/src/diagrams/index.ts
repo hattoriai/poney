@@ -5,7 +5,7 @@
  * Interaction, selection and view state come from the host through
  * RenderProvider; without one, a diagram is a still picture.
  */
-export { BUILT_IN_DIAGRAMS, registerDiagram, diagramFor, diagramByKey } from './registry'
+export { BUILT_IN_DIAGRAMS, registerDiagram, diagramFor, diagramByKey, drawsAsStory } from './registry'
 export { viewKey, type DiagramModule, type AnyDiagramModule } from './types'
 export { EntityNode, Rings, useReadableSize } from './shared/EntityNode'
 export { EdgeLabel, EdgeLine, type Head as EdgeHead } from './shared/Edge'

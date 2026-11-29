@@ -1,6 +1,6 @@
 # Releasing Poney
 
-Nine packages are published to npm, with one version:
+Ten packages are published to npm, with one version:
 
 | Package | What it is |
 |---|---|
@@ -11,6 +11,7 @@ Nine packages are published to npm, with one version:
 | `@hattoriai/poney-render` | SVG and PNG in Node |
 | `@hattoriai/poney-ext-ownership` | Extension |
 | `@hattoriai/poney-ext-security` | Extension |
+| `@hattoriai/poney-ext-supervision` | Extension |
 | `@hattoriai/poney-element` | `<poney-diagram>`, and the built `poney.js` and `poney.css` for pages with no bundler |
 | `@hattoriai/poney` | The CLI (commands `poney` and `poney-mcp`), the MCP server and Poney Studio |
 
@@ -34,7 +35,7 @@ npm lets you set up trusted publishing only for a package that exists, so 0.1.0 
 3. Publish each, in this order (`--provenance=false`: provenance only comes from CI):
 
    ```sh
-   for name in @hattoriai/poney-core @hattoriai/poney-layout @hattoriai/poney-diagrams @hattoriai/poney-react @hattoriai/poney-render @hattoriai/poney-ext-ownership @hattoriai/poney-ext-security @hattoriai/poney-element @hattoriai/poney; do
+   for name in @hattoriai/poney-core @hattoriai/poney-layout @hattoriai/poney-diagrams @hattoriai/poney-react @hattoriai/poney-render @hattoriai/poney-ext-ownership @hattoriai/poney-ext-security @hattoriai/poney-ext-supervision @hattoriai/poney-element @hattoriai/poney; do
      npm publish -w "$name" --access public --provenance=false
    done
    ```
