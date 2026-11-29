@@ -10,7 +10,8 @@ import { Glyph } from '../shared/icons'
 import { toneColor } from '../shared/tone'
 import { LegendShape } from '../shared/Legend'
 import type { DiagramModule } from '../types'
-import { useRenderBind, useRenderIndex, useRenderSubject } from '../../render'
+import { useRenderBind, useRenderIndex, useRenderSubject, type BindProps } from '../../render'
+import { CalloutBadge, lookOf, lookClass, StateTag, useStory } from '../../context'
 
 type View = ViewOf<'activity'>
 
@@ -48,6 +49,25 @@ function Renderer({ scene }: { scene: ActivityScene; view: View }) {
     return { nodes, edges }
   }, [subject, scene, behavior])
 
+  // In a walkthrough scene: its focus, marks and callouts. In the explorer, nothing.
+  const story = useStory()
+  const look = (key: string) => lookOf(story, key)
+  const withHot = (props: BindProps, key: string): BindProps =>
+    story.story
+      ? {
+          ...props,
+          onMouseEnter: () => {
+            props.onMouseEnter?.()
+            story.setHot(key)
+          },
+          onMouseLeave: () => {
+            props.onMouseLeave?.()
+            story.setHot(null)
+          },
+        }
+      : props
+  const stateColor = (l: ReturnType<typeof look>, base: string) => (l.hot ? 'var(--poney-accent)' : l.state ? `var(--poney-${l.state})` : base)
+
   const sel = (kind: 'activityNode' | 'activityFlow', id: string) => selection?.kind === kind && selection.behavior === behavior && selection.id === id
 
   return (
@@ -57,6 +77,7 @@ function Renderer({ scene }: { scene: ActivityScene; view: View }) {
         const e = l.entityId ? idx.entities.get(l.entityId) : undefined
         const s = e ? idx.style(e) : undefined
         const laneHot = subject?.kind === 'entity' && subject.id === l.entityId
+        const ll = look(`entity:${l.entityId}`)
         return (
           <g key={i}>
             <rect x={l.x} y={0} width={l.w} height={scene.height} fill={i % 2 ? 'var(--poney-paper)' : 'transparent'} fillOpacity={0.45} />
@@ -67,6 +88,7 @@ function Renderer({ scene }: { scene: ActivityScene; view: View }) {
               <text x={l.x + l.w / 2 + (s ? 9 : 0)} y={scene.laneHeader / 2 + 4.5} textAnchor="middle" fontSize={13} fontWeight={650} fill="var(--poney-ink)">
                 {l.label}
               </text>
+              {l.entityId && ll.callout && <CalloutBadge n={ll.callout} x={l.x + 8} y={8} hot={ll.hot} />}
             </g>
           </g>
         )
@@ -75,10 +97,15 @@ function Renderer({ scene }: { scene: ActivityScene; view: View }) {
       {/* Flows */}
       {scene.edges.map((e) => {
         const hot = focus?.edges.has(e.id) || sel('activityFlow', e.id)
-        const color = hot ? 'var(--poney-accent)' : 'var(--poney-ink-3)'
+        const key = `activityFlow:${behavior}:${e.id}`
+        const fl = look(key)
+        const color = hot ? 'var(--poney-accent)' : stateColor(fl, story.focus && fl.focused ? 'var(--poney-ink-2)' : 'var(--poney-ink-3)')
+        const strong = hot || !!fl.state || fl.hot
+        const mid = e.points[Math.floor((e.points.length - 1) / 2)]
         return (
-          <g key={e.id} {...bind({ kind: 'activityFlow', behavior, id: e.id }, idx.describe({ kind: 'activityFlow', behavior, id: e.id }).title)} className={`poney-el ${focus && !hot ? 'poney-dim' : ''}`}>
-            <EdgeLine points={e.points} style={{ color, width: hot ? 1.9 : 1.3, head: 'arrow', dash: e.back ? '6 4' : undefined }} />
+          <g key={e.id} {...withHot(bind({ kind: 'activityFlow', behavior, id: e.id }, idx.describe({ kind: 'activityFlow', behavior, id: e.id }).title), key)} className={`poney-el ${focus && !hot ? 'poney-dim' : ''} ${lookClass(fl)}`}>
+            <EdgeLine points={e.points} style={{ color, width: strong ? 1.9 : 1.3, head: 'arrow', dash: e.back || fl.state === 'removed' ? '6 4' : undefined }} />
+            {fl.callout && <CalloutBadge n={fl.callout} x={mid.x} y={mid.y} hot={fl.hot} />}
             {e.guard && e.guardAt && (
               <g pointerEvents="none">
                 <rect
@@ -88,9 +115,9 @@ function Renderer({ scene }: { scene: ActivityScene; view: View }) {
                   height={19}
                   rx={9.5}
                   fill="var(--poney-plaster)"
-                  stroke={hot ? 'var(--poney-accent)' : 'var(--poney-rule-strong)'}
+                  stroke={strong ? color : 'var(--poney-rule-strong)'}
                 />
-                <text x={e.guardAt.anchor === 'end' ? e.guardAt.x - 5 : e.guardAt.x + 5} y={e.guardAt.y + 2.5} textAnchor={e.guardAt.anchor === 'end' ? 'end' : 'start'} fontSize={11.5} fontWeight={650} fill={hot ? 'var(--poney-accent)' : 'var(--poney-ink-2)'}>
+                <text x={e.guardAt.anchor === 'end' ? e.guardAt.x - 5 : e.guardAt.x + 5} y={e.guardAt.y + 2.5} textAnchor={e.guardAt.anchor === 'end' ? 'end' : 'start'} fontSize={11.5} fontWeight={650} fill={strong ? color : 'var(--poney-ink-2)'}>
                   {e.guard}
                 </text>
               </g>
@@ -104,6 +131,10 @@ function Renderer({ scene }: { scene: ActivityScene; view: View }) {
         const dim = focus && !focus.nodes.has(n.id)
         const selected = sel('activityNode', n.id)
         const ref = { kind: 'activityNode', behavior, id: n.id } as const
+        const key = `activityNode:${behavior}:${n.id}`
+        const nl = look(key)
+        const edge = stateColor(nl, 'var(--poney-rule-strong)')
+        const wash = nl.state ? `var(--poney-${nl.state}-wash)` : 'var(--poney-paper-raised)'
         const label = `${idx.describe(ref).kind}: ${n.label}`
         const { x, y, w, h } = n
         const outcome = n.outcome === 'failure' ? 'var(--poney-failure)' : n.outcome === 'success' ? 'var(--poney-success)' : 'var(--poney-ink)'
@@ -131,7 +162,7 @@ function Renderer({ scene }: { scene: ActivityScene; view: View }) {
           case 'merge':
             body = (
               <>
-                <path className="poney-body" d={`M ${w / 2} 0 L ${w} ${h / 2} L ${w / 2} ${h} L 0 ${h / 2} Z`} fill="var(--poney-paper-raised)" stroke="var(--poney-ochre)" strokeWidth={1.4} strokeLinejoin="round" />
+                <path className="poney-body" d={`M ${w / 2} 0 L ${w} ${h / 2} L ${w / 2} ${h} L 0 ${h / 2} Z`} fill={wash} stroke={stateColor(nl, 'var(--poney-ochre)')} strokeWidth={nl.state || nl.hot ? 1.9 : 1.4} strokeLinejoin="round" strokeDasharray={nl.state === 'removed' ? '6 4' : undefined} />
                 <text x={w / 2} y={h / 2 + 4.5} textAnchor="middle" fontSize={12.5} fontWeight={650} fill="var(--poney-ink)">
                   {n.label}
                 </text>
@@ -141,9 +172,9 @@ function Renderer({ scene }: { scene: ActivityScene; view: View }) {
           default:
             body = (
               <>
-                <rect className="poney-body" width={w} height={h} rx={10} fill="var(--poney-paper-raised)" stroke="var(--poney-rule-strong)" strokeWidth={1.1} />
+                <rect className="poney-body" width={w} height={h} rx={10} fill={wash} stroke={edge} strokeWidth={nl.state || nl.hot ? 1.8 : 1.1} strokeDasharray={nl.state === 'removed' ? '6 4' : undefined} />
                 {n.lines.map((line, i) => (
-                  <text key={i} x={w / 2} y={h / 2 + 4.5 + (i - (n.lines.length - 1) / 2) * 16} textAnchor="middle" fontSize={13} fontWeight={500} fill="var(--poney-ink)">
+                  <text key={i} x={w / 2} y={h / 2 + 4.5 + (i - (n.lines.length - 1) / 2) * 16} textAnchor="middle" fontSize={13} fontWeight={500} fill="var(--poney-ink)" textDecoration={nl.state === 'removed' ? 'line-through' : undefined}>
                     {line}
                   </text>
                 ))}
@@ -152,10 +183,13 @@ function Renderer({ scene }: { scene: ActivityScene; view: View }) {
         }
         const pad = n.kind === 'fork' || n.kind === 'join' ? 6 : 0
         return (
-          <g key={n.id} transform={`translate(${x} ${y})`} {...bind(ref, label)} className={`poney-el ${dim ? 'poney-dim' : ''}`}>
+          <g key={n.id} transform={`translate(${x} ${y})`} {...withHot(bind(ref, label), key)} className={`poney-el ${dim ? 'poney-dim' : ''} ${lookClass(nl)}`}>
             {pad > 0 && <rect x={0} y={-pad} width={w} height={h + pad * 2} fill="transparent" />}
             {body}
             <Rings w={w} h={h} rx={n.kind === 'initial' || n.kind === 'final' ? w / 2 : 10} selected={selected} />
+            {nl.hot && (n.kind === 'initial' || n.kind === 'final' || n.kind === 'fork' || n.kind === 'join') && <rect x={-4} y={-4} width={w + 8} height={h + 8} rx={Math.min(w, h) / 2 + 4} fill="none" stroke="var(--poney-accent)" strokeWidth={1.8} />}
+            {(n.kind === 'action' || n.kind === 'decision' || n.kind === 'merge') && <StateTag state={nl.state} x={w - 8} y={0} anchor="end" />}
+            {nl.callout && <CalloutBadge n={nl.callout} x={0} y={0} hot={nl.hot} />}
           </g>
         )
       })}

@@ -118,7 +118,7 @@ function reduce(doc: PoneyDocument, c: Command): PoneyDocument {
         ...doc,
         model: { ...model, relationships: model.relationships.filter((r) => r.id !== c.id) },
         views: doc.views.map((v) =>
-          (v.type === 'architecture' || v.type === 'dependency' || v.type === 'map') && v.relationships
+          (v.type === 'architecture' || v.type === 'dependency' || v.type === 'map' || v.type === 'class') && v.relationships
             ? { ...v, relationships: v.relationships.filter((r) => !removed.has(r)) }
             : v,
         ),
@@ -128,7 +128,7 @@ function reduce(doc: PoneyDocument, c: Command): PoneyDocument {
     case 'view.removeEntity': {
       const views = doc.views.map((v) => {
         if (v.id !== c.viewId) return v
-        if (v.type !== 'architecture' && v.type !== 'dependency' && v.type !== 'map')
+        if (v.type !== 'architecture' && v.type !== 'dependency' && v.type !== 'map' && v.type !== 'class')
           throw new CommandError(`Entities are added to ${v.type} views through their behavior, not directly`)
         if (c.type === 'view.addEntity') {
           requireEntity(doc, c.entityId)
@@ -239,6 +239,11 @@ function withoutEntity(v: View, id: string, removedRels: Set<string>): View {
       relationships: v.relationships?.filter((r) => !removedRels.has(r)),
       layers: v.layers.map((g) => ({ ...g, members: g.members.filter((m) => m !== id) })),
     }
+  }
+  if (v.type === 'class') {
+    const members = { ...v.members }
+    delete members[id]
+    return { ...v, positions, members, entities: v.entities.filter((e) => e !== id), relationships: v.relationships?.filter((r) => !removedRels.has(r)) }
   }
   if (v.type === 'extension' || v.type === 'map') return { ...v, positions, entities: v.entities.filter((e) => e !== id) }
   return v

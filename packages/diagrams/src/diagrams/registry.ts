@@ -9,9 +9,10 @@ import { state } from './state'
 import { usecase } from './usecase'
 import { dependency } from './dependency'
 import { map } from './map'
+import { classDiagram } from './class'
 
 /** The core diagram types. Extensions add theirs with registerDiagram. */
-export const BUILT_IN_DIAGRAMS: AnyDiagramModule[] = [architecture, map, sequence, dataflow, activity, erd, state, usecase, dependency]
+export const BUILT_IN_DIAGRAMS: AnyDiagramModule[] = [architecture, map, sequence, dataflow, activity, erd, state, usecase, dependency, classDiagram]
 
 const modules = new Map<string, AnyDiagramModule>(BUILT_IN_DIAGRAMS.map((m) => [m.key, m]))
 

@@ -6,7 +6,7 @@
       "properties": {
         "poneyVersion": {
           "type": "string",
-          "const": "0.2.0"
+          "const": "0.3.0"
         },
         "project": {
           "type": "object",
@@ -87,7 +87,8 @@
                           "external",
                           "component",
                           "interface",
-                          "library"
+                          "library",
+                          "class"
                         ]
                       },
                       {
@@ -145,6 +146,71 @@
                     },
                     "default": []
                   },
+                  "abstract": {
+                    "type": "boolean"
+                  },
+                  "attributes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "visibility": {
+                          "type": "string",
+                          "enum": [
+                            "public",
+                            "protected",
+                            "private",
+                            "package"
+                          ]
+                        },
+                        "static": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "operations": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "parameters": {
+                          "type": "string"
+                        },
+                        "returns": {
+                          "type": "string"
+                        },
+                        "visibility": {
+                          "$ref": "#/definitions/PoneyDocument/properties/model/properties/entities/items/properties/attributes/items/properties/visibility"
+                        },
+                        "static": {
+                          "type": "boolean"
+                        },
+                        "abstract": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
                   "metadata": {
                     "type": "object",
                     "additionalProperties": {
@@ -193,7 +259,11 @@
                           "publishes",
                           "subscribes",
                           "depends-on",
-                          "implements"
+                          "implements",
+                          "extends",
+                          "association",
+                          "aggregation",
+                          "composition"
                         ]
                       },
                       {
@@ -222,6 +292,19 @@
                       "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
                     },
                     "default": []
+                  },
+                  "multiplicity": {
+                    "type": "object",
+                    "properties": {
+                      "source": {
+                        "type": "string",
+                        "pattern": "^(\\d+|\\*)(\\.\\.(\\d+|\\*))?$"
+                      },
+                      "target": {
+                        "$ref": "#/definitions/PoneyDocument/properties/model/properties/relationships/items/properties/multiplicity/properties/source"
+                      }
+                    },
+                    "additionalProperties": false
                   },
                   "metadata": {
                     "$ref": "#/definitions/PoneyDocument/properties/model/properties/entities/items/properties/metadata",
@@ -1443,6 +1526,73 @@
                   },
                   "type": {
                     "type": "string",
+                    "const": "class"
+                  },
+                  "entities": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    },
+                    "minItems": 1
+                  },
+                  "relationships": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    }
+                  },
+                  "showMembers": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "members": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "propertyNames": {
+                      "pattern": "^[a-z0-9][a-z0-9-_.]*$"
+                    },
+                    "default": {}
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "description",
+                  "category",
+                  "type",
+                  "entities"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                  },
+                  "title": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/title"
+                  },
+                  "description": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/description"
+                  },
+                  "category": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/category"
+                  },
+                  "positions": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
+                  },
+                  "ext": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
+                  },
+                  "type": {
+                    "type": "string",
                     "const": "extension"
                   },
                   "extension": {
@@ -1909,6 +2059,49 @@
                           "type",
                           "entities",
                           "layers"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/id"
+                          },
+                          "title": {
+                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/title"
+                          },
+                          "description": {
+                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/description"
+                          },
+                          "category": {
+                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/category"
+                          },
+                          "positions": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
+                          },
+                          "ext": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
+                          },
+                          "type": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/9/properties/type"
+                          },
+                          "entities": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/9/properties/entities"
+                          },
+                          "relationships": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/9/properties/relationships"
+                          },
+                          "showMembers": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/9/properties/showMembers"
+                          },
+                          "members": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/9/properties/members"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "entities"
                         ],
                         "additionalProperties": false
                       }
@@ -2557,6 +2750,12 @@
                 "tone": "slate",
                 "icon": "library",
                 "label": "Library"
+              },
+              "class": {
+                "shape": "chip",
+                "tone": "lapis",
+                "icon": "braces",
+                "label": "Class"
               }
             },
             "relationships": {
@@ -2595,6 +2794,22 @@
               "implements": {
                 "pattern": "dashed",
                 "head": "triangle"
+              },
+              "extends": {
+                "pattern": "solid",
+                "head": "triangle"
+              },
+              "association": {
+                "pattern": "solid",
+                "head": "none"
+              },
+              "aggregation": {
+                "pattern": "solid",
+                "head": "none"
+              },
+              "composition": {
+                "pattern": "solid",
+                "head": "none"
               }
             },
             "elements": {},
@@ -2610,7 +2825,7 @@
     }
   },
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "urn:poney:schema:0.2.0",
-  "title": "Poney document 0.2.0",
+  "$id": "urn:poney:schema:0.3.0",
+  "title": "Poney document 0.3.0",
   "description": "Shape of a Poney document. Shape only: identifier references, extension rules and the other checks in SPEC.md section 9 are not expressible in JSON Schema and must be applied by the reader."
 }

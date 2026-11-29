@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Minus, Plus } from 'lucide-react'
 import type { ChangeState, Scene, View, Walkthrough } from '@hattoriai/poney-core'
 import { layoutView, type SceneBase, type ViewLayoutOptions, type Rect } from '@hattoriai/poney-layout'
-import { fit, followFrame, panViewBox, SceneStory, StoryProvider, sceneFrame, sceneLayoutOptions, storyState, zoomViewBox, type Mode, type ViewBox } from '@hattoriai/poney-react'
+import { fit, followFrame, panViewBox, SceneStory, STORY_TYPES, StoryProvider, sceneFrame, sceneLayoutOptions, storyState, zoomViewBox, type Mode, type ViewBox } from '@hattoriai/poney-react'
 import { useDoc, useIndex } from '@/features/store'
 import { useOverlayFacts } from '@/features/overlays'
 import { diagramFor } from '@hattoriai/poney-react'
@@ -207,7 +207,6 @@ function useLayout(view: View, options: ViewLayoutOptions) {
     return () => {
       live = false
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, key])
   return state?.key === key ? state.scene : state?.scene
 }
@@ -243,7 +242,9 @@ export function SceneView({ view, walkthrough, marks, mode, focus, callouts, hot
       }),
     [view],
   )
-  const options = useMemo(() => ({ ...sceneLayoutOptions(view, walkthrough, focus), ...(collapsed ? { collapsed } : {}) }), [view, walkthrough, focus, collapsed])
+  // Callouts come as a new list on each render; their text keeps the layout from running again.
+  const calloutKey = callouts.join(' ')
+  const options = useMemo(() => ({ ...sceneLayoutOptions(view, walkthrough, focus, calloutKey ? calloutKey.split(' ') : []), ...(collapsed ? { collapsed } : {}) }), [view, walkthrough, focus, calloutKey, collapsed])
   const scene = useLayout(view, options)
   const idx = useIndex()
   const whole = useMemo<Rect | null>(() => (scene ? sceneFrame(scene, view, focus, idx, walkthrough) : null), [scene, view, focus, idx, walkthrough])
@@ -280,7 +281,7 @@ export function SceneView({ view, walkthrough, marks, mode, focus, callouts, hot
     <StoryProvider value={story}>
         <div className="h-full" onContextMenu={onDiagramContextMenu(view.id)}>
         <Stage frame={frame} label={view.title} maxScale={maxScale}>
-          {view.type === 'map' || view.type === 'sequence' || view.type === 'state' ? <SceneStory view={view} scene={scene} extra={walkthrough?.removed.entities} /> : <Fallback view={view} scene={scene} />}
+          {STORY_TYPES.includes(view.type) ? <SceneStory view={view} scene={scene} extra={walkthrough?.removed.entities} /> : <Fallback view={view} scene={scene} />}
         </Stage>
         </div>
     </StoryProvider>

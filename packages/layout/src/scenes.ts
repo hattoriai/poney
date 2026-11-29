@@ -7,6 +7,7 @@ export * from './state'
 export * from './usecase'
 export * from './dependency'
 export * from './map'
+export * from './class'
 
 import type { Entity, Relationship, PoneyDocument, Transition, View } from '@hattoriai/poney-core'
 import type { SceneBase } from './types'
@@ -19,6 +20,7 @@ import { layoutState } from './state'
 import { layoutUseCase } from './usecase'
 import { layoutDependency } from './dependency'
 import { layoutMap } from './map'
+import { layoutClass } from './class'
 
 /** Options a reader may change without changing the document. */
 export interface ViewLayoutOptions {
@@ -67,6 +69,8 @@ export async function layoutView(doc: PoneyDocument, view: View, options: ViewLa
       return layoutUseCase(doc, view)
     case 'dependency':
       return layoutDependency(doc, view)
+    case 'class':
+      return layoutClass(doc, view, options)
     case 'extension': {
       const layout = extensionLayouts.get(view.extension)
       if (!layout) throw new Error(`No layout registered for "${view.extension}"`)

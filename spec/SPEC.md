@@ -1,6 +1,6 @@
 # The Poney format
 
-**Version 0.2.0 — internal draft.** This is the working description of the format that the Poney tools read and write. It is not a public standard and makes no compatibility promise: it changes without notice until a party outside this project needs to read or write it.
+**Version 0.3.0 — internal draft.** This is the working description of the format that the Poney tools read and write. It is not a public standard and makes no compatibility promise: it changes without notice until a party outside this project needs to read or write it.
 
 Poney describes software: its parts, how they connect, what data they hold and move, how they behave, and what people can do with them. A Poney document holds one model of a system and any number of views of that model. The format does not depend on any renderer, programming language or UI library.
 
@@ -41,7 +41,7 @@ A document is a JSON object with these members:
 
 | Member | Type | Required | Meaning |
 |---|---|---|---|
-| `poneyVersion` | string | yes | Format version. For this specification: `"0.2.0"`. A reader MUST also accept `"0.1.0"` documents and upgrade them (section 11). |
+| `poneyVersion` | string | yes | Format version. For this specification: `"0.3.0"`. A reader MUST also accept `"0.1.0"` and `"0.2.0"` documents and upgrade them (section 11). |
 | `project` | Project | yes | What the document describes. |
 | `extensions` | ExtensionUse[] | no, default `[]` | Extensions the document uses (section 8). |
 | `model` | Model | no, default empty | The semantic model (section 5). |
@@ -84,10 +84,19 @@ An entity is a part of the system or of its surroundings.
 | `technology` | string? | e.g. "Go", "PostgreSQL 16". |
 | `tags` | string[] | Default `[]`. |
 | `sourceRefs` | SourceRef[] | Where it lives in code. Default `[]`. |
+| `abstract` | boolean? | Of a `class`: it cannot be created on its own (UML). |
+| `attributes` | Attribute[]? | Of a `class` or an `interface`: what it holds (UML). |
+| `operations` | Operation[]? | Of a `class` or an `interface`: what it does (UML). |
 | `metadata` | object | String, number or boolean values. Default `{}`. |
 | `ext` | object | Extension data by extension name (section 8). Default `{}`. |
 
-Core kinds: `person`, `system`, `web-app`, `service`, `gateway`, `database`, `cache`, `message-broker`, `external`, `component`, `interface`, `library`. They follow the C4 model where it names them: a `component` is a part of the code inside a running program (a module, class or package), and a `message-broker` is a message queue, broker or event bus.
+Core kinds: `person`, `system`, `web-app`, `service`, `gateway`, `database`, `cache`, `message-broker`, `external`, `component`, `interface`, `library`, `class`. They follow the C4 model where it names them: a `component` is a part of the code inside a running program (a module, class or package), and a `message-broker` is a message queue, broker or event bus. A `class` is a class in the code, as UML names it; a struct or a record with methods is a class too.
+
+**Attribute:** `name`, optional `type`, optional `visibility` (`public`, `protected`, `private`, `package`; drawn `+`, `#`, `-`, `~`), optional `static`.
+
+**Operation:** `name`, optional `parameters` (as written in a diagram, e.g. `order: Order, amount: Money`), optional `returns`, optional `visibility`, optional `static`, optional `abstract`.
+
+A class diagram is for a reader, not a copy of the code: an entity SHOULD list the members that its explanation needs, not every member it has.
 
 **SourceRef:** `path` (repository-relative), optional `line` (positive integer), `symbol`, `repository`.
 
@@ -97,9 +106,11 @@ Core kinds: `person`, `system`, `web-app`, `service`, `gateway`, `database`, `ca
 
 A relationship is a lasting connection between two entities.
 
-`id`, `kind`, `source`, `target`, `label` (short verb phrase, e.g. "Authorizes payments"), optional `description`, optional `protocol`, `data` (identifiers of data types that travel along it, default `[]`), `metadata`, `ext`.
+`id`, `kind`, `source`, `target`, `label` (short verb phrase, e.g. "Authorizes payments"), optional `description`, optional `protocol`, `data` (identifiers of data types that travel along it, default `[]`), optional `multiplicity`, `metadata`, `ext`.
 
-Core kinds: `uses`, `calls` (request and response), `reads`, `writes`, `reads-writes`, `publishes`, `subscribes` (asynchronous), `depends-on` (structural, in code), `implements`. Extensions MAY add `"<extension>/<kind>"`.
+Core kinds: `uses`, `calls` (request and response), `reads`, `writes`, `reads-writes`, `publishes`, `subscribes` (asynchronous), `depends-on` (structural, in code; UML dependency), `implements` (UML realization), `extends` (UML generalization: a class inherits from a class, or an interface from an interface), `association` (one class holds or knows another), `aggregation` (the source holds the target, which can live without it), `composition` (the source owns the target, which lives and dies with it). Extensions MAY add `"<extension>/<kind>"`.
+
+**Multiplicity** (UML), of an `association`, `aggregation` or `composition` only: `{ source?, target? }`, how many objects are at each end: `1`, `0..1`, `*`, `1..*`, `2..5`.
 
 The direction is from `source` to `target` as the label reads: "Order service *calls* Payment service".
 
@@ -228,6 +239,7 @@ Diagram types and their members:
 | `state` | `stateMachine`: a state machine behavior. |
 | `usecase` | `useCases` (at least one). |
 | `dependency` | `entities`; `relationships` (optional); `layers` (at least one group, top to bottom). |
+| `class` | `entities` (at least one); `relationships` (optional: omit to show every relationship between shown entities); `showMembers` (draw attributes and operations, default `true`); `members` (by class id, the names of the attributes and operations to draw; a class not listed draws all of them; default `{}`). A UML class diagram. A reader MAY draw only the first members of a long list, and SHOULD say how many it leaves out. Classes and interfaces draw in three compartments: name, attributes, operations. Other entities draw as a name. |
 | `extension` | `extension` (`"<extension>/<view type>"`); `entities` (entities the view shows, default `[]`); `data` (any value, defined by the extension). |
 
 **Groups in a map.** When an entity and its `parent` (or a nearer shown ancestor) are both in a map's `entities`, the parent is drawn as a frame around the child: a *group*. A group in `collapsed` is drawn as one box; what it contains is hidden, and relationships that end inside it are drawn to it. Relationships between two elements of one closed group, and between a group and what it contains, are not drawn. Several relationships between the same two boxes MAY be drawn as one line. A reader MAY let a person open and close groups; that is interaction state, not part of the document.
@@ -310,10 +322,11 @@ These rules apply after the shape check. Each one is an error unless marked as a
 | R8 | An activity has exactly one `initial` node; flows connect nodes of the same activity; `performedBy` is an entity. |
 | R9 | A state machine has exactly one `initial` state; transitions connect states of the same machine; `subject` is a data type; `owner` and `triggeredBy` are entities. |
 | R10 | A use case's `actors`, `supporting` and `realizedBy` are entities; `behaviors` are behaviors; `includes` are use cases. |
-| R11 | Every identifier a view references exists. Groups and layers list only entities that are in the view; a map's `passThrough` names entities. `collapsed` lists entities or groups of the view; in a map, each entity in `collapsed` contains another entity of the view. `sequence`, `activity` and `state` views reference a behavior of the matching kind. |
+| R11 | Every identifier a view references exists. Groups and layers list only entities that are in the view; a map's `passThrough` names entities. `collapsed` lists entities or groups of the view; in a map, each entity in `collapsed` contains another entity of the view. `sequence`, `activity` and `state` views reference a behavior of the matching kind. A `class` view's `entities` and `relationships` exist, and each class in its `members` is in the view and has the attributes and operations it names. |
 | R12 | `project.defaultView`, when present, names a view. |
 | R13 | In each walkthrough: `overview` and every scene `view` name views; every mark, focus, callout, trace, effect and badge ref names an element of the model or of `removed`; a mark is `removed` exactly when its element is in `removed`; removed elements are not also in the model, and their ends exist. |
 | R14 | A `change` walkthrough has `story.before` and `story.after`. A `tour` has no marks, and its code has only `ctx` lines. |
+| R15 | Only a `class` or an `interface` has `attributes` and `operations`; only a `class` has `abstract`. Only an `association`, `aggregation` or `composition` has a `multiplicity`. |
 | W1 | *Warning:* an entity kind has no style in `presentation.kinds`. Renderers use a default. |
 
 ### 9.3 Lints
@@ -322,7 +335,9 @@ A valid document can still read badly. Readers MAY report these warnings, each w
 
 | Code | Warns when |
 |---|---|
-| `scene-too-big` | A scene shows too much: a map over 12 boxes (a closed group counts as one, an open group as none), a sequence over 16 messages or 7 participants, a large state machine or view with no focus. |
+| `scene-too-big` | A scene shows too much: a map over 12 boxes (a closed group counts as one, an open group as none), a sequence over 16 messages or 7 participants, a large state machine, ERD (over 8 tables), activity (over 16 steps), class diagram (over 10 classes) or other view with no focus. |
+| `view-not-drawn` | A scene shows a view that does not draw its focus, marks and callouts. Scenes draw them on `map`, `sequence`, `state`, `activity`, `erd` and `class` views. |
+| `too-many-members` | A class or an interface lists more than 8 attributes or 8 operations: more than a diagram shows. |
 | `focus-outside-view`, `callout-outside-view` | A scene focuses or numbers an element that its view does not show. |
 | `callout-not-focused` | A callout points at an element that the focus dims. |
 | `too-many-callouts` | More than five callouts in a scene. |
@@ -366,13 +381,22 @@ Poney JSON ─▶ parse + validate ─▶ model (canonical form)
 |---|---|
 | `spec/SPEC.md` | This document. |
 | `spec/poney.schema.json` | JSON Schema (draft-07) of the document shape, generated from the reference implementation. |
-| `spec/examples/kestrel-commerce.poney` | A complete example: a commerce platform with fourteen views (one from the ownership extension) and a walkthrough. |
+| `spec/examples/kestrel-commerce.poney` | A complete example: a commerce platform with sixteen views (one from the ownership extension, one a class diagram), a change walkthrough and a tour. |
 | `spec/examples/walkthrough.poney` | A stand-alone walkthrough, as an agent writes one. |
 | `spec/conformance/` | Valid and invalid documents with expected results (`manifest.json`). |
 
 ## 11. Versions
 
 A document names the version of the format it was written for in `poneyVersion`. A reader of this version MUST accept a document of an earlier version and upgrade it before validating; a writer writes the current version.
+
+**0.2.0 → 0.3.0** (class diagrams, UML): only additions. A reader sets `poneyVersion` to `0.3.0` and changes nothing else.
+
+| 0.2.0 | 0.3.0 |
+|---|---|
+| — | Entity kind `class`; an entity's `abstract`, `attributes` and `operations` |
+| — | Relationship kinds `extends`, `association`, `aggregation`, `composition`; a relationship's `multiplicity` |
+| — | View type `class` |
+| — | Rule R15 |
 
 **0.1.0 → 0.2.0** (the names that follow the industry's terms):
 

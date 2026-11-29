@@ -4,6 +4,28 @@ Every package in this repository has the same version. The format has its own ve
 
 ## Unreleased
 
+### Format 0.3.0
+
+- Class diagrams (UML). A new entity kind `class`. A class or an interface can have `attributes` and `operations`, and a class can be `abstract`. New relationship kinds: `extends`, `association`, `aggregation` and `composition`. An association, an aggregation or a composition can have a `multiplicity` at each end.
+- A new view type `class`. `showMembers: false` draws each class as a name. `members` chooses which attributes and operations of a class one view draws, so that each scene can show a different part of a large class.
+- A new rule, R15: only classes and interfaces have members, and only associations, aggregations and compositions have a multiplicity.
+- Readers upgrade a 0.2.0 document by changing its version only. Older files open as they are.
+
+### Diagrams
+
+- Walkthrough scenes show their focus, marks, callouts, trace, effects and badges on activity diagrams, ERDs and class diagrams, in the Studio and as PNG. Before, only maps, sequences and state machines showed them; an ERD or an activity in a scene showed everything, with no dimming and no numbered notes on the picture.
+- In a scene, an ERD opens a table when the scene focuses, calls out or marks one of its fields. A new or changed field gets its colour, and its tag when the row has room for it.
+- A still picture of an ERD shows "N more fields" as text, not as a button.
+- A core entity kind with no style in `presentation.kinds` takes its default style. Before, it took a plain grey box, and the check warned.
+
+### The guide for agents
+
+- The guide tells agents to choose the diagram from the question a scene answers: an activity for decisions, an ERD for data, a state machine for a record's life, a class diagram for classes, a sequence for the order of calls. A tour no longer has a fixed list of diagrams.
+- New advice for large classes and tables: list only the members the story needs, say the real size from the code, and show one part of a class in each scene.
+- New advice for code without classes: modules as components, contracts that modules adopt (protocols, traits, mixins) as interfaces, and no class diagrams.
+- The check warns when a class lists more than 8 attributes or operations (`too-many-members`), and asks for a focus on a large ERD, activity or class diagram (`scene-too-big`).
+- The `view-not-drawn` warning names what the scene leaves out. It no longer says that `poney render` cannot draw the view: it can.
+
 ### Security
 
 - The local hub (`poney studio`, or the hub an MCP server starts) answers a program's request to `/api` only with the hub's token. Before, it accepted any request with no `Origin` header. The hub writes the token to `~/.poney/hubs/<port>.token`, which only you can read, and removes the file when it stops. The MCP server and the Studio's dev server read it. An agent that the Studio starts gets it in `PONEY_HUB_TOKEN`. Only `GET /api/live`, which says that a hub runs, needs no token.

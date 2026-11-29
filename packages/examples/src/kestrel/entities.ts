@@ -301,6 +301,10 @@ export const entities: EntityInput[] = [
     name: 'PaymentGateway',
     parent: 'order-service',
     summary: 'What checkout needs from payments: authorize and void.',
+    operations: [
+      { name: 'Authorize', parameters: 'ctx, order: *Order, method: PaymentMethod', returns: 'Authorization, error', visibility: 'public' },
+      { name: 'Void', parameters: 'ctx, auth: Authorization', returns: 'error', visibility: 'public' },
+    ],
     sourceRefs: [{ path: 'services/orders/internal/domain/ports.go', line: 9, symbol: 'PaymentGateway', repository: REPO }],
   },
   {
@@ -309,6 +313,10 @@ export const entities: EntityInput[] = [
     name: 'StockReservations',
     parent: 'order-service',
     summary: 'What checkout needs from inventory: reserve and release.',
+    operations: [
+      { name: 'Reserve', parameters: 'ctx, items: []LineItem', returns: 'ReservationID, error', visibility: 'public' },
+      { name: 'Release', parameters: 'ctx, id: ReservationID', returns: 'error', visibility: 'public' },
+    ],
     sourceRefs: [{ path: 'services/orders/internal/domain/ports.go', line: 21, symbol: 'StockReservations', repository: REPO }],
   },
   {
@@ -317,6 +325,10 @@ export const entities: EntityInput[] = [
     name: 'OrderRepository',
     parent: 'order-service',
     summary: 'Loads and saves orders together with their outbox events.',
+    operations: [
+      { name: 'Get', parameters: 'ctx, id: OrderID', returns: '*Order, error', visibility: 'public' },
+      { name: 'Save', parameters: 'ctx, order: *Order, events: []Event', returns: 'error', visibility: 'public' },
+    ],
     sourceRefs: [{ path: 'services/orders/internal/domain/ports.go', line: 33, symbol: 'OrderRepository', repository: REPO }],
   },
   {
@@ -357,5 +369,70 @@ export const entities: EntityInput[] = [
     name: 'kestrel/telemetry',
     summary: 'Tracing, metrics and structured logs.',
     sourceRefs: [{ path: 'libs/telemetry/telemetry.go', repository: REPO }],
+  },
+
+  // ── Classes in the order domain (Go structs and interfaces) ──────────────
+  {
+    id: 'order-class',
+    kind: 'class',
+    name: 'Order',
+    parent: 'order-domain',
+    summary: 'The order aggregate: its lines, its status and the rules that change it.',
+    sourceRefs: [{ path: 'services/orders/internal/domain/order.go', line: 18, symbol: 'Order', repository: REPO }],
+    attributes: [
+      { name: 'ID', type: 'OrderID', visibility: 'public' },
+      { name: 'Status', type: 'Status', visibility: 'public' },
+      { name: 'lines', type: '[]LineItem', visibility: 'private' },
+      { name: 'attempts', type: 'int', visibility: 'private' },
+    ],
+    operations: [
+      { name: 'Total', returns: 'money.Amount', visibility: 'public' },
+      { name: 'MarkPaid', parameters: 'auth: Authorization', returns: 'error', visibility: 'public' },
+      { name: 'RecordDecline', parameters: 'reason: string', returns: 'error', visibility: 'public' },
+      { name: 'Cancel', parameters: 'reason: string', returns: 'error', visibility: 'public' },
+    ],
+  },
+  {
+    id: 'line-item-class',
+    kind: 'class',
+    name: 'LineItem',
+    parent: 'order-domain',
+    summary: 'One product in an order, with the price at the time of purchase.',
+    sourceRefs: [{ path: 'services/orders/internal/domain/order.go', line: 64, symbol: 'LineItem', repository: REPO }],
+    attributes: [
+      { name: 'SKU', type: 'string', visibility: 'public' },
+      { name: 'Quantity', type: 'int', visibility: 'public' },
+      { name: 'UnitPrice', type: 'money.Amount', visibility: 'public' },
+    ],
+    operations: [{ name: 'Subtotal', returns: 'money.Amount', visibility: 'public' }],
+  },
+  {
+    id: 'checkout-class',
+    kind: 'class',
+    name: 'Checkout',
+    parent: 'checkout-orchestrator',
+    summary: 'Runs one checkout: reserve stock, authorize payment, save the order.',
+    sourceRefs: [{ path: 'services/orders/internal/checkout/orchestrator.go', line: 24, symbol: 'Checkout', repository: REPO }],
+    attributes: [
+      { name: 'payments', type: 'PaymentGateway', visibility: 'private' },
+      { name: 'stock', type: 'StockReservations', visibility: 'private' },
+      { name: 'orders', type: 'OrderRepository', visibility: 'private' },
+    ],
+    operations: [
+      { name: 'Run', parameters: 'ctx, cart: Cart', returns: '*Order, error', visibility: 'public' },
+      { name: 'undo', parameters: 'ctx, steps: []step', visibility: 'private' },
+    ],
+  },
+  {
+    id: 'outbox-reader',
+    kind: 'interface',
+    name: 'OutboxReader',
+    parent: 'order-service',
+    summary: 'Reads the events that are not published yet.',
+    sourceRefs: [{ path: 'services/orders/internal/domain/ports.go', line: 45, symbol: 'OutboxReader', repository: REPO }],
+    operations: [
+      { name: 'Unpublished', parameters: 'ctx, limit: int', returns: '[]Event, error', visibility: 'public' },
+      { name: 'MarkPublished', parameters: 'ctx, ids: []EventID', returns: 'error', visibility: 'public' },
+    ],
   },
 ]

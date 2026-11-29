@@ -11,14 +11,21 @@
 
 ## Choosing the scenes
 
-Five to eight scenes. Each one answers one question a newcomer has, in this order:
+Five to eight scenes. Each one answers one question a newcomer has. Choose the questions that matter for this codebase, and for each one the diagram that answers it (see "Choosing the diagram" in the guide):
 
-1. **What are the parts?** A map: the big parts, closed. One sentence each in callouts.
-2. **Where does a request come in?** The entry points: routes, a CLI, a job runner. An excerpt of the router.
-3. **What happens to one request?** The main flow as a sequence, end to end, for the most common action. Focus on fewer messages if it is long.
-4. **Inside the part that matters most.** A map with that group open, the rest closed.
-5. **What is kept, and how it moves.** The data: a state machine for the main record, or a map of what reads and writes the stores.
-6. **Where to start a change.** The files a newcomer touches first, and the tests that cover them.
+| Question | Usually |
+|---|---|
+| What are the parts? | a map with the big parts closed, one sentence each in callouts |
+| Where does a request come in? | an excerpt of the router, the CLI or the job runner; a map of the entry points |
+| What happens to one request? | a sequence of the most common action, end to end (focus on fewer messages if it is long) |
+| What decisions does the code make on the way? | an activity: the branches, retries and ways to fail |
+| What is kept, and how does it link? | an ERD of the main tables |
+| What states can the main record be in? | a state machine |
+| Which classes carry the logic? | a class diagram, with only the members the tour talks about |
+| Inside the part that matters most | a map with that group open, the rest closed |
+| Where to start a change | the files a newcomer touches first, and the tests that cover them |
+
+A web app with a database usually needs an ERD; an object-oriented codebase usually needs a class diagram; code with many rules usually needs an activity or a state machine. A tour of only maps and sequences leaves most of these questions open.
 
 Leave out what a newcomer does not need on day one. Say so in `story.text`.
 

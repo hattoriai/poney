@@ -1,7 +1,7 @@
 /** @jsxRuntime automatic */
 /** @jsxImportSource @hattoriai/poney-diagrams */
 import { refKey, parseRef, type EffectKind, type View } from '@hattoriai/poney-core'
-import { bezier, measure, roundedPath, type MapScene, type Point, type Rect, type SceneBase, type SequenceScene, type StateScene } from '@hattoriai/poney-layout'
+import { bezier, measure, roundedPath, type ActivityScene, type ClassScene, type ErdScene, type MapScene, type Point, type Rect, type SceneBase, type SequenceScene, type StateScene } from '@hattoriai/poney-layout'
 import { useStory } from './context'
 import { Glyph } from './icons'
 import { toneColor } from './tone'
@@ -78,6 +78,19 @@ export function sceneLines(scene: SceneBase, view: View): Map<string, LineShape>
       out.set(`transition:${s.machineId}:${t.id}`, { ...line, stepAt: 0.22, badge: t.label ? { x: t.label.x + t.label.w / 2, y: t.label.y + t.label.h + 13 } : { x: mid.x, y: mid.y + 15 }, sign: t.label ? { x: t.label.x + t.label.w + 13, y: t.label.y + t.label.h / 2 } : line.at(0.3) })
     }
   }
+  // Lines drawn as routed polylines: a step mark near the start, a badge and a sign at the middle.
+  const routed = (key: string, points: Point[], radius: number, label?: Rect) => {
+    if (points.length < 2) return
+    const line = polyline(points, radius)
+    const mid = line.at(0.5)
+    out.set(key, { ...line, stepAt: 0.2, badge: label ? { x: label.x + label.w / 2, y: label.y + label.h + 13 } : { x: mid.x, y: mid.y + 15 }, sign: label ? { x: label.x + label.w + 13, y: label.y + label.h / 2 } : { x: mid.x + 14, y: mid.y } })
+  }
+  if (view.type === 'erd') for (const r of (scene as ErdScene).relations) routed(`dataRelation:${r.id}`, r.points, 8)
+  if (view.type === 'activity') {
+    const s = scene as ActivityScene
+    for (const e of s.edges) routed(`activityFlow:${s.processId}:${e.id}`, e.points, 8)
+  }
+  if (view.type === 'class') for (const l of (scene as ClassScene).lines) routed(`relationship:${l.id}`, l.points, 8, l.label)
   return out
 }
 

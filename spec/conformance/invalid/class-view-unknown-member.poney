@@ -1,0 +1,141 @@
+{
+  "poneyVersion": "0.3.0",
+  "project": {
+    "id": "shop",
+    "name": "Shop",
+    "description": "Classes in a small shop."
+  },
+  "model": {
+    "entities": [
+      {
+        "id": "order",
+        "kind": "class",
+        "name": "Order",
+        "summary": "An order.",
+        "attributes": [
+          {
+            "name": "id",
+            "type": "OrderID",
+            "visibility": "public"
+          },
+          {
+            "name": "lines",
+            "type": "[]LineItem",
+            "visibility": "private"
+          }
+        ],
+        "operations": [
+          {
+            "name": "Total",
+            "returns": "Money",
+            "visibility": "public"
+          }
+        ]
+      },
+      {
+        "id": "line",
+        "kind": "class",
+        "name": "LineItem",
+        "summary": "One product in an order.",
+        "attributes": [
+          {
+            "name": "quantity",
+            "type": "int"
+          }
+        ]
+      },
+      {
+        "id": "entity",
+        "kind": "class",
+        "name": "Entity",
+        "summary": "Has an id.",
+        "abstract": true,
+        "operations": [
+          {
+            "name": "ID",
+            "returns": "string",
+            "abstract": true
+          }
+        ]
+      },
+      {
+        "id": "repo",
+        "kind": "interface",
+        "name": "Orders",
+        "summary": "Loads and saves orders.",
+        "operations": [
+          {
+            "name": "Save",
+            "parameters": "order: Order",
+            "returns": "error"
+          }
+        ]
+      },
+      {
+        "id": "pg",
+        "kind": "component",
+        "name": "Postgres orders",
+        "summary": "Stores orders in Postgres."
+      }
+    ],
+    "relationships": [
+      {
+        "id": "c-lines",
+        "kind": "composition",
+        "source": "order",
+        "target": "line",
+        "label": "Has lines",
+        "multiplicity": {
+          "source": "1",
+          "target": "1..*"
+        }
+      },
+      {
+        "id": "e-order",
+        "kind": "extends",
+        "source": "order",
+        "target": "entity",
+        "label": "Extends"
+      },
+      {
+        "id": "i-pg",
+        "kind": "implements",
+        "source": "pg",
+        "target": "repo",
+        "label": "Implements"
+      },
+      {
+        "id": "a-repo",
+        "kind": "association",
+        "source": "repo",
+        "target": "order",
+        "label": "Saves",
+        "multiplicity": {
+          "target": "*"
+        }
+      }
+    ]
+  },
+  "views": [
+    {
+      "id": "classes",
+      "type": "class",
+      "title": "Classes",
+      "description": "The order classes.",
+      "category": "structure",
+      "entities": [
+        "order",
+        "line",
+        "entity",
+        "repo",
+        "pg"
+      ],
+      "members": {
+        "order": [
+          "Total",
+          "price"
+        ]
+      }
+    }
+  ]
+}

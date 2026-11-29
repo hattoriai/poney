@@ -15,6 +15,7 @@ export const DEFAULT_PRESENTATION: Presentation = {
     component: { shape: 'chip', tone: 'lapis', icon: 'box', label: 'Component' },
     interface: { shape: 'chip', tone: 'tyrian', icon: 'plug', label: 'Interface' },
     library: { shape: 'chip', tone: 'slate', icon: 'library', label: 'Library' },
+    class: { shape: 'chip', tone: 'lapis', icon: 'braces', label: 'Class' },
   },
   relationships: {
     uses: { pattern: 'solid', head: 'arrow' },
@@ -26,6 +27,10 @@ export const DEFAULT_PRESENTATION: Presentation = {
     subscribes: { pattern: 'dashed', head: 'open-arrow' },
     'depends-on': { pattern: 'solid', head: 'arrow' },
     implements: { pattern: 'dashed', head: 'triangle' },
+    extends: { pattern: 'solid', head: 'triangle' },
+    association: { pattern: 'solid', head: 'none' },
+    aggregation: { pattern: 'solid', head: 'none' },
+    composition: { pattern: 'solid', head: 'none' },
   },
   elements: {},
   views: {},

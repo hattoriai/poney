@@ -324,4 +324,12 @@ export const views: NonNullable<PoneyDocumentInput['views']> = [
       'cap-refund',
     ],
   },
+  {
+    id: 'order-classes',
+    type: 'class',
+    category: 'structure',
+    title: 'Checkout classes',
+    description: 'The classes and interfaces that one checkout uses, inside the order service.',
+    entities: ['checkout-class', 'order-class', 'line-item-class', 'payment-port', 'inventory-port', 'order-repository', 'outbox-reader', 'payment-client', 'postgres-repository'],
+  },
 ]

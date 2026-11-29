@@ -111,4 +111,11 @@ export const relationships: RelationshipInput[] = [
   { id: 'i-pgrepo', kind: 'implements', source: 'postgres-repository', target: 'order-repository', label: 'Implements' },
   { id: 'd-paymentclient-telemetry', kind: 'depends-on', source: 'payment-client', target: 'lib-telemetry', label: 'Traces calls' },
   { id: 'd-inventoryclient-telemetry', kind: 'depends-on', source: 'inventory-client', target: 'lib-telemetry', label: 'Traces calls' },
+  // Classes in the order domain.
+  { id: 'c-order-lines', kind: 'composition', source: 'order-class', target: 'line-item-class', label: 'Has lines', multiplicity: { source: '1', target: '1..*' } },
+  { id: 'a-checkout-payments', kind: 'association', source: 'checkout-class', target: 'payment-port', label: 'Authorizes with', multiplicity: { target: '1' } },
+  { id: 'a-checkout-stock', kind: 'association', source: 'checkout-class', target: 'inventory-port', label: 'Reserves with', multiplicity: { target: '1' } },
+  { id: 'a-checkout-orders', kind: 'association', source: 'checkout-class', target: 'order-repository', label: 'Saves with', multiplicity: { target: '1' } },
+  { id: 'd-checkout-order', kind: 'depends-on', source: 'checkout-class', target: 'order-class', label: 'Creates' },
+  { id: 'e-repo-outbox', kind: 'extends', source: 'order-repository', target: 'outbox-reader', label: 'Embeds' },
 ]

@@ -2,13 +2,22 @@ import { indexOf, marksOf, parseRef, refKey, type Badge, type ChangeState, type 
 import { union, type Rect, type SceneBase, type ViewLayoutOptions } from '@hattoriai/poney-layout'
 import type { Mode, StoryState } from './context'
 
-/** Layout options for a view shown in a walkthrough scene. */
-export function sceneLayoutOptions(view: View, walkthrough: Walkthrough | undefined, focus: string[]): ViewLayoutOptions {
+/**
+ * Layout options for a view shown in a walkthrough scene. `also` lists other
+ * refs the scene points at, such as its callouts' targets.
+ */
+export function sceneLayoutOptions(view: View, walkthrough: Walkthrough | undefined, focus: string[], also?: string[]): ViewLayoutOptions {
   const o: ViewLayoutOptions = {}
   if (walkthrough && view.type === 'state') o.extraTransitions = walkthrough.removed.transitions.filter((t) => t.stateMachine === view.stateMachine).map((t) => t.transition)
-  if (walkthrough && view.type === 'map') {
+  if (walkthrough && (view.type === 'map' || view.type === 'class')) {
     o.extraEntities = walkthrough.removed.entities
     o.extraRelationships = walkthrough.removed.relationships
+  }
+  if (view.type === 'erd') {
+    // A table opens all its fields when the scene or the change points at one that would be hidden.
+    const refs = [...focus, ...(also ?? []), ...(walkthrough?.marks.map((m) => m.ref) ?? [])].map(parseRef)
+    const open = new Set(refs.flatMap((r) => (r?.kind === 'dataType' && r.field && view.dataTypes.includes(r.id) ? [r.id] : [])))
+    if (open.size) o.expanded = [...open]
   }
   if (view.type === 'sequence') {
     o.compact = true
@@ -36,6 +45,16 @@ export function expandFocus(refs: string[], idx?: ModelIndex, walkthrough?: Walk
     if (ref.kind === 'transition') {
       const t = idx?.stateMachine(ref.behavior)?.transitions.find((x) => x.id === ref.id) ?? walkthrough?.removed.transitions.find((x) => x.stateMachine === ref.behavior && x.transition.id === ref.id)?.transition
       if (t) for (const st of [t.from, t.to]) out.add(`state:${ref.behavior}:${st}`)
+    }
+    if (ref.kind === 'dataRelation') {
+      const r = idx?.dataRelations.get(ref.id)
+      if (r) for (const d of [r.from, r.to]) out.add(`dataType:${d}`)
+    }
+    // A field lights its table.
+    if (ref.kind === 'dataType' && ref.field) out.add(`dataType:${ref.id}`)
+    if (ref.kind === 'activityFlow') {
+      const f = idx?.activity(ref.behavior)?.flows.find((x) => x.id === ref.id)
+      if (f) for (const n of [f.from, f.to]) out.add(`activityNode:${ref.behavior}:${n}`)
     }
   }
   return [...out]
@@ -134,6 +153,7 @@ export function storyState(input: {
     return m
   }
   return {
+    story: true,
     marks: input.marks,
     mode: input.mode,
     focus: keys.length && input.view.type !== 'sequence' ? new Set(keys) : null,
@@ -187,7 +207,7 @@ export function followFrame(scene: SceneBase, whole: Rect, step: string | undefi
 }
 
 /** View types that draw as walkthrough stories (marks, focus, callouts); the others draw with their diagram renderer. */
-export const STORY_TYPES: readonly string[] = ['map', 'sequence', 'state']
+export const STORY_TYPES: readonly string[] = ['map', 'sequence', 'state', 'activity', 'erd', 'class']
 
 /** What to draw: a view on its own, or a walkthrough scene. */
 export interface DrawingTarget {

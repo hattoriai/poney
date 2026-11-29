@@ -5,6 +5,10 @@ import { namespaceOf, type PoneyExtension } from '../extensions/extension'
 import { indexOf } from '../model/query'
 import { parseRef, refKey } from '../model/refs'
 import { upgradeDocument } from '../upgrade'
+import { DEFAULT_PRESENTATION } from '../defaults'
+
+/** Relationship kinds with a multiplicity at each end (UML). */
+const ASSOCIATIONS = new Set(['association', 'aggregation', 'composition'])
 
 export interface ValidationIssue {
   path: string
@@ -164,10 +168,21 @@ export function checkReferences(doc: PoneyDocument): ValidationIssue[] {
     }
   })
 
+  // R15: members belong to classes and interfaces; multiplicity to the ends of an association.
+  m.entities.forEach((e, i) => {
+    const path = `model.entities.${i}`
+    const classifier = e.kind === 'class' || e.kind === 'interface'
+    if (!classifier && (e.attributes || e.operations))
+      report(e.attributes ? `${path}.attributes` : `${path}.operations`, `A ${e.kind} has no attributes or operations`, 'Only a "class" or an "interface" has attributes and operations. Change the kind, or remove them.')
+    if (e.abstract !== undefined && e.kind !== 'class') report(`${path}.abstract`, `Only a class is abstract`, 'Remove "abstract", or change the kind to "class".')
+  })
+
   m.relationships.forEach((r, i) => {
     entity(r.source, `model.relationships.${i}.source`)
     entity(r.target, `model.relationships.${i}.target`)
     r.data.forEach((d, j) => dataType(d, `model.relationships.${i}.data.${j}`))
+    if (r.multiplicity && !ASSOCIATIONS.has(r.kind))
+      report(`model.relationships.${i}.multiplicity`, `A "${r.kind}" relationship has no multiplicity`, 'Only an "association", "aggregation" or "composition" has a multiplicity at its ends.')
   })
 
   m.dataTypes.forEach((t, i) => {
@@ -271,7 +286,8 @@ export function checkReferences(doc: PoneyDocument): ValidationIssue[] {
     switch (v.type) {
       case 'architecture':
       case 'map':
-      case 'dependency': {
+      case 'dependency':
+      case 'class': {
         v.entities.forEach((e, j) => entity(e, `${path}.entities.${j}`))
         v.relationships?.forEach((r, j) => relationship(r, `${path}.relationships.${j}`))
         const shown = new Set(v.entities)
@@ -288,6 +304,16 @@ export function checkReferences(doc: PoneyDocument): ValidationIssue[] {
             else if (!v.entities.some((e) => entities.get(e)?.parent === c)) report(`${path}.collapsed.${j}`, `"${c}" has nothing inside it in this view`, 'A group is an entity whose children (entities with "parent" set to it) are also in the map.')
           })
         }
+        if (v.type === 'class')
+          for (const [id, names] of Object.entries(v.members)) {
+            const e = entities.get(id)
+            if (!shown.has(id)) report(`${path}.members.${id}`, `"${id}" is not in this view`)
+            else if (e)
+              names.forEach((n, j) => {
+                const all = [...(e.attributes ?? []), ...(e.operations ?? [])].map((m) => m.name)
+                if (!all.includes(n)) report(`${path}.members.${id}.${j}`, `"${e.name}" has no attribute or operation "${n}"`, all.length ? didYouMean(n, all, 'member') : 'Add it to the entity\'s "attributes" or "operations".')
+              })
+          }
         if (v.type === 'architecture')
           v.collapsed.forEach((c, j) => {
             if (!shown.has(c) && !groups.some((g) => g.id === c))
@@ -332,7 +358,8 @@ export function checkReferences(doc: PoneyDocument): ValidationIssue[] {
 
   const kindsUsed = new Set(m.entities.map((e) => e.kind))
   kindsUsed.forEach((k) => {
-    if (!doc.presentation.kinds[k])
+    // A core kind with no style here takes its default style.
+    if (!doc.presentation.kinds[k] && !DEFAULT_PRESENTATION.kinds[k])
       issues.push({ path: `presentation.kinds.${k}`, message: `No style for entity kind "${k}"; readers use a default`, severity: 'warning' })
   })
 

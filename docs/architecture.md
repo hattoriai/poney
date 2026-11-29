@@ -67,7 +67,7 @@ The app keeps track of the reader’s selection, hover and zoom level.
 </picture>
 
 - A **projection** selects and groups the elements a view needs. For example, when you collapse a group in an architecture view, its connections move to the nearest visible container. See `packages/core/src/projections`.
-- A **layout** calculates positions for boxes, connecting lines and labels. The result is a **scene**. Its `anchors` give the bounds of each element so the canvas can zoom to it. Architecture, data flow, entity relationship and state machine diagrams use ELK to route lines around boxes. Sequence, activity, use case and dependency diagrams have their own layouts in `packages/layout/src`.
+- A **layout** calculates positions for boxes, connecting lines and labels. The result is a **scene**. Its `anchors` give the bounds of each element so the canvas can zoom to it. Architecture, data flow, entity relationship, state machine and class diagrams use ELK to route lines around boxes. Sequence, activity, use case and dependency diagrams have their own layouts in `packages/layout/src`.
 - **Map views** can use `passThrough` to draw a connection through an intermediate step, such as an API gateway. **Focused sequences** show just the messages named in a scene and the participants that exchange them.
 - A **renderer** draws the scene as SVG. The app supplies interactions such as selection and hover. See [Use Poney in your app](embedding.md#your-app-is-the-host).
 - `@hattoriai/poney-render` uses the React renderers to export images in Node. Tests check that the export colours in `THEMES` match the stylesheet and that every view in the Kestrel example renders.

@@ -20,11 +20,12 @@ You write the content as one JSON document (a `.poney` file). You never write co
 ## The document
 
 ```
-poneyVersion   "0.2.0"
+poneyVersion   "0.3.0"
 project          { id, name, description }
 model            what the walkthrough talks about — only that
   entities       parts of the system: { id, kind, name, summary, parent?, technology?, sourceRefs? }
-  relationships  connections: { id, kind, source, target, label, protocol? }
+                 a class also: { abstract?, attributes?, operations? }
+  relationships  connections: { id, kind, source, target, label, protocol?, multiplicity? }
   dataTypes      tables, records, events, with fields
   behaviors      interactions (sequences), state machines, processes
 walkthroughs     [ the walkthrough ]
@@ -34,12 +35,13 @@ Model **only what the story needs**. A walkthrough of a sign-in change needs the
 
 ### Entities and relationships
 
-- `kind` of an entity: `person`, `web-app`, `service`, `gateway`, `database`, `cache`, `message-broker`, `external`, `component`, `interface`, `library`, `system`. A `component` is a part of the code inside a running program (C4); give it a `technology` such as "Ruby class" or "Elixir module", so readers see what it is in this codebase.
-- `kind` of a relationship: `uses`, `calls`, `reads`, `writes`, `reads-writes`, `publishes`, `subscribes`, `depends-on`, `implements`.
+- `kind` of an entity: `person`, `web-app`, `service`, `gateway`, `database`, `cache`, `message-broker`, `external`, `component`, `interface`, `library`, `system`, `class`. A `component` is a part of the code inside a running program (C4); give it a `technology` such as "Ruby class" or "Elixir module", so readers see what it is in this codebase. A `class` is one class in the code (a struct or record with methods counts), for a class diagram.
+- `kind` of a relationship: `uses`, `calls`, `reads`, `writes`, `reads-writes`, `publishes`, `subscribes`, `depends-on`, `implements`, and for classes (UML) `extends`, `association`, `aggregation`, `composition`.
 - `name`: what a person calls it ("Payment service"), not a class path. Under 32 characters.
 - `summary`: one line on what it is for.
 - `parent`: the entity this one is part of — a module inside a service, a service inside a system. A map that shows both draws the child inside the parent (see Scenes).
 - `label` of a relationship: a short verb phrase, read from source to target ("Reserves stock"). Under 36 characters.
+- **Classes** (UML). A `class` or an `interface` has `attributes` `{ name, type?, visibility?, static? }` and `operations` `{ name, parameters?, returns?, visibility?, static?, abstract? }`; a `class` can be `abstract`. `visibility` is `public`, `protected`, `private` or `package`. `extends` points from the child to the parent; `implements` from the class to the interface; `aggregation` and `composition` from the whole to the part (composition: the part dies with the whole). An `association`, `aggregation` or `composition` can have `multiplicity` `{ source?, target? }`: `"1"`, `"0..1"`, `"*"`, `"1..*"`.
 - `sourceRefs`: `{ path, line?, symbol? }`, so a reader can open the code. `path` is relative to the root of the repository; a folder is fine for a module. Name only files you read; the check refuses paths that do not exist.
 
 ### Behaviors
@@ -87,18 +89,48 @@ A scene makes **one point**. Each has:
 - `title`: the point, as a sentence. "Sign-in checks the lock first."
 - `text`: two to four sentences that explain it.
 - `risk`: `look` when the reader should slow down; else `routine`.
-- `view`: what to look at, written inline, or the id of a view in `views` shared by several scenes (a shared view takes the same fields). The check reports a problem in an inline view with the scene it belongs to. Omit it for a scene of code only. Scenes draw three kinds of view in the story style (and as PNG):
+- `view`: what to look at, written inline, or the id of a view in `views` shared by several scenes (a shared view takes the same fields). The check reports a problem in an inline view with the scene it belongs to. Omit it for a scene of code only. Six kinds of view show the scene's focus, marks, callouts, trace, effects and badges, in the Studio and as PNG. Choose the one that answers the scene's question (see "Choosing the diagram"):
   - `{ "type": "map", "entities": [...], "relationships"?: [...], "passThrough"?: [...], "collapsed"?: [...], "layout"?: { "direction": "right" | "down" } }` — boxes and lines. Without `relationships`, every relationship between the entities is drawn. `passThrough` leaves out a hop that does not matter (a gateway) and draws its lines "through" it; the joined line shows the label of the line **into** the hop, with "through <name>" under it. `direction: "down"` suits long chains.
     - **Groups.** When an entity and its `parent` are both in `entities`, the child is drawn inside the parent's frame. `collapsed` lists groups drawn closed: one box ("4 inside") where the lines of everything inside join. **The children must be in `entities` too**: a group closes over what the map shows, so a parent with none of its children listed is just a box (and naming it in `collapsed` is an error). The reader opens and closes groups in the Studio. Use closed groups to show a large codebase a few boxes at a time, and open one group per scene to go inside it.
   - `{ "type": "sequence", "interaction": "<id>" }`. The sequence numbers its own messages; in a picture, callouts are black circles and trace steps are lettered squares (A, B, C), so the three never clash.
   - `{ "type": "state", "stateMachine": "<id>" }`
-  - Other views (`activity` for a process, `erd`, `dataflow`) show in the Studio in a different style and cannot be rendered; the check warns. Prefer the three above.
+  - `{ "type": "activity", "activity": "<id>" }` — a flowchart in swimlanes, one lane per `performedBy`. Refs: `activityNode:<activity>:<id>`, `activityFlow:<activity>:<id>`.
+  - `{ "type": "erd", "dataTypes": [...] }` — tables in crow's foot notation, grouped by the database they are `storedIn`. A table shows its keys and first fields (`fieldLimit`, default 6); it opens all of them when the scene focuses, calls out or marks one of its fields (`dataType:orders#status`). Refs: `dataType:<id>`, `dataType:<id>#<field>`, `dataRelation:<id>`.
+  - `{ "type": "class", "entities": [...], "relationships"?: [...], "showMembers"?: false, "members"?: { "<class id>": ["<member name>", …] } }` — a UML class diagram. Parents sit above children, wholes above parts. `members` chooses, for one class, the attributes and operations this view draws; the rest show as "N more". Refs: `entity:<id>`, `relationship:<id>`.
+  - Other views (`architecture`, `dataflow`, `usecase`, `dependency`) draw the whole view, with no focus, marks or callouts; the check warns. Use them only when nothing above shows the point.
 - `focus`: the refs the scene is about. The picture frames them and dims the rest; a focused line or transition keeps its two ends bright, and a focused line shows its label. A focused entity inside a closed group lights the group. In a sequence, focusing messages shows **only** those messages and their participants — use it to cut a long sequence down to the part that matters.
 - `callouts`: up to five numbered notes `{ target, text }`, pinned on elements in the picture. Say what a reader would miss without them. Each target must be in the view (an error otherwise), and should be in the focus when there is one (a warning: it would be dimmed).
 - `cases`: `{ when, then, note? }` — what the code does in each situation, including edge cases.
 - `proof`: `{ text, source, test? }` per test or check that proves a case: `source` is the file, `test` the test's name as written in it. A case with no test gets `{ text, missing: true }`. Never invent a test; the check refuses files and names that do not exist.
 - `question` (and `questions`, a list): what the reader should answer. Its meaning depends on the kind; see your part.
 - `code`: a few lines that matter for this scene, with `notes` `{ line, text }` under the lines that need a word. Not whole files. The form depends on the kind; see your part.
+
+### Choosing the diagram
+
+Choose the diagram from the question the scene answers, not from habit. A walkthrough where every scene is a map explains less than it could.
+
+| The reader asks | Show |
+|---|---|
+| What are the parts, and what talks to what? | a map |
+| What calls what, in what order? | a sequence |
+| What decisions does the code make? What are the branches, retries and ways to fail? | an activity |
+| What is the shape of the data? Which table holds what, and how do they link? | an ERD |
+| What states can a record be in, and what moves it? | a state machine |
+| Which classes are there, what do they hold, and what extends or implements what? | a class diagram |
+
+Signs in the code: many `if`/`case` branches or retries → activity; a migration, schema or model file → ERD; a `status` column or an enum with transitions → state machine; inheritance, interfaces, or one class that holds others → class diagram; a request that crosses several modules → sequence.
+
+**Code without classes.** Do not force a class diagram on code that has none. A module is a `component`, with a `technology` that names what it is in this language; a map or a dependency view shows how modules use each other. A contract that modules adopt (an interface, protocol, trait, behaviour, typeclass or mixin) is an `interface`, and each module that adopts it `implements` it. Messages between processes are a sequence, and a process or record with states is a state machine.
+
+### Large classes and tables
+
+Real classes and tables are big. A diagram shows what the reader needs now, not everything in the file.
+
+- **List the members the story needs**: the public operations it calls and the attributes it reads or changes. Leave out getters and setters, constructors, framework hooks and private helpers that do not change the story. A diagram draws at most 8 attributes and 8 operations of one class; the check warns past that.
+- **Say how big it really is.** Count the methods in the file and put it in the `summary` ("One of 64 methods in a 1,900-line class") or in a badge (`"64 methods"`). Never invent the number.
+- **One scene per responsibility.** For a large class, list the members of each responsibility on the entity, then give each scene a class view whose `members` chooses the ones that scene is about. The reader sees the class a part at a time.
+- **Start wide, then go in.** A first class view with `"showMembers": false` shows how the classes relate; the next scenes show the members of one or two classes, with `focus` on them.
+- **Tables:** list the fields the story needs, keys first. Focus or call out the field that matters: the table opens to show it, and the rest of the table stays.
 
 ### Emphasis and motion
 
@@ -127,7 +159,8 @@ An extension adds kinds and data under its own name. Declare it in `extensions`,
 
 ## What good looks like
 
-- **Small pictures.** A map shows at most twelve boxes (a closed group counts as one); a sequence at most sixteen messages (focus on fewer). If a picture needs more, it is two scenes.
+- **Small pictures.** A map shows at most twelve boxes (a closed group counts as one); a sequence at most sixteen messages (focus on fewer); an ERD, an activity or a class diagram of more than about eight tables, sixteen steps or ten classes needs a focus. If a picture needs more, it is two scenes.
+- **The right diagram for each scene.** Use the table in "Choosing the diagram". Most walkthroughs need more than one kind.
 - **Order by understanding**, not by file.
 - **Plain words.** Name things as people do. Explain why, not only what.
 - **Every claim checked.** Every ref resolves (the checker proves it). Every test you cite exists. Every line of code you show is where you say it is.

@@ -14,6 +14,9 @@
  *   view's "process" → "activity"; nodes "start"/"end" → "initial"/"final".
  * - States: kind "normal" → "state".
  * - The tone "poney" → "accent"; the view category "capabilities" → "use-cases".
+ *
+ * 0.2.0 → 0.3.0: class diagrams (UML). Only new members and kinds: a 0.2.0
+ * document is a valid 0.3.0 document with a new version.
  */
 
 type Json = Record<string, unknown>
@@ -28,7 +31,17 @@ const CARDINALITY: Record<string, string> = { one: 'exactly-one', many: 'zero-or
 
 /** The document in the current version: the same object when it is current already, else an upgraded copy. */
 export function upgradeDocument(input: unknown): unknown {
-  if (!isObject(input) || input.poneyVersion !== '0.1.0') return input
+  if (!isObject(input)) return input
+  if (input.poneyVersion === '0.1.0') return to030(to020(input))
+  if (input.poneyVersion === '0.2.0') return to030(input)
+  return input
+}
+
+function to030(input: Json): Json {
+  return { ...input, poneyVersion: '0.3.0' }
+}
+
+function to020(input: Json): Json {
   const doc = JSON.parse(JSON.stringify(input)) as Json
   doc.poneyVersion = '0.2.0'
   const model = isObject(doc.model) ? doc.model : undefined
@@ -77,7 +90,7 @@ export function upgradeDocument(input: unknown): unknown {
     }
   }
 
-  return renameDeep(doc)
+  return renameDeep(doc) as Json
 }
 
 /** Everywhere: refs "capability:…" become "useCase:…", and the tone "poney" becomes "accent". */

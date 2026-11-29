@@ -6,6 +6,7 @@ import {
   BookOpen,
   Box,
   Boxes,
+  Braces,
   ChevronsDownUp,
   ChevronsUpDown,
   CircleDot,
@@ -55,6 +56,7 @@ const icon = (name: string, node: IconNode): IconData => ({ name, node })
 /** The icons renderers draw, and diagram types use as their symbol. */
 export const LUCIDE = {
   blocks: icon('blocks', Blocks),
+  braces: icon('braces', Braces),
   chevronsDownUp: icon('chevrons-down-up', ChevronsDownUp),
   chevronsUpDown: icon('chevrons-up-down', ChevronsUpDown),
   circleDot: icon('circle-dot', CircleDot),
@@ -78,6 +80,7 @@ export const ICONS: Record<string, IconData> = {
   'book-open': icon('book-open', BookOpen),
   box: icon('box', Box),
   boxes: icon('boxes', Boxes),
+  braces: icon('braces', Braces),
   'clipboard-list': icon('clipboard-list', ClipboardList),
   'credit-card': icon('credit-card', CreditCard),
   database: icon('database', Database),

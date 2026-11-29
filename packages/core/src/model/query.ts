@@ -16,6 +16,7 @@ import type {
   View,
 } from '../schema/document'
 import type { Ref } from './refs'
+import { DEFAULT_PRESENTATION } from '../defaults'
 
 export interface FlatMessage {
   message: Message
@@ -86,7 +87,7 @@ export class ModelIndex {
   style(entityOrId: Entity | string, viewId?: string): ResolvedStyle {
     const e = typeof entityOrId === 'string' ? this.entities.get(entityOrId) : entityOrId
     const p = this.doc.presentation
-    const base = (e && p.kinds[e.kind]) ?? FALLBACK_STYLE
+    const base = (e && (p.kinds[e.kind] ?? DEFAULT_PRESENTATION.kinds[e.kind])) ?? FALLBACK_STYLE
     const own = (e ? p.elements[e.id] : undefined) ?? {}
     const inView = (e && viewId ? p.views[viewId]?.[e.id] : undefined) ?? {}
     return {
@@ -196,7 +197,8 @@ export class ModelIndex {
     switch (view.type) {
       case 'architecture':
       case 'map':
-      case 'dependency': {
+      case 'dependency':
+      case 'class': {
         if (ref.kind === 'entity') return view.entities.includes(ref.id)
         if (ref.kind === 'relationship') {
           const r = this.relationships.get(ref.id)
@@ -205,7 +207,7 @@ export class ModelIndex {
           if (view.type === 'map' && (view.passThrough.includes(r.source) || view.passThrough.includes(r.target))) return true
           return view.entities.includes(r.source) && view.entities.includes(r.target)
         }
-        if (ref.kind === 'group') return ref.view === view.id && view.type !== 'map'
+        if (ref.kind === 'group') return ref.view === view.id && view.type !== 'map' && view.type !== 'class'
         return false
       }
       case 'sequence': {
@@ -270,7 +272,7 @@ export class ModelIndex {
     const current = currentViewId ? this.views.get(currentViewId) : undefined
     if (current && this.viewShows(current, ref)) return current
     const candidates = this.viewsShowing(ref)
-    const order: View['type'][] = ['architecture', 'dependency', 'sequence', 'state', 'activity', 'dataflow', 'erd', 'usecase', 'map', 'extension']
+    const order: View['type'][] = ['architecture', 'dependency', 'class', 'sequence', 'state', 'activity', 'dataflow', 'erd', 'usecase', 'map', 'extension']
     // Prefer the most detailed architecture (a view where the entity is not collapsed away).
     return candidates.sort((a, b) => {
       const byType = order.indexOf(a.type) - order.indexOf(b.type)
