@@ -113,7 +113,8 @@
                           "interface",
                           "library",
                           "class",
-                          "enumeration"
+                          "enumeration",
+                          "deployment-node"
                         ]
                       },
                       {
@@ -298,7 +299,8 @@
                           "extends",
                           "association",
                           "aggregation",
-                          "composition"
+                          "composition",
+                          "deployed-on"
                         ]
                       },
                       {
@@ -1979,6 +1981,96 @@
                   },
                   "type": {
                     "type": "string",
+                    "const": "deployment"
+                  },
+                  "nodes": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    },
+                    "minItems": 1
+                  },
+                  "entities": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    }
+                  },
+                  "relationships": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    }
+                  },
+                  "collapsed": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    },
+                    "default": []
+                  },
+                  "layout": {
+                    "type": "object",
+                    "properties": {
+                      "direction": {
+                        "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/layout/properties/direction",
+                        "default": "right"
+                      },
+                      "lines": {
+                        "type": "string",
+                        "enum": [
+                          "curved",
+                          "orthogonal"
+                        ],
+                        "default": "orthogonal"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "default": {}
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "description",
+                  "category",
+                  "type",
+                  "nodes"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                  },
+                  "title": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/title"
+                  },
+                  "description": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/description"
+                  },
+                  "category": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/category"
+                  },
+                  "positions": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
+                  },
+                  "scope": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                  },
+                  "notes": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                  },
+                  "legend": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
+                  },
+                  "ext": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
+                  },
+                  "type": {
+                    "type": "string",
                     "const": "extension"
                   },
                   "extension": {
@@ -3262,6 +3354,12 @@
                 "tone": "ochre",
                 "icon": "list-ordered",
                 "label": "Enumeration"
+              },
+              "deployment-node": {
+                "shape": "frame",
+                "tone": "slate",
+                "icon": "cloud",
+                "label": "Deployment node"
               }
             },
             "relationships": {
@@ -3316,6 +3414,10 @@
               "composition": {
                 "pattern": "solid",
                 "head": "none"
+              },
+              "deployed-on": {
+                "pattern": "dotted",
+                "head": "open-arrow"
               }
             },
             "elements": {},

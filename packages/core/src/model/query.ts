@@ -19,6 +19,7 @@ import type {
 import type { ElementOverride } from '../schema/presentation'
 import type { Ref } from './refs'
 import { DEFAULT_PRESENTATION } from '../defaults'
+import { deploymentAsMap } from '../projections/deployment'
 
 export interface FlatMessage {
   message: Message
@@ -269,6 +270,14 @@ export class ModelIndex {
       }
       case 'extension':
         return ref.kind === 'entity' && view.entities.includes(ref.id)
+      case 'deployment':
+        // What a deployment view shows is what the map it draws shows; a `deployed-on` relationship is drawn as its entity inside its node.
+        if (ref.kind === 'relationship' && this.relationships.get(ref.id)?.kind === 'deployed-on') {
+          const r = this.relationships.get(ref.id)!
+          const m = deploymentAsMap(this.doc, view).view
+          return m.entities.includes(r.source) && m.entities.includes(r.target)
+        }
+        return this.viewShows(deploymentAsMap(this.doc, view).view, ref)
       case 'usecase': {
         const caps = view.useCases.map((id) => this.useCases.get(id)).filter(isDefined)
         if (ref.kind === 'useCase') return view.useCases.includes(ref.id)
@@ -287,7 +296,7 @@ export class ModelIndex {
     const current = currentViewId ? this.views.get(currentViewId) : undefined
     if (current && this.viewShows(current, ref)) return current
     const candidates = this.viewsShowing(ref)
-    const order: View['type'][] = ['architecture', 'dependency', 'class', 'sequence', 'state', 'activity', 'dataflow', 'erd', 'usecase', 'timeline', 'map', 'extension']
+    const order: View['type'][] = ['architecture', 'dependency', 'class', 'sequence', 'state', 'activity', 'dataflow', 'erd', 'usecase', 'timeline', 'deployment', 'map', 'extension']
     // Prefer the most detailed architecture (a view where the entity is not collapsed away).
     return candidates.sort((a, b) => {
       const byType = order.indexOf(a.type) - order.indexOf(b.type)

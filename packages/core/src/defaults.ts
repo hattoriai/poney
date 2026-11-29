@@ -19,6 +19,7 @@ export const DEFAULT_PRESENTATION: Presentation = {
     library: { shape: 'chip', tone: 'slate', icon: 'library', label: 'Library' },
     class: { shape: 'chip', tone: 'lapis', icon: 'braces', label: 'Class' },
     enumeration: { shape: 'chip', tone: 'ochre', icon: 'list-ordered', label: 'Enumeration' },
+    'deployment-node': { shape: 'frame', tone: 'slate', icon: 'cloud', label: 'Deployment node' },
   },
   relationships: {
     uses: { pattern: 'solid', head: 'arrow' },
@@ -34,6 +35,7 @@ export const DEFAULT_PRESENTATION: Presentation = {
     association: { pattern: 'solid', head: 'none' },
     aggregation: { pattern: 'solid', head: 'none' },
     composition: { pattern: 'solid', head: 'none' },
+    'deployed-on': { pattern: 'dotted', head: 'open-arrow' },
   },
   elements: {},
   views: {},

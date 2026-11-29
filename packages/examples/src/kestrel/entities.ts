@@ -455,4 +455,12 @@ export const entities: EntityInput[] = [
       { name: 'MarkPublished', parameters: 'ctx, ids: []EventID', returns: 'error', visibility: 'public' },
     ],
   },
+
+  // ── Where it runs (deployment nodes) ─────────────────────────────────────
+  { id: 'aws', kind: 'deployment-node', name: 'AWS', technology: 'Amazon Web Services', summary: 'The cloud account that runs the backend.', sourceRefs: [{ path: 'infra/terraform/main.tf' }] },
+  { id: 'aws-eu-west-1', kind: 'deployment-node', name: 'eu-west-1', parent: 'aws', technology: 'AWS region · Ireland', summary: 'The one region Kestrel runs in.' },
+  { id: 'eks', kind: 'deployment-node', name: 'Kubernetes cluster', parent: 'aws-eu-west-1', technology: 'Amazon EKS', summary: 'Runs every service as a deployment, three pods each.', sourceRefs: [{ path: 'infra/k8s' }] },
+  { id: 'rds', kind: 'deployment-node', name: 'Databases', parent: 'aws-eu-west-1', technology: 'Amazon RDS for PostgreSQL', summary: 'One PostgreSQL instance per service that owns data, with a standby in a second zone.', sourceRefs: [{ path: 'infra/terraform/rds.tf' }] },
+  { id: 'elasticache', kind: 'deployment-node', name: 'Cache', parent: 'aws-eu-west-1', technology: 'Amazon ElastiCache', summary: 'The Redis cluster for sessions and carts.', sourceRefs: [{ path: 'infra/terraform/cache.tf' }] },
+  { id: 'vercel', kind: 'deployment-node', name: 'Vercel', technology: 'Edge network', summary: 'Serves the storefront close to customers.', sourceRefs: [{ path: 'apps/storefront/vercel.json' }] },
 ]

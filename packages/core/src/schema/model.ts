@@ -54,6 +54,7 @@ export const CoreEntityKind = z.enum([
   'library', // a shared library
   'class', // a class in the code (UML): its attributes and operations go in the entity
   'enumeration', // an enum in the code (UML enumeration): its values go in `literals`
+  'deployment-node', // where software runs (UML and C4 deployment node): a cloud region, a cluster, a server, a container; nodes nest with `parent`
 ])
 export type CoreEntityKind = z.infer<typeof CoreEntityKind>
 /** A core kind, or a kind defined by an extension. */
@@ -128,6 +129,7 @@ export const CoreRelationshipKind = z.enum([
   'association', // one class holds or knows another (UML)
   'aggregation', // the source holds the target, which can live without it (UML)
   'composition', // the source owns the target, which lives and dies with it (UML)
+  'deployed-on', // the source runs on the target, a deployment node (UML deployment)
 ])
 export type CoreRelationshipKind = z.infer<typeof CoreRelationshipKind>
 export const RelationshipKind = z.union([CoreRelationshipKind, ExtensionKind])

@@ -19,7 +19,7 @@ export function SceneStory({ view, scene, extra }: { view: View; scene: SceneBas
   const module = diagramFor(view)
   const Diagram = module?.story ? module.Renderer : undefined
   const body =
-    view.type === 'map' ? (
+    view.type === 'map' || view.type === 'deployment' ? (
       <MapStory scene={scene as MapScene} extra={extra} viewId={view.id} />
     ) : view.type === 'sequence' ? (
       <SequenceStory scene={scene as SequenceScene} />

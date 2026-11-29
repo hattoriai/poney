@@ -345,6 +345,15 @@ export const views: NonNullable<PoneyDocumentInput['views']> = [
     entities: ['checkout-class', 'order-class', 'order-status', 'line-item-class', 'payment-port', 'inventory-port', 'order-repository', 'outbox-reader', 'payment-client', 'postgres-repository'],
   },
   {
+    id: 'deployment',
+    type: 'deployment',
+    category: 'overview',
+    title: 'Where checkout runs',
+    description: 'The parts that take an order, and where each one runs: the storefront on Vercel, the rest in one AWS region.',
+    nodes: ['vercel', 'aws'],
+    entities: ['storefront', 'api-gateway', 'order-service', 'payment-service', 'inventory-service', 'event-bus', 'order-db', 'payment-db', 'inventory-db'],
+  },
+  {
     id: 'checkout-trace',
     type: 'timeline',
     category: 'behavior',

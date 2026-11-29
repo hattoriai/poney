@@ -4,6 +4,7 @@ import { CoreEntityKind, CoreRelationshipKind } from '../schema/model'
 import { namespaceOf, type PoneyExtension } from '../extensions/extension'
 import { indexOf } from '../model/query'
 import { parseRef, refKey } from '../model/refs'
+import { deploymentAsMap } from '../projections/deployment'
 import { upgradeDocument } from '../upgrade'
 import { DEFAULT_PRESENTATION } from '../defaults'
 
@@ -176,6 +177,19 @@ export function checkReferences(doc: PoneyDocument): ValidationIssue[] {
       report(e.attributes ? `${path}.attributes` : `${path}.operations`, `A ${e.kind} has no attributes or operations`, 'Only a "class", an "interface" or an "enumeration" has attributes and operations. Change the kind, or remove them.')
     if (e.literals && e.kind !== 'enumeration') report(`${path}.literals`, `A ${e.kind} has no literals`, 'Only an "enumeration" has literals. Change the kind to "enumeration", or remove them.')
     if (e.abstract !== undefined && e.kind !== 'class') report(`${path}.abstract`, `Only a class is abstract`, 'Remove "abstract", or change the kind to "class".')
+  })
+
+  // R19: deployment nodes nest in deployment nodes; a deployed-on relationship runs from a part that is not a node to a node.
+  m.entities.forEach((e, i) => {
+    if (e.kind !== 'deployment-node' || !e.parent || !entities.has(e.parent)) return
+    if (entities.get(e.parent)!.kind !== 'deployment-node') report(`model.entities.${i}.parent`, `A deployment node is inside "${e.parent}", which is not a deployment node`, 'Put a deployment node inside another deployment node, or at the top. Say what runs on it with a "deployed-on" relationship.')
+  })
+  m.relationships.forEach((r, i) => {
+    if (r.kind !== 'deployed-on') return
+    const s = entities.get(r.source)
+    const t = entities.get(r.target)
+    if (s?.kind === 'deployment-node') report(`model.relationships.${i}.source`, `"${r.source}" is a deployment node`, 'A node goes inside another with "parent". "deployed-on" starts at what runs on a node.')
+    if (t && t.kind !== 'deployment-node') report(`model.relationships.${i}.target`, `"${r.target}" is not a deployment node`, 'Point "deployed-on" at an entity of kind "deployment-node".')
   })
 
   m.relationships.forEach((r, i) => {
@@ -429,6 +443,23 @@ export function checkReferences(doc: PoneyDocument): ValidationIssue[] {
       case 'timeline':
         behaviorOfKind(v.timeline, 'timeline', `${path}.timeline`)
         break
+      case 'deployment': {
+        // R19: a deployment view shows deployment nodes, things deployed on them, and closes only its nodes.
+        v.nodes.forEach((n, j) => {
+          entity(n, `${path}.nodes.${j}`)
+          if (entities.has(n) && entities.get(n)!.kind !== 'deployment-node') report(`${path}.nodes.${j}`, `"${n}" is not a deployment node`, 'List deployment nodes here; what runs on them is shown inside them.')
+        })
+        v.relationships?.forEach((r, j) => relationship(r, `${path}.relationships.${j}`))
+        const projected = deploymentAsMap(doc, v).view.entities
+        v.entities?.forEach((e, j) => {
+          entity(e, `${path}.entities.${j}`)
+          if (entities.has(e) && !projected.includes(e)) report(`${path}.entities.${j}`, `"${e}" is not deployed on a node of this view`, 'Add a "deployed-on" relationship from it to one of the view\'s nodes, or remove it.')
+        })
+        v.collapsed.forEach((c, j) => {
+          if (!projected.includes(c) || entities.get(c)?.kind !== 'deployment-node') report(`${path}.collapsed.${j}`, `"${c}" is not a node of this view`, 'Close only deployment nodes the view shows.')
+        })
+        break
+      }
       case 'erd':
         v.dataTypes.forEach((d, j) => dataType(d, `${path}.dataTypes.${j}`))
         break

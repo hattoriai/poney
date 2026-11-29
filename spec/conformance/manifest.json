@@ -258,6 +258,26 @@
         "views.0.steps.0",
         "views.0.details.cache"
       ]
+    },
+    {
+      "file": "valid/deployment.poney",
+      "valid": true,
+      "rule": "\u00a75.1, \u00a75.2, \u00a76",
+      "description": "Deployment nodes nested in a cloud node, parts deployed on them, and a deployment view that lists the top nodes."
+    },
+    {
+      "file": "invalid/deployment-errors.poney",
+      "valid": false,
+      "rule": "R19",
+      "description": "A deployment node inside a service; a deployed-on relationship from a node, and one to a service; a deployment view that lists a service as a node, shows a part that runs on none of its nodes, and closes a node it does not show.",
+      "errorPaths": [
+        "model.entities.8.parent",
+        "model.relationships.6.source",
+        "model.relationships.7.target",
+        "views.1.nodes.1",
+        "views.1.entities.0",
+        "views.1.collapsed.0"
+      ]
     }
   ]
 }

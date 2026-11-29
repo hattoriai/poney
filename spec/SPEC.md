@@ -94,7 +94,7 @@ An entity is a part of the system or of its surroundings.
 | `metadata` | object | String, number or boolean values. Default `{}`. |
 | `ext` | object | Extension data by extension name (section 8). Default `{}`. |
 
-Core kinds: `person`, `system`, `web-app`, `mobile-app`, `desktop-app`, `service`, `gateway`, `database`, `cache`, `message-broker`, `external`, `component`, `interface`, `library`, `class`, `enumeration`. They follow the C4 model where it names them: a `component` is a part of the code inside a running program (a module, class or package), and a `message-broker` is a message queue, broker or event bus. A `web-app` runs in a browser, a `mobile-app` on a phone or a tablet, and a `desktop-app` is installed on a computer. A `class` is a class in the code, as UML names it; a struct or a record with methods is a class too. An `enumeration` is an enum in the code, a type whose values are a fixed list.
+Core kinds: `person`, `system`, `web-app`, `mobile-app`, `desktop-app`, `service`, `gateway`, `database`, `cache`, `message-broker`, `external`, `component`, `interface`, `library`, `class`, `enumeration`, `deployment-node`. They follow the C4 model where it names them: a `component` is a part of the code inside a running program (a module, class or package), and a `message-broker` is a message queue, broker or event bus. A `web-app` runs in a browser, a `mobile-app` on a phone or a tablet, and a `desktop-app` is installed on a computer. A `class` is a class in the code, as UML names it; a struct or a record with methods is a class too. An `enumeration` is an enum in the code, a type whose values are a fixed list. A `deployment-node` is a place where software runs (UML and C4): a cloud account, a region, a cluster, a server, a container or a function host; its `technology` says which, and nodes nest with `parent`.
 
 **Attribute:** `name`, optional `type`, optional `visibility` (`public`, `protected`, `private`, `package`; drawn `+`, `#`, `-`, `~`), optional `static`.
 
@@ -112,7 +112,7 @@ A relationship is a lasting connection between two entities.
 
 `id`, `kind`, `source`, `target`, `label` (short verb phrase, e.g. "Authorizes payments"), optional `description`, optional `protocol`, `data` (identifiers of data types that travel along it, default `[]`), optional `multiplicity`, `metadata`, `ext`.
 
-Core kinds: `uses`, `calls` (request and response), `reads`, `writes`, `reads-writes`, `publishes`, `subscribes` (asynchronous), `depends-on` (structural, in code; UML dependency), `implements` (UML realization), `extends` (UML generalization: a class inherits from a class, or an interface from an interface), `association` (one class holds or knows another), `aggregation` (the source holds the target, which can live without it), `composition` (the source owns the target, which lives and dies with it). Extensions MAY add `"<extension>/<kind>"`.
+Core kinds: `uses`, `calls` (request and response), `reads`, `writes`, `reads-writes`, `publishes`, `subscribes` (asynchronous), `depends-on` (structural, in code; UML dependency), `implements` (UML realization), `extends` (UML generalization: a class inherits from a class, or an interface from an interface), `association` (one class holds or knows another), `aggregation` (the source holds the target, which can live without it), `composition` (the source owns the target, which lives and dies with it), `deployed-on` (the source runs on the target, a deployment node; UML deployment). Extensions MAY add `"<extension>/<kind>"`.
 
 **Multiplicity** (UML), of an `association`, `aggregation` or `composition` only: `{ source?, target? }`, how many objects are at each end: `1`, `0..1`, `*`, `1..*`, `2..5`.
 
@@ -261,6 +261,7 @@ Diagram types and their members:
 | `usecase` | `useCases` (at least one). |
 | `dependency` | `entities`; `relationships` (optional); `layers` (at least one group, top to bottom). |
 | `class` | `entities` (at least one); `relationships` (optional: omit to show every relationship between shown entities); `showMembers` (draw attributes and operations, default `true`); `members` (by class id, the names of the attributes and operations to draw; a class not listed draws all of them; default `{}`). A UML class diagram. A reader MAY draw only the first members of a long list, and SHOULD say how many it leaves out. Classes and interfaces draw in three compartments: name, attributes, operations. An enumeration draws its name, then its literals, then its operations when it has any. Other entities draw as a name. A class view's `members` may also name literals. |
+| `deployment` | `nodes` (at least one deployment node; the nodes inside each are shown too, when something shown runs in them); `entities` (optional: what runs on them to show; omit to show everything `deployed-on` a shown node); `relationships` (optional: omit to draw every relationship between shown entities); `collapsed` (nodes drawn closed, default `[]`); `layout.direction` (default `right`) and `layout.lines` (default `orthogonal`), as in a map. A deployment diagram (UML, C4): each node is a frame inside its parent node, and each entity is drawn inside the node it is `deployed-on`, in place of its own parent. A reader draws it as a map whose groups are the nodes; it draws no line for `deployed-on`. An entity deployed on several shown nodes is drawn once, on the first node in document order. |
 | `timeline` | `timeline`: a timeline behavior; `axis` (optional text at the end of the axis, e.g. "time, from the records"). A Gantt chart or a trace: one row for each item, indented under its parent, with its bar on one axis. |
 | `extension` | `extension` (`"<extension>/<view type>"`); `entities` (entities the view shows, default `[]`); `data` (any value, defined by the extension). |
 
@@ -360,6 +361,7 @@ These rules apply after the shape check. Each one is an error unless marked as a
 | R16 | Repository ids in `project.repositories` are unique. Every `repository` of an entity, a source reference, a code block or a proof names one of them. |
 | R17 | In a timeline, item identifiers are unique; a `parent` is an item of the same timeline, and no item is inside itself; an item's `end` is not less than its `start`; `entity` is an entity. |
 | R18 | In a map, the members of `lanes`, `groups` and `details` are entities of the view; an entity is in one lane at most; the members of a group are in one lane; lane and group identifiers are unique; `steps` are relationships. |
+| R19 | A `deployment-node`'s `parent`, when it is an entity, is a `deployment-node`. A `deployed-on` relationship's `source` is not a `deployment-node` and its `target` is one. A `deployment` view's `nodes` are deployment nodes; each of its `entities` is `deployed-on` one of the nodes it shows; its `collapsed` names nodes it shows. |
 | W1 | *Warning:* an entity kind has no style in `presentation.kinds`. Renderers use a default. |
 
 ### 9.3 Lints
@@ -369,7 +371,7 @@ A valid document can still read badly. Readers MAY report these warnings, each w
 | Code | Warns when |
 |---|---|
 | `scene-too-big` | A scene shows too much: a map over 12 boxes (a closed group counts as one, an open group as none), a sequence over 16 messages or 7 participants, a large state machine, ERD (over 8 tables), activity (over 16 steps), class diagram (over 10 classes) or other view with no focus. |
-| `view-not-drawn` | A scene shows a view that does not draw its focus, marks and callouts. Scenes draw them on `map`, `sequence`, `state`, `activity`, `erd` and `class` views, and on extension views whose view type says so. |
+| `view-not-drawn` | A scene shows a view that does not draw its focus, marks and callouts. Scenes draw them on `map`, `sequence`, `state`, `activity`, `erd`, `class` and `deployment` views, and on extension views whose view type says so. |
 | `too-many-members` | A class or an interface lists more than 8 attributes or 8 operations: more than a diagram shows. |
 | `focus-outside-view`, `callout-outside-view` | A scene focuses or numbers an element that its view does not show. |
 | `callout-not-focused` | A callout points at an element that the focus dims. |
@@ -415,7 +417,7 @@ Poney JSON ─▶ parse + validate ─▶ model (canonical form)
 |---|---|
 | `spec/SPEC.md` | This document. |
 | `spec/poney.schema.json` | JSON Schema (draft-07) of the document shape, generated from the reference implementation. |
-| `spec/examples/kestrel-commerce.poney` | A complete example: a commerce platform with sixteen views (one from the ownership extension, one a class diagram), a change walkthrough and a tour. |
+| `spec/examples/kestrel-commerce.poney` | A complete example: a commerce platform with twenty views (among them one from the ownership extension, a class diagram, a timeline, two state machines and a deployment diagram), a change walkthrough and a tour. |
 | `spec/examples/walkthrough.poney` | A stand-alone walkthrough, as an agent writes one. |
 | `spec/conformance/` | Valid and invalid documents with expected results (`manifest.json`). |
 
@@ -442,6 +444,7 @@ A document names the version of the format it was written for in `poneyVersion`.
 | — | Fragment kinds `break` and `critical` |
 | — | Entity kind `enumeration`, an entity's `literals`, a state machine's `enumeration` |
 | — | State kind `choice`; a state's `parent` (composite states) and `exitActions` |
+| — | Entity kind `deployment-node`, relationship kind `deployed-on`, view type `deployment`, rule R19 |
 
 **0.1.0 → 0.2.0** (the names that follow the industry's terms):
 

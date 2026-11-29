@@ -10,7 +10,7 @@ export function sceneLayoutOptions(view: View, walkthrough: Walkthrough | undefi
   const o: ViewLayoutOptions = {}
   if (walkthrough && view.type === 'state') o.extraTransitions = walkthrough.removed.transitions.filter((t) => t.stateMachine === view.stateMachine).map((t) => t.transition)
   // Extension layouts get them too, to draw what a change removed if they can.
-  if (walkthrough && (view.type === 'map' || view.type === 'class' || view.type === 'extension')) {
+  if (walkthrough && (view.type === 'map' || view.type === 'deployment' || view.type === 'class' || view.type === 'extension')) {
     o.extraEntities = walkthrough.removed.entities
     o.extraRelationships = walkthrough.removed.relationships
   }
@@ -212,7 +212,7 @@ export function followFrame(scene: SceneBase, whole: Rect, step: string | undefi
  * the others draw with their diagram renderer. Extension views opt in with
  * `story` on their DiagramModule: ask drawsAsStory(view).
  */
-export const STORY_TYPES: readonly string[] = ['map', 'sequence', 'state', 'activity', 'erd', 'class']
+export const STORY_TYPES: readonly string[] = ['map', 'sequence', 'state', 'activity', 'erd', 'class', 'deployment']
 
 /** What to draw: a view on its own, or a walkthrough scene. */
 export interface DrawingTarget {

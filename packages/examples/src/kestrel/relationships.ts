@@ -121,4 +121,23 @@ export const relationships: RelationshipInput[] = [
   { id: 'a-checkout-orders', kind: 'association', source: 'checkout-class', target: 'order-repository', label: 'Saves with', multiplicity: { target: '1' } },
   { id: 'd-checkout-order', kind: 'depends-on', source: 'checkout-class', target: 'order-class', label: 'Creates' },
   { id: 'e-repo-outbox', kind: 'extends', source: 'order-repository', target: 'outbox-reader', label: 'Embeds' },
+
+  // Where each part runs.
+  { id: 'dep-storefront', kind: 'deployed-on', source: 'storefront', target: 'vercel', label: 'Runs on' },
+  { id: 'dep-api-gateway', kind: 'deployed-on', source: 'api-gateway', target: 'eks', label: 'Runs on' },
+  { id: 'dep-auth-service', kind: 'deployed-on', source: 'auth-service', target: 'eks', label: 'Runs on' },
+  { id: 'dep-catalog-service', kind: 'deployed-on', source: 'catalog-service', target: 'eks', label: 'Runs on' },
+  { id: 'dep-cart-service', kind: 'deployed-on', source: 'cart-service', target: 'eks', label: 'Runs on' },
+  { id: 'dep-order-service', kind: 'deployed-on', source: 'order-service', target: 'eks', label: 'Runs on' },
+  { id: 'dep-payment-service', kind: 'deployed-on', source: 'payment-service', target: 'eks', label: 'Runs on' },
+  { id: 'dep-inventory-service', kind: 'deployed-on', source: 'inventory-service', target: 'eks', label: 'Runs on' },
+  { id: 'dep-notification-service', kind: 'deployed-on', source: 'notification-service', target: 'eks', label: 'Runs on' },
+  { id: 'dep-retry-worker', kind: 'deployed-on', source: 'retry-worker', target: 'eks', label: 'Runs on' },
+  { id: 'dep-event-bus', kind: 'deployed-on', source: 'event-bus', target: 'eks', label: 'Runs on' },
+  { id: 'dep-identity-db', kind: 'deployed-on', source: 'identity-db', target: 'rds', label: 'Runs on' },
+  { id: 'dep-catalog-db', kind: 'deployed-on', source: 'catalog-db', target: 'rds', label: 'Runs on' },
+  { id: 'dep-order-db', kind: 'deployed-on', source: 'order-db', target: 'rds', label: 'Runs on' },
+  { id: 'dep-payment-db', kind: 'deployed-on', source: 'payment-db', target: 'rds', label: 'Runs on' },
+  { id: 'dep-inventory-db', kind: 'deployed-on', source: 'inventory-db', target: 'rds', label: 'Runs on' },
+  { id: 'dep-redis', kind: 'deployed-on', source: 'redis', target: 'elasticache', label: 'Runs on' },
 ]

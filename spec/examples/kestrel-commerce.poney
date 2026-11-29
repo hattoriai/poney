@@ -940,6 +940,96 @@
         "ext": {}
       },
       {
+        "id": "aws",
+        "kind": "deployment-node",
+        "name": "AWS",
+        "summary": "The cloud account that runs the backend.",
+        "technology": "Amazon Web Services",
+        "tags": [],
+        "sourceRefs": [
+          {
+            "path": "infra/terraform/main.tf"
+          }
+        ],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "aws-eu-west-1",
+        "kind": "deployment-node",
+        "name": "eu-west-1",
+        "summary": "The one region Kestrel runs in.",
+        "parent": "aws",
+        "technology": "AWS region · Ireland",
+        "tags": [],
+        "sourceRefs": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "eks",
+        "kind": "deployment-node",
+        "name": "Kubernetes cluster",
+        "summary": "Runs every service as a deployment, three pods each.",
+        "parent": "aws-eu-west-1",
+        "technology": "Amazon EKS",
+        "tags": [],
+        "sourceRefs": [
+          {
+            "path": "infra/k8s"
+          }
+        ],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "rds",
+        "kind": "deployment-node",
+        "name": "Databases",
+        "summary": "One PostgreSQL instance per service that owns data, with a standby in a second zone.",
+        "parent": "aws-eu-west-1",
+        "technology": "Amazon RDS for PostgreSQL",
+        "tags": [],
+        "sourceRefs": [
+          {
+            "path": "infra/terraform/rds.tf"
+          }
+        ],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "elasticache",
+        "kind": "deployment-node",
+        "name": "Cache",
+        "summary": "The Redis cluster for sessions and carts.",
+        "parent": "aws-eu-west-1",
+        "technology": "Amazon ElastiCache",
+        "tags": [],
+        "sourceRefs": [
+          {
+            "path": "infra/terraform/cache.tf"
+          }
+        ],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "vercel",
+        "kind": "deployment-node",
+        "name": "Vercel",
+        "summary": "Serves the storefront close to customers.",
+        "technology": "Edge network",
+        "tags": [],
+        "sourceRefs": [
+          {
+            "path": "apps/storefront/vercel.json"
+          }
+        ],
+        "metadata": {},
+        "ext": {}
+      },
+      {
         "id": "team-web",
         "kind": "ownership/team",
         "name": "Web team",
@@ -1731,6 +1821,176 @@
         "source": "order-repository",
         "target": "outbox-reader",
         "label": "Embeds",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-storefront",
+        "kind": "deployed-on",
+        "source": "storefront",
+        "target": "vercel",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-api-gateway",
+        "kind": "deployed-on",
+        "source": "api-gateway",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-auth-service",
+        "kind": "deployed-on",
+        "source": "auth-service",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-catalog-service",
+        "kind": "deployed-on",
+        "source": "catalog-service",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-cart-service",
+        "kind": "deployed-on",
+        "source": "cart-service",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-order-service",
+        "kind": "deployed-on",
+        "source": "order-service",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-payment-service",
+        "kind": "deployed-on",
+        "source": "payment-service",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-inventory-service",
+        "kind": "deployed-on",
+        "source": "inventory-service",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-notification-service",
+        "kind": "deployed-on",
+        "source": "notification-service",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-retry-worker",
+        "kind": "deployed-on",
+        "source": "retry-worker",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-event-bus",
+        "kind": "deployed-on",
+        "source": "event-bus",
+        "target": "eks",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-identity-db",
+        "kind": "deployed-on",
+        "source": "identity-db",
+        "target": "rds",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-catalog-db",
+        "kind": "deployed-on",
+        "source": "catalog-db",
+        "target": "rds",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-order-db",
+        "kind": "deployed-on",
+        "source": "order-db",
+        "target": "rds",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-payment-db",
+        "kind": "deployed-on",
+        "source": "payment-db",
+        "target": "rds",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-inventory-db",
+        "kind": "deployed-on",
+        "source": "inventory-db",
+        "target": "rds",
+        "label": "Runs on",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "dep-redis",
+        "kind": "deployed-on",
+        "source": "redis",
+        "target": "elasticache",
+        "label": "Runs on",
         "data": [],
         "metadata": {},
         "ext": {}
@@ -5398,6 +5658,37 @@
       ],
       "showMembers": true,
       "members": {}
+    },
+    {
+      "id": "deployment",
+      "title": "Where checkout runs",
+      "description": "The parts that take an order, and where each one runs: the storefront on Vercel, the rest in one AWS region.",
+      "category": "overview",
+      "positions": {},
+      "notes": [],
+      "legend": [],
+      "ext": {},
+      "type": "deployment",
+      "nodes": [
+        "vercel",
+        "aws"
+      ],
+      "entities": [
+        "storefront",
+        "api-gateway",
+        "order-service",
+        "payment-service",
+        "inventory-service",
+        "event-bus",
+        "order-db",
+        "payment-db",
+        "inventory-db"
+      ],
+      "collapsed": [],
+      "layout": {
+        "direction": "right",
+        "lines": "orthogonal"
+      }
     },
     {
       "id": "checkout-trace",
