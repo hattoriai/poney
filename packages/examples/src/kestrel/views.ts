@@ -334,7 +334,7 @@ export const views: NonNullable<PoneyDocumentInput['views']> = [
     title: 'Checkout classes',
     scope: 'order-service',
     description: 'The classes and interfaces that one checkout uses, inside the order service.',
-    entities: ['checkout-class', 'order-class', 'line-item-class', 'payment-port', 'inventory-port', 'order-repository', 'outbox-reader', 'payment-client', 'postgres-repository'],
+    entities: ['checkout-class', 'order-class', 'order-status', 'line-item-class', 'payment-port', 'inventory-port', 'order-repository', 'outbox-reader', 'payment-client', 'postgres-repository'],
   },
   {
     id: 'checkout-trace',

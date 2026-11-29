@@ -155,7 +155,7 @@ export class ModelIndex {
       if (b.kind === 'interaction') return b.participants.includes(entityId)
       if (b.kind === 'activity') return b.nodes.some((n) => n.performedBy === entityId)
       if (b.kind === 'timeline') return b.items.some((t) => t.entity === entityId)
-      return b.owner === entityId || b.transitions.some((t) => t.triggeredBy === entityId)
+      return b.owner === entityId || b.enumeration === entityId || b.transitions.some((t) => t.triggeredBy === entityId)
     })
   }
 

@@ -404,6 +404,15 @@ export const entities: EntityInput[] = [
     ],
   },
   {
+    id: 'order-status',
+    kind: 'enumeration',
+    name: 'Status',
+    parent: 'order-domain',
+    summary: 'The statuses an order can have. The order lifecycle moves an order between them.',
+    sourceRefs: [{ path: 'services/orders/internal/domain/status.go', line: 5, symbol: 'Status' }],
+    literals: ['Created', 'AwaitingPayment', 'PaymentFailed', 'Paid', 'Processing', 'Shipped', 'Delivered', 'Cancelled'],
+  },
+  {
     id: 'line-item-class',
     kind: 'class',
     name: 'LineItem',

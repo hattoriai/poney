@@ -112,7 +112,8 @@
                           "component",
                           "interface",
                           "library",
-                          "class"
+                          "class",
+                          "enumeration"
                         ]
                       },
                       {
@@ -236,6 +237,13 @@
                         "name"
                       ],
                       "additionalProperties": false
+                    }
+                  },
+                  "literals": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
                     }
                   },
                   "metadata": {
@@ -833,6 +841,9 @@
                         "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
                       },
                       "owner": {
+                        "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                      },
+                      "enumeration": {
                         "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
                       },
                       "states": {
@@ -3234,6 +3245,12 @@
                 "tone": "lapis",
                 "icon": "braces",
                 "label": "Class"
+              },
+              "enumeration": {
+                "shape": "chip",
+                "tone": "ochre",
+                "icon": "list-ordered",
+                "label": "Enumeration"
               }
             },
             "relationships": {

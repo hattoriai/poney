@@ -168,12 +168,13 @@ export function checkReferences(doc: PoneyDocument): ValidationIssue[] {
     }
   })
 
-  // R15: members belong to classes and interfaces; multiplicity to the ends of an association.
+  // R15: members belong to classes, interfaces and enumerations; literals to enumerations; multiplicity to the ends of an association.
   m.entities.forEach((e, i) => {
     const path = `model.entities.${i}`
-    const classifier = e.kind === 'class' || e.kind === 'interface'
+    const classifier = e.kind === 'class' || e.kind === 'interface' || e.kind === 'enumeration'
     if (!classifier && (e.attributes || e.operations))
-      report(e.attributes ? `${path}.attributes` : `${path}.operations`, `A ${e.kind} has no attributes or operations`, 'Only a "class" or an "interface" has attributes and operations. Change the kind, or remove them.')
+      report(e.attributes ? `${path}.attributes` : `${path}.operations`, `A ${e.kind} has no attributes or operations`, 'Only a "class", an "interface" or an "enumeration" has attributes and operations. Change the kind, or remove them.')
+    if (e.literals && e.kind !== 'enumeration') report(`${path}.literals`, `A ${e.kind} has no literals`, 'Only an "enumeration" has literals. Change the kind to "enumeration", or remove them.')
     if (e.abstract !== undefined && e.kind !== 'class') report(`${path}.abstract`, `Only a class is abstract`, 'Remove "abstract", or change the kind to "class".')
   })
 
@@ -272,6 +273,9 @@ export function checkReferences(doc: PoneyDocument): ValidationIssue[] {
     } else {
       dataType(b.subject, `${path}.subject`)
       entity(b.owner, `${path}.owner`)
+      entity(b.enumeration, `${path}.enumeration`)
+      if (b.enumeration && entities.has(b.enumeration) && entities.get(b.enumeration)?.kind !== 'enumeration')
+        report(`${path}.enumeration`, `"${b.enumeration}" is not an enumeration`, 'Name an entity of kind "enumeration", or remove "enumeration".')
       const states = index(b.states, `${path}.states`)
       if (b.states.filter((s) => s.kind === 'initial').length !== 1)
         report(`${path}.states`, 'A state machine needs exactly one initial state')
@@ -380,8 +384,8 @@ export function checkReferences(doc: PoneyDocument): ValidationIssue[] {
             if (!shown.has(id)) report(`${path}.members.${id}`, `"${id}" is not in this view`)
             else if (e)
               names.forEach((n, j) => {
-                const all = [...(e.attributes ?? []), ...(e.operations ?? [])].map((m) => m.name)
-                if (!all.includes(n)) report(`${path}.members.${id}.${j}`, `"${e.name}" has no attribute or operation "${n}"`, all.length ? didYouMean(n, all, 'member') : 'Add it to the entity\'s "attributes" or "operations".')
+                const all = [...(e.attributes ?? []), ...(e.operations ?? [])].map((m) => m.name).concat(e.literals ?? [])
+                if (!all.includes(n)) report(`${path}.members.${id}.${j}`, `"${e.name}" has no attribute, operation or literal "${n}"`, all.length ? didYouMean(n, all, 'member') : 'Add it to the entity\'s "attributes", "operations" or "literals".')
               })
           }
         if (v.type === 'architecture')

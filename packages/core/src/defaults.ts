@@ -18,6 +18,7 @@ export const DEFAULT_PRESENTATION: Presentation = {
     interface: { shape: 'chip', tone: 'tyrian', icon: 'plug', label: 'Interface' },
     library: { shape: 'chip', tone: 'slate', icon: 'library', label: 'Library' },
     class: { shape: 'chip', tone: 'lapis', icon: 'braces', label: 'Class' },
+    enumeration: { shape: 'chip', tone: 'ochre', icon: 'list-ordered', label: 'Enumeration' },
   },
   relationships: {
     uses: { pattern: 'solid', head: 'arrow' },

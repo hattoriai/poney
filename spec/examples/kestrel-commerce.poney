@@ -794,6 +794,33 @@
         "ext": {}
       },
       {
+        "id": "order-status",
+        "kind": "enumeration",
+        "name": "Status",
+        "summary": "The statuses an order can have. The order lifecycle moves an order between them.",
+        "parent": "order-domain",
+        "tags": [],
+        "sourceRefs": [
+          {
+            "path": "services/orders/internal/domain/status.go",
+            "line": 5,
+            "symbol": "Status"
+          }
+        ],
+        "literals": [
+          "Created",
+          "AwaitingPayment",
+          "PaymentFailed",
+          "Paid",
+          "Processing",
+          "Shipped",
+          "Delivered",
+          "Cancelled"
+        ],
+        "metadata": {},
+        "ext": {}
+      },
+      {
         "id": "line-item-class",
         "kind": "class",
         "name": "LineItem",
@@ -1619,6 +1646,19 @@
         "target": "lib-telemetry",
         "label": "Traces calls",
         "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "a-order-status",
+        "kind": "association",
+        "source": "order-class",
+        "target": "order-status",
+        "label": "Has a status",
+        "data": [],
+        "multiplicity": {
+          "target": "1"
+        },
         "metadata": {},
         "ext": {}
       },
@@ -4035,6 +4075,7 @@
         "description": "Stored in orders.status. Only the order domain module changes it, and every change writes an event to the outbox.",
         "subject": "orders",
         "owner": "order-service",
+        "enumeration": "order-status",
         "states": [
           {
             "id": "s-initial",
@@ -5178,6 +5219,7 @@
       "entities": [
         "checkout-class",
         "order-class",
+        "order-status",
         "line-item-class",
         "payment-port",
         "inventory-port",

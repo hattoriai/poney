@@ -114,6 +114,7 @@ export const relationships: RelationshipInput[] = [
   { id: 'd-paymentclient-telemetry', kind: 'depends-on', source: 'payment-client', target: 'lib-telemetry', label: 'Traces calls' },
   { id: 'd-inventoryclient-telemetry', kind: 'depends-on', source: 'inventory-client', target: 'lib-telemetry', label: 'Traces calls' },
   // Classes in the order domain.
+  { id: 'a-order-status', kind: 'association', source: 'order-class', target: 'order-status', label: 'Has a status', multiplicity: { target: '1' } },
   { id: 'c-order-lines', kind: 'composition', source: 'order-class', target: 'line-item-class', label: 'Has lines', multiplicity: { source: '1', target: '1..*' } },
   { id: 'a-checkout-payments', kind: 'association', source: 'checkout-class', target: 'payment-port', label: 'Authorizes with', multiplicity: { target: '1' } },
   { id: 'a-checkout-stock', kind: 'association', source: 'checkout-class', target: 'inventory-port', label: 'Reserves with', multiplicity: { target: '1' } },

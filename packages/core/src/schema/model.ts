@@ -53,6 +53,7 @@ export const CoreEntityKind = z.enum([
   'interface', // a contract implemented by modules
   'library', // a shared library
   'class', // a class in the code (UML): its attributes and operations go in the entity
+  'enumeration', // an enum in the code (UML enumeration): its values go in `literals`
 ])
 export type CoreEntityKind = z.infer<typeof CoreEntityKind>
 /** A core kind, or a kind defined by an extension. */
@@ -102,10 +103,12 @@ export const Entity = object({
   sourceRefs: z.array(SourceRef).default([]),
   /** A `class` that cannot be created on its own (UML). */
   abstract: z.boolean().optional(),
-  /** Of a `class` or an `interface`: what it holds (UML attributes). */
+  /** Of a `class`, an `interface` or an `enumeration`: what it holds (UML attributes). */
   attributes: z.array(Attribute).optional(),
-  /** Of a `class` or an `interface`: what it does (UML operations). */
+  /** Of a `class`, an `interface` or an `enumeration`: what it does (UML operations). */
   operations: z.array(Operation).optional(),
+  /** Of an `enumeration`: its values, in order (UML enumeration literals). */
+  literals: z.array(z.string().min(1)).optional(),
   metadata: Metadata.default({}),
   ext: Ext.default({}),
 })
@@ -337,6 +340,8 @@ export const StateMachine = object({
   subject: Id.optional(),
   /** The entity that owns the lifecycle. */
   owner: Id.optional(),
+  /** The enumeration in the code whose values are its states, when there is one. */
+  enumeration: Id.optional(),
   states: z.array(State).min(2),
   transitions: z.array(Transition).min(1),
 })

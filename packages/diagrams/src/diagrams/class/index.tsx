@@ -138,7 +138,7 @@ function ClassBox({ c, dim }: { c: ClassSceneBox; dim: boolean }) {
   const look = useLook(key)
   const entity = idx.entities.get(c.entityId)
   const tone = idx.style(entity ?? c.entityId).tone
-  const kind = c.stereotype ? 'Interface' : c.abstract ? 'Abstract class' : 'Class'
+  const kind = c.stereotype === '«interface»' ? 'Interface' : c.stereotype === '«enumeration»' ? 'Enumeration' : c.abstract ? 'Abstract class' : 'Class'
   const props = useHot(key, { kind: 'entity', id: c.entityId }, `${kind} ${c.name}`)
   const selected = selection?.kind === 'entity' && selection.id === c.entityId
   const stroke = look.hot ? 'var(--poney-accent)' : look.state ? `var(--poney-${look.state})` : 'var(--poney-rule-strong)'

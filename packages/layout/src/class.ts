@@ -70,24 +70,28 @@ const LABELLED = (kind: string) => kind !== 'extends' && kind !== 'implements'
 const WHOLE_FIRST = new Set(['association', 'aggregation', 'composition'])
 
 function box(e: Entity, showAll: boolean, only?: string[]): Omit<ClassSceneBox, keyof Rect> & { w: number; h: number } {
-  // Only classes and interfaces have compartments; another part of the code is a name box.
-  const showMembers = showAll && (e.kind === 'class' || e.kind === 'interface')
-  const stereotype = e.kind === 'interface' ? '«interface»' : undefined
+  // Only classes, interfaces and enumerations have compartments; another part of the code is a name box.
+  // An enumeration's values take the place of its attributes.
+  const enumeration = e.kind === 'enumeration'
+  const showMembers = showAll && (e.kind === 'class' || e.kind === 'interface' || enumeration)
+  const stereotype = e.kind === 'interface' ? '«interface»' : enumeration ? '«enumeration»' : undefined
   const abstract = e.kind === 'class' && !!e.abstract
   // The view may choose members by name; the rest count as "N more".
   const chosen = <T extends { name: string }>(list: T[] | undefined) => (list ?? []).filter((m) => !only || only.includes(m.name))
   const take = <T extends { name: string }>(list: T[] | undefined) => chosen(list).slice(0, CLASS.maxMembers)
-  const attributes = showMembers ? take(e.attributes).map((a) => ({ text: attributeText(a), static: !!a.static, abstract: false })) : undefined
-  const operations = showMembers ? take(e.operations).map((o) => ({ text: operationText(o), static: !!o.static, abstract: !!o.abstract || e.kind === 'interface' })) : undefined
-  const moreAttributes = showMembers ? (e.attributes?.length ?? 0) - (attributes?.length ?? 0) : 0
-  const moreOperations = showMembers ? (e.operations?.length ?? 0) - (operations?.length ?? 0) : 0
+  const values = enumeration ? (e.literals ?? []).map((name) => ({ name })) : e.attributes
+  const attributes = showMembers ? take(values).map((a) => ({ text: enumeration ? a.name : attributeText(a as Attribute), static: !enumeration && !!(a as Attribute).static, abstract: false })) : undefined
+  // An enumeration draws its operations only when it has some.
+  const operations = showMembers && (!enumeration || e.operations?.length) ? take(e.operations).map((o) => ({ text: operationText(o), static: !!o.static, abstract: !!o.abstract || e.kind === 'interface' })) : undefined
+  const moreAttributes = showMembers ? (values?.length ?? 0) - (attributes?.length ?? 0) : 0
+  const moreOperations = operations ? (e.operations?.length ?? 0) - operations.length : 0
   const nameW = measure(e.name, 14, 650) + 56
   const memberW = Math.max(0, ...[...(attributes ?? []), ...(operations ?? [])].map((m) => measure(m.text, ...memberFont) + 28))
   const w = Math.ceil(Math.min(CLASS.maxW, Math.max(CLASS.minW, nameW, memberW, stereotype ? measure(stereotype, 11, 500) + 40 : 0)))
   const header = CLASS.header + (stereotype ? CLASS.stereotype : 0)
   const section = (rows: number) => (rows ? rows * CLASS.row + CLASS.pad * 2 : CLASS.empty)
   const attrH = showMembers ? section((attributes?.length ?? 0) + (moreAttributes ? 1 : 0)) : 0
-  const opH = showMembers ? section((operations?.length ?? 0) + (moreOperations ? 1 : 0)) : 0
+  const opH = operations ? section((operations?.length ?? 0) + (moreOperations ? 1 : 0)) : 0
   const clipAll = (list?: ClassMember[]) => list?.map((m) => ({ ...m, text: clip(m.text, w - 24, ...memberFont) }))
   return {
     entityId: e.id,

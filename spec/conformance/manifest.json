@@ -140,16 +140,18 @@
       "file": "valid/class-diagram.poney",
       "valid": true,
       "rule": "\u00a75.1, \u00a75.2, \u00a76",
-      "description": "A class diagram: classes and an interface with attributes and operations, an abstract class, UML relationships with multiplicity, and a view that chooses the members of one class."
+      "description": "A class diagram: classes and an interface with attributes and operations, an enumeration that a state machine names, an abstract class, UML relationships with multiplicity, and a view that chooses the members of one class."
     },
     {
       "file": "invalid/members-on-a-service.poney",
       "valid": false,
       "rule": "R15",
-      "description": "Only a class or an interface has attributes and operations, and only a class is abstract.",
+      "description": "Only a class, an interface or an enumeration has attributes and operations; only a class is abstract; only an enumeration has literals; a state machine's enumeration is an enumeration.",
       "errorPaths": [
         "model.entities.0.operations",
-        "model.entities.1.abstract"
+        "model.entities.1.abstract",
+        "model.entities.1.literals",
+        "model.behaviors.0.enumeration"
       ]
     },
     {

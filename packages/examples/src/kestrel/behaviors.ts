@@ -282,6 +282,7 @@ export const behaviors: NonNullable<M['behaviors']> = [
     description: 'Stored in orders.status. Only the order domain module changes it, and every change writes an event to the outbox.',
     subject: 'orders',
     owner: 'order-service',
+    enumeration: 'order-status',
     states: [
       { id: 's-initial', kind: 'initial', name: 'Start' },
       { id: 's-created', kind: 'state', name: 'Created', description: 'Cart validated and prices frozen. Stock is being reserved.', entryActions: ['Snapshot cart lines', 'Calculate totals'] },

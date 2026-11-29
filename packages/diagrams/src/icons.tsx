@@ -93,6 +93,7 @@ export const ICONS: Record<string, IconData> = {
   'key-round': LUCIDE.keyRound,
   landmark: icon('landmark', Landmark),
   library: icon('library', Library),
+  'list-ordered': LUCIDE.listOrdered,
   mail: icon('mail', Mail),
   package: icon('package', Package),
   plug: icon('plug', Plug),

@@ -88,12 +88,13 @@ An entity is a part of the system or of its surroundings.
 | `tags` | string[] | Default `[]`. |
 | `sourceRefs` | SourceRef[] | Where it lives in code. Default `[]`. |
 | `abstract` | boolean? | Of a `class`: it cannot be created on its own (UML). |
-| `attributes` | Attribute[]? | Of a `class` or an `interface`: what it holds (UML). |
-| `operations` | Operation[]? | Of a `class` or an `interface`: what it does (UML). |
+| `attributes` | Attribute[]? | Of a `class`, an `interface` or an `enumeration`: what it holds (UML). |
+| `operations` | Operation[]? | Of a `class`, an `interface` or an `enumeration`: what it does (UML). |
+| `literals` | string[]? | Of an `enumeration`: its values, in order (UML enumeration literals). |
 | `metadata` | object | String, number or boolean values. Default `{}`. |
 | `ext` | object | Extension data by extension name (section 8). Default `{}`. |
 
-Core kinds: `person`, `system`, `web-app`, `mobile-app`, `desktop-app`, `service`, `gateway`, `database`, `cache`, `message-broker`, `external`, `component`, `interface`, `library`, `class`. They follow the C4 model where it names them: a `component` is a part of the code inside a running program (a module, class or package), and a `message-broker` is a message queue, broker or event bus. A `web-app` runs in a browser, a `mobile-app` on a phone or a tablet, and a `desktop-app` is installed on a computer. A `class` is a class in the code, as UML names it; a struct or a record with methods is a class too.
+Core kinds: `person`, `system`, `web-app`, `mobile-app`, `desktop-app`, `service`, `gateway`, `database`, `cache`, `message-broker`, `external`, `component`, `interface`, `library`, `class`, `enumeration`. They follow the C4 model where it names them: a `component` is a part of the code inside a running program (a module, class or package), and a `message-broker` is a message queue, broker or event bus. A `web-app` runs in a browser, a `mobile-app` on a phone or a tablet, and a `desktop-app` is installed on a computer. A `class` is a class in the code, as UML names it; a struct or a record with methods is a class too. An `enumeration` is an enum in the code, a type whose values are a fixed list.
 
 **Attribute:** `name`, optional `type`, optional `visibility` (`public`, `protected`, `private`, `package`; drawn `+`, `#`, `-`, `~`), optional `static`.
 
@@ -172,7 +173,7 @@ A flow of activities: a flowchart or activity diagram.
 
 The lifecycle of one thing.
 
-`id`, `name`, `summary`, optional `description`, optional `subject` (the data type whose lifecycle this is), optional `owner` (the entity that owns the lifecycle), `states` (at least two), `transitions` (at least one).
+`id`, `name`, `summary`, optional `description`, optional `subject` (the data type whose lifecycle this is), optional `owner` (the entity that owns the lifecycle), optional `enumeration` (an entity of kind `enumeration` whose literals are its states, when the code keeps the state in one), `states` (at least two), `transitions` (at least one).
 
 **State:** `id`, `kind` (`initial`, `state`, `final`), `name`, optional `description`, `entryActions` (default `[]`), `outcome` (`success`, `failure`, `neutral`; default `neutral`).
 
@@ -255,7 +256,7 @@ Diagram types and their members:
 | `state` | `stateMachine`: a state machine behavior. |
 | `usecase` | `useCases` (at least one). |
 | `dependency` | `entities`; `relationships` (optional); `layers` (at least one group, top to bottom). |
-| `class` | `entities` (at least one); `relationships` (optional: omit to show every relationship between shown entities); `showMembers` (draw attributes and operations, default `true`); `members` (by class id, the names of the attributes and operations to draw; a class not listed draws all of them; default `{}`). A UML class diagram. A reader MAY draw only the first members of a long list, and SHOULD say how many it leaves out. Classes and interfaces draw in three compartments: name, attributes, operations. Other entities draw as a name. |
+| `class` | `entities` (at least one); `relationships` (optional: omit to show every relationship between shown entities); `showMembers` (draw attributes and operations, default `true`); `members` (by class id, the names of the attributes and operations to draw; a class not listed draws all of them; default `{}`). A UML class diagram. A reader MAY draw only the first members of a long list, and SHOULD say how many it leaves out. Classes and interfaces draw in three compartments: name, attributes, operations. An enumeration draws its name, then its literals, then its operations when it has any. Other entities draw as a name. A class view's `members` may also name literals. |
 | `timeline` | `timeline`: a timeline behavior; `axis` (optional text at the end of the axis, e.g. "time, from the records"). A Gantt chart or a trace: one row for each item, indented under its parent, with its bar on one axis. |
 | `extension` | `extension` (`"<extension>/<view type>"`); `entities` (entities the view shows, default `[]`); `data` (any value, defined by the extension). |
 
@@ -351,7 +352,7 @@ These rules apply after the shape check. Each one is an error unless marked as a
 | R12 | `project.defaultView`, when present, names a view. |
 | R13 | In each walkthrough: `overview` and every scene `view` name views; every mark, focus, callout, trace, effect and badge ref names an element of the model or of `removed`; a mark is `removed` exactly when its element is in `removed`; removed elements are not also in the model, and their ends exist. |
 | R14 | A `change` walkthrough has `story.before` and `story.after`. A `tour` has no marks, and its code has only `ctx` lines. |
-| R15 | Only a `class` or an `interface` has `attributes` and `operations`; only a `class` has `abstract`. Only an `association`, `aggregation` or `composition` has a `multiplicity`. |
+| R15 | Only a `class`, an `interface` or an `enumeration` has `attributes` and `operations`; only an `enumeration` has `literals`; only a `class` has `abstract`. A state machine's `enumeration` is an entity of kind `enumeration`. Only an `association`, `aggregation` or `composition` has a `multiplicity`. |
 | R16 | Repository ids in `project.repositories` are unique. Every `repository` of an entity, a source reference, a code block or a proof names one of them. |
 | R17 | In a timeline, item identifiers are unique; a `parent` is an item of the same timeline, and no item is inside itself; an item's `end` is not less than its `start`; `entity` is an entity. |
 | R18 | In a map, the members of `lanes`, `groups` and `details` are entities of the view; an entity is in one lane at most; the members of a group are in one lane; lane and group identifiers are unique; `steps` are relationships. |
@@ -434,6 +435,7 @@ A document names the version of the format it was written for in `poneyVersion`.
 | — | Presentation overrides `badge` and `line` |
 | — | Rules R17 and R18 |
 | — | Fragment kinds `break` and `critical` |
+| — | Entity kind `enumeration`, an entity's `literals`, a state machine's `enumeration` |
 
 **0.1.0 → 0.2.0** (the names that follow the industry's terms):
 

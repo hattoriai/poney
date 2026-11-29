@@ -25,6 +25,7 @@ project          { id, name, description }
 model            what the walkthrough talks about — only that
   entities       parts of the system: { id, kind, name, summary, parent?, technology?, sourceRefs? }
                  a class also: { abstract?, attributes?, operations? }
+                 an enumeration also: { literals?, operations? }
   relationships  connections: { id, kind, source, target, label, protocol?, multiplicity? }
   dataTypes      tables, records, events, with fields
   behaviors      interactions (sequences), state machines, processes
@@ -35,13 +36,13 @@ Model **only what the story needs**. A walkthrough of a sign-in change needs the
 
 ### Entities and relationships
 
-- `kind` of an entity: `person`, `web-app`, `mobile-app`, `desktop-app`, `service`, `gateway`, `database`, `cache`, `message-broker`, `external`, `component`, `interface`, `library`, `system`, `class`. A `component` is a part of the code inside a running program (C4); give it a `technology` such as "Ruby class" or "Elixir module", so readers see what it is in this codebase. A `class` is one class in the code (a struct or record with methods counts), for a class diagram.
+- `kind` of an entity: `person`, `web-app`, `mobile-app`, `desktop-app`, `service`, `gateway`, `database`, `cache`, `message-broker`, `external`, `component`, `interface`, `library`, `system`, `class`, `enumeration`. A `component` is a part of the code inside a running program (C4); give it a `technology` such as "Ruby class" or "Elixir module", so readers see what it is in this codebase. A `class` is one class in the code (a struct or record with methods counts), for a class diagram. An `enumeration` is an enum in the code, with its values in `literals`.
 - `kind` of a relationship: `uses`, `calls`, `reads`, `writes`, `reads-writes`, `publishes`, `subscribes`, `depends-on`, `implements`, and for classes (UML) `extends`, `association`, `aggregation`, `composition`.
 - `name`: what a person calls it ("Payment service"), not a class path. Under 32 characters.
 - `summary`: one line on what it is for.
 - `parent`: the entity this one is part of — a module inside a service, a service inside a system. A map that shows both draws the child inside the parent (see Scenes).
 - `label` of a relationship: a short verb phrase, read from source to target ("Reserves stock"). Under 36 characters.
-- **Classes** (UML). A `class` or an `interface` has `attributes` `{ name, type?, visibility?, static? }` and `operations` `{ name, parameters?, returns?, visibility?, static?, abstract? }`; a `class` can be `abstract`. `visibility` is `public`, `protected`, `private` or `package`. `extends` points from the child to the parent; `implements` from the class to the interface; `aggregation` and `composition` from the whole to the part (composition: the part dies with the whole). An `association`, `aggregation` or `composition` can have `multiplicity` `{ source?, target? }`: `"1"`, `"0..1"`, `"*"`, `"1..*"`.
+- **Classes** (UML). A `class` or an `interface` has `attributes` `{ name, type?, visibility?, static? }` and `operations` `{ name, parameters?, returns?, visibility?, static?, abstract? }`; a `class` can be `abstract`. `visibility` is `public`, `protected`, `private` or `package`. `extends` points from the child to the parent; `implements` from the class to the interface; `aggregation` and `composition` from the whole to the part (composition: the part dies with the whole). An `enumeration` lists its values in `literals` (`["Created", "Paid"]`) and draws with them in a class diagram. An `association`, `aggregation` or `composition` can have `multiplicity` `{ source?, target? }`: `"1"`, `"0..1"`, `"*"`, `"1..*"`.
 - `sourceRefs`: `{ path, line?, symbol? }`, so a reader can open the code. `path` is relative to the root of the repository; a folder is fine for a module. Name only files you read; the check refuses paths that do not exist.
 
 ### Large systems, several repositories
