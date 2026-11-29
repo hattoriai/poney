@@ -227,6 +227,8 @@ export async function layoutMap(doc: PoneyDocument, view: ViewOf<'map'>, options
   const frames = view.groups.filter((g) => [...frameOf.values()].includes(g.id))
   const frameKey = (id: string) => `frame:${id}`
 
+  // ELK reads a nested node's minimum size with width and height swapped when the layout goes down.
+  const minimum = (w: number, h: number) => (down ? `(${h}, ${w})` : `(${w}, ${h})`)
   /** ELK cannot end an edge on a group; it lays out an edge to the first box inside instead. */
   const elkEnd = (id: string): string => (openGroup(id) ? elkEnd(children.get(id)!.find((c) => rep(c) === c) ?? id) : id)
   const partition = (lane: number | undefined): Record<string, string> => (view.lanes.length ? { 'elk.partitioning.partition': String(lane ?? view.lanes.length) } : {})
@@ -240,7 +242,7 @@ export async function layoutMap(doc: PoneyDocument, view: ViewOf<'map'>, options
       layoutOptions: {
         'elk.padding': `[top=${GROUP.head},left=${GROUP.pad},bottom=${GROUP.pad},right=${GROUP.pad}]`,
         'elk.nodeSize.constraints': 'MINIMUM_SIZE',
-        'elk.nodeSize.minimum': `(${min}, ${MAP.h})`,
+        'elk.nodeSize.minimum': minimum(min, MAP.h),
         ...partition(laneOf(id)),
       },
       children: children.get(id)!.filter((c) => rep(c) === c).map(elkNode),
@@ -256,7 +258,7 @@ export async function layoutMap(doc: PoneyDocument, view: ViewOf<'map'>, options
       layoutOptions: {
         'elk.padding': `[top=${FRAME.head},left=${FRAME.pad},bottom=${FRAME.pad},right=${FRAME.pad}]`,
         'elk.nodeSize.constraints': 'MINIMUM_SIZE',
-        'elk.nodeSize.minimum': `(${min}, ${MAP.h})`,
+        'elk.nodeSize.minimum': minimum(min, MAP.h),
         ...partition(laneOf(inside[0])),
       },
       children: inside.map(elkNode),

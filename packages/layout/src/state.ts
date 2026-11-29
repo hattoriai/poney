@@ -81,6 +81,7 @@ export async function layoutState(doc: PoneyDocument, view: ViewOf<'state'>, opt
     return { w: Math.ceil(w), h: 48 + lines.length * STATE.actionLine }
   }
   const { parentOf, children } = stateTree(sm.states)
+  const order = new Map(sm.states.map((st, k) => [st.id, k]))
   const depthOf = new Map<string, number>()
   const toElk = (s: State, depth: number): ElkNode => {
     depthOf.set(s.id, depth)
@@ -100,7 +101,8 @@ export async function layoutState(doc: PoneyDocument, view: ViewOf<'state'>, opt
         'elk.padding': `[top=${top},left=24,bottom=24,right=24]`,
         'elk.spacing.nodeNode': '40',
         'elk.nodeSize.constraints': 'MINIMUM_SIZE',
-        'elk.nodeSize.minimum': `(${minW}, ${top + 40})`,
+        // The layout goes down, and ELK then reads a nested node's minimum size as (height, width).
+        'elk.nodeSize.minimum': `(${top + 40}, ${minW})`,
       },
       children: inside.map((c) => toElk(c, depth + 1)),
     }
@@ -122,7 +124,14 @@ export async function layoutState(doc: PoneyDocument, view: ViewOf<'state'>, opt
     children: (children.get(undefined) ?? []).map((s) => toElk(s, 0)),
     edges: sm.transitions
       .filter((t) => t.from !== t.to || !children.get(t.from)?.length)
-      .map((t) => ({ id: t.id, sources: [t.from], targets: [t.to], labels: t.event || t.guard ? [{ text: t.event || t.guard!, ...transitionLabelSize(t.event, t.guard) }] : [] })),
+      .map((t) => ({
+        id: t.id,
+        sources: [t.from],
+        targets: [t.to],
+        // A machine reads from its start: a transition that goes forward in the document's order of states points down.
+        ...(order.get(t.from)! < order.get(t.to)! ? { layoutOptions: { 'elk.layered.priority.direction': '10' } } : {}),
+        labels: t.event || t.guard ? [{ text: t.event || t.guard!, ...transitionLabelSize(t.event, t.guard) }] : [],
+      })),
   })
 
   // Paint order: a composite state before the states inside it.
