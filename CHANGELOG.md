@@ -22,7 +22,7 @@ Every package in this repository has the same version. The format has its own ve
 
 - The guide tells agents to choose the diagram from the question a scene answers: an activity for decisions, an ERD for data, a state machine for a record's life, a class diagram for classes, a sequence for the order of calls. A tour no longer has a fixed list of diagrams.
 - New advice for large classes and tables: list only the members the story needs, say the real size from the code, and show one part of a class in each scene.
-- New advice for code without classes (Elixir, Erlang, Go packages and others): modules as components, behaviours and protocols as interfaces, and no class diagrams.
+- New advice for code without classes: modules as components, contracts that modules adopt (protocols, traits, mixins) as interfaces, and no class diagrams.
 - The check warns when a class lists more than 8 attributes or operations (`too-many-members`), and asks for a focus on a large ERD, activity or class diagram (`scene-too-big`).
 - The `view-not-drawn` warning names what the scene leaves out. It no longer says that `poney render` cannot draw the view: it can.
 

@@ -120,7 +120,7 @@ Choose the diagram from the question the scene answers, not from habit. A walkth
 
 Signs in the code: many `if`/`case` branches or retries → activity; a migration, schema or model file → ERD; a `status` column or an enum with transitions → state machine; inheritance, interfaces, or one class that holds others → class diagram; a request that crosses several modules → sequence.
 
-**Code without classes** (Elixir, Erlang, Clojure, Haskell, Go packages, plain functions). Do not force a class diagram. A module is a `component` with a `technology` ("Elixir module"); a map or a dependency view shows how modules use each other. A behaviour, protocol or typeclass is an `interface`, and a module that adopts it `implements` it. Messages between processes (a GenServer call or cast) are a sequence; a `gen_statem` or a status field is a state machine; Ecto or other schemas are an ERD. A Ruby module mixed into classes is an `interface`, and each class that includes it `implements` it.
+**Code without classes.** Do not force a class diagram on code that has none. A module is a `component`, with a `technology` that names what it is in this language; a map or a dependency view shows how modules use each other. A contract that modules adopt (an interface, protocol, trait, behaviour, typeclass or mixin) is an `interface`, and each module that adopts it `implements` it. Messages between processes are a sequence, and a process or record with states is a state machine.
 
 ### Large classes and tables
 
