@@ -185,11 +185,15 @@ The lifecycle of one thing.
 
 #### 5.6.4 Timeline (`"kind": "timeline"`)
 
-Work over time: the tasks and milestones of a Gantt chart, or the spans of a trace.
+Work over time: the tasks and milestones of a Gantt chart, the spans of a trace, or the history of a part of the code, change by change.
 
-`id`, `name`, `summary`, optional `description`, optional `unit` (what a time counts, e.g. `ms`, `days` or `order of work`), `items` (at least one).
+`id`, `name`, `summary`, optional `description`, optional `unit` (what a time counts, e.g. `ms`, `days` or `order of work`), `scale` (`linear` or `ordinal`, default `linear`), `ticks` (labels on the axis, `[{ at, label }]`, such as dates, versions or commits; default `[]`), `items` (at least one).
 
-**Item:** `id`, `label`, `start` (a number), optional `end` (a number, not less than `start`; without it the item is a milestone, one point in time), optional `parent` (the item it is part of: a span's parent span, a summary task), optional `source` (where the item comes from, e.g. the log that recorded it), optional `entity` (the entity that does the work), optional `milestone` (a short text drawn after the end of the item, with a milestone mark), optional `description`.
+**Scale.** On a `linear` scale, distance along the axis is time. On an `ordinal` scale, the distinct times of the timeline (every `start`, `end`, event `at` and tick `at`) are placed in order at equal steps, so a busy week and a quiet year take the same room. A history of changes uses an ordinal scale, with one time per change.
+
+**Item:** `id`, `label`, `start` (a number), optional `end` (a number, not less than `start`; without it the item is a milestone, one point in time), optional `parent` (the item it is part of: a span's parent span, a summary task), optional `source` (where the item comes from, e.g. the log that recorded it), optional `entity` (the entity that does the work), optional `milestone` (a short text drawn after the end of the item, with a milestone mark), optional `ongoing` (`true`: the item has not ended, and its bar runs to the end of the axis; it then has no `end`), `events` (default `[]`), optional `description`.
+
+**Event:** a moment on an item's row: `at` (a number, within the item), optional `label`, optional `state` (`new`, `changed` or `removed`: what it did to the item, as a walkthrough marks it), optional `walkthrough` (the id of the walkthrough that explains it, usually in this document) and `scene` (a scene of that walkthrough; only with `walkthrough`). An interactive reader SHOULD let a person open the walkthrough, at the scene, from the event. A history of a class is a timeline with one item for the class and one inside it for each member, an event for each change that touched it, and each event linked to the change walkthrough that explains it.
 
 Items form a tree through `parent`. Item identifiers are unique within the timeline. Readers draw the items in tree order: an item, then the items inside it, each in the order of `items`.
 
@@ -359,7 +363,7 @@ These rules apply after the shape check. Each one is an error unless marked as a
 | R14 | A `change` walkthrough has `story.before` and `story.after`. A `tour` has no marks, and its code has only `ctx` lines. |
 | R15 | Only a `class`, an `interface` or an `enumeration` has `attributes` and `operations`; only an `enumeration` has `literals`; only a `class` has `abstract`. A state machine's `enumeration` is an entity of kind `enumeration`. Only an `association`, `aggregation` or `composition` has a `multiplicity`. |
 | R16 | Repository ids in `project.repositories` are unique. Every `repository` of an entity, a source reference, a code block or a proof names one of them. |
-| R17 | In a timeline, item identifiers are unique; a `parent` is an item of the same timeline, and no item is inside itself; an item's `end` is not less than its `start`; `entity` is an entity. |
+| R17 | In a timeline, item identifiers are unique; a `parent` is an item of the same timeline, and no item is inside itself; an item's `end` is not less than its `start`, and an `ongoing` item has no `end`; `entity` is an entity. An event's `at` is within its item, and its `scene` is given only with its `walkthrough`. |
 | R18 | In a map, the members of `lanes`, `groups` and `details` are entities of the view; an entity is in one lane at most; the members of a group are in one lane; lane and group identifiers are unique; `steps` are relationships. |
 | R19 | A `deployment-node`'s `parent`, when it is an entity, is a `deployment-node`. A `deployed-on` relationship's `source` is not a `deployment-node` and its `target` is one. A `deployment` view's `nodes` are deployment nodes; each of its `entities` is `deployed-on` one of the nodes it shows; its `collapsed` names nodes it shows. |
 | W1 | *Warning:* an entity kind has no style in `presentation.kinds`. Renderers use a default. |
@@ -384,6 +388,7 @@ A valid document can still read badly. Readers MAY report these warnings, each w
 | `thin-story`, `empty-scene` | The story is a fragment, or a scene has neither a view nor code. |
 | `long-name`, `long-label` | Names, labels or events too long to sit on a diagram. |
 | `choice-without-guard` | A transition out of a `choice` has no `guard`. |
+| `event-link` | A timeline event links to a walkthrough that is not in the document, or to a scene that walkthrough does not have. |
 
 ### 9.4 Error paths
 
@@ -445,6 +450,7 @@ A document names the version of the format it was written for in `poneyVersion`.
 | — | Entity kind `enumeration`, an entity's `literals`, a state machine's `enumeration` |
 | — | State kind `choice`; a state's `parent` (composite states) and `exitActions` |
 | — | Entity kind `deployment-node`, relationship kind `deployed-on`, view type `deployment`, rule R19 |
+| — | A timeline's `scale` and `ticks`; an item's `ongoing` and `events` |
 
 **0.1.0 → 0.2.0** (the names that follow the industry's terms):
 

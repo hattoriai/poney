@@ -66,6 +66,17 @@ export function lintDocument(doc: PoneyDocument, options: ValidateOptions = {}):
         if (message.label.length > LIMITS.messageLabel)
           warn(`model.behaviors.${i}`, 'long-label', `Message "${message.id}" has a ${message.label.length}-character label`, `Keep message labels under ${LIMITS.messageLabel} characters; use "description" for detail.`)
       })
+    if (b.kind === 'timeline')
+      b.items.forEach((t, j) =>
+        t.events.forEach((ev, k) => {
+          if (ev.walkthrough === undefined) return
+          const at = `model.behaviors.${i}.items.${j}.events.${k}`
+          const w = doc.walkthroughs.find((x) => x.id === ev.walkthrough)
+          if (!w) warn(`${at}.walkthrough`, 'event-link', `No walkthrough "${ev.walkthrough}" in this document`, 'Readers of this document cannot open it. Add the walkthrough, or remove the link.')
+          else if (ev.scene !== undefined && !w.scenes.some((s) => s.id === ev.scene))
+            warn(`${at}.scene`, 'event-link', `"${ev.walkthrough}" has no scene "${ev.scene}"`, `Use one of: ${w.scenes.map((s) => s.id).join(', ')}.`)
+        }),
+      )
     if (b.kind === 'state-machine') {
       const choices = new Set(b.states.filter((s) => s.kind === 'choice').map((s) => s.id))
       b.transitions.forEach((t, j) => {

@@ -9,6 +9,7 @@ import { layoutView } from './scenes'
 const doc = parseDocument(commerce, { extensions: [ownership] })
 const figure = doc.views.find((v) => v.id === 'payment-figure') as ViewOf<'map'>
 const trace = doc.views.find((v) => v.id === 'checkout-trace') as ViewOf<'timeline'>
+const history = doc.views.find((v) => v.id === 'order-history') as ViewOf<'timeline'>
 
 const inside = (a: { x: number; y: number; w: number; h: number }, b: typeof a) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h
 
@@ -83,5 +84,35 @@ describe('notes and legend', () => {
   it('leave a view without them as it was', async () => {
     const view = doc.views.find((v) => v.id === 'retry-map')!
     expect((await layoutView(doc, view)).footer).toBeUndefined()
+  })
+})
+
+describe('a history as a timeline', () => {
+  it('gives each change an equal step on an ordinal scale, and labels the axis', () => {
+    const scene = layoutTimeline(doc, history)
+    const ticks = scene.axis.ticks
+    expect(ticks.map((t) => t.label)).toEqual(['!12', '!57', '!128'])
+    expect(ticks[1].x - ticks[0].x).toBeCloseTo(ticks[2].x - ticks[1].x)
+  })
+
+  it('runs an ongoing bar to the end of the axis, and ends a removed member at its change', () => {
+    const scene = layoutTimeline(doc, history)
+    const row = (id: string) => scene.rows.find((r) => r.itemId === id)!
+    expect(row('h-total').ongoing).toBe(true)
+    expect(row('h-total').bar.x + row('h-total').bar.w).toBeCloseTo(scene.axis.x + scene.axis.w)
+    const removed = row('h-decline').events.find((e) => e.state === 'removed')!
+    expect(removed.x).toBeCloseTo(row('h-decline').bar.x + row('h-decline').bar.w)
+    expect(removed).toMatchObject({ walkthrough: 'payment-retry', scene: 'lifecycle' })
+  })
+
+  it('draws an event label only when it fits before the next event on the row', () => {
+    const scene = layoutTimeline(doc, history)
+    const order = scene.rows.find((r) => r.itemId === 'h-order')!
+    expect(order.events.map((e) => e.label?.text)).toEqual(['Created', 'Counts attempts'])
+    const tight = { ...history, id: 'tight' }
+    const crowded = { ...doc, model: { ...doc.model, behaviors: doc.model.behaviors.map((b) => (b.id === 'order-history' && b.kind === 'timeline' ? { ...b, scale: 'linear' as const, ticks: [{ at: 100, label: 'Later' }], items: [{ ...b.items[0], events: [{ at: 1, label: 'A long label that cannot fit' }, { at: 2, label: 'Next' }] }] } : b)) } }
+    const row = layoutTimeline(crowded, tight).rows[0]
+    expect(row.events[0].label).toBeUndefined()
+    expect(row.events[0].text).toBe('A long label that cannot fit')
   })
 })

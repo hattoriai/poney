@@ -357,6 +357,24 @@ export const StateMachine = object({
 export type StateMachine = z.infer<typeof StateMachine>
 
 /**
+ * Something that happened at one moment on a timeline's row: a commit that
+ * changed a class, a deploy, an error. It can link to the walkthrough that
+ * explains it.
+ */
+export const TimelineEvent = object({
+  /** When, in the timeline's unit. */
+  at: z.number(),
+  label: z.string().min(1).optional(),
+  /** What it did to the row's subject: as a walkthrough marks it. */
+  state: z.enum(['new', 'changed', 'removed']).optional(),
+  /** The walkthrough that explains it, by id in this document. */
+  walkthrough: Id.optional(),
+  /** The scene of that walkthrough to open. */
+  scene: Id.optional(),
+})
+export type TimelineEvent = z.infer<typeof TimelineEvent>
+
+/**
  * One bar of a timeline: a task in a Gantt chart, or a span in a trace.
  * Without `end` it is a milestone: one point in time.
  */
@@ -367,6 +385,10 @@ export const TimelineItem = object({
   start: z.number(),
   /** Where it ends. Omit for a milestone. */
   end: z.number().optional(),
+  /** It has not ended: the bar runs to the end of the axis. */
+  ongoing: z.boolean().optional(),
+  /** Moments on this row, such as the changes to one class. */
+  events: z.array(TimelineEvent).default([]),
   /** The item it is part of: a span's parent span, a task's summary task. */
   parent: Id.optional(),
   /** Where the item comes from, e.g. the log or the service that recorded it. */
@@ -391,6 +413,14 @@ export const Timeline = object({
   description: z.string().optional(),
   /** What a time counts, e.g. "ms", "days" or "order of work". */
   unit: z.string().optional(),
+  /**
+   * `linear` (the default): distance on the axis is time. `ordinal`: each
+   * distinct time gets an equal step, so a busy week and a quiet year take
+   * the same room, as in a history of commits.
+   */
+  scale: z.enum(['linear', 'ordinal']).default('linear'),
+  /** Labels on the axis, such as dates, versions or commits. */
+  ticks: z.array(object({ at: z.number(), label: z.string().min(1) })).default([]),
   items: z.array(TimelineItem).min(1),
 })
 export type Timeline = z.infer<typeof Timeline>

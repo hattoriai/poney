@@ -248,6 +248,23 @@
       ]
     },
     {
+      "file": "valid/timeline-history.poney",
+      "valid": true,
+      "rule": "\u00a75.6.4",
+      "description": "The history of a class as a timeline: an ordinal scale with ticks, ongoing items, and events that link to a change walkthrough and one of its scenes."
+    },
+    {
+      "file": "invalid/timeline-history-errors.poney",
+      "valid": false,
+      "rule": "R17",
+      "description": "An ongoing item with an end, an event before its item starts, and an event that names a scene without its walkthrough. (A link to a walkthrough or scene the document does not have is only a warning.)",
+      "errorPaths": [
+        "model.behaviors.0.items.0.ongoing",
+        "model.behaviors.0.items.1.events.1.at",
+        "model.behaviors.0.items.2.events.1.scene"
+      ]
+    },
+    {
       "file": "invalid/map-lanes-and-steps.poney",
       "valid": false,
       "rule": "R18",

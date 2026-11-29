@@ -354,6 +354,15 @@ export const views: NonNullable<PoneyDocumentInput['views']> = [
     entities: ['storefront', 'api-gateway', 'order-service', 'payment-service', 'inventory-service', 'event-bus', 'order-db', 'payment-db', 'inventory-db'],
   },
   {
+    id: 'order-history',
+    type: 'timeline',
+    category: 'structure',
+    title: 'How Order changed',
+    description: 'The Order class over its last three merge requests: what each one added, changed or removed.',
+    timeline: 'order-history',
+    axis: 'merge requests, in order',
+  },
+  {
     id: 'checkout-trace',
     type: 'timeline',
     category: 'behavior',

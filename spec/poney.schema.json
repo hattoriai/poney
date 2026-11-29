@@ -984,6 +984,35 @@
                       "unit": {
                         "type": "string"
                       },
+                      "scale": {
+                        "type": "string",
+                        "enum": [
+                          "linear",
+                          "ordinal"
+                        ],
+                        "default": "linear"
+                      },
+                      "ticks": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "at": {
+                              "type": "number"
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "at",
+                            "label"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "default": []
+                      },
                       "items": {
                         "type": "array",
                         "items": {
@@ -1001,6 +1030,43 @@
                             },
                             "end": {
                               "type": "number"
+                            },
+                            "ongoing": {
+                              "type": "boolean"
+                            },
+                            "events": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "at": {
+                                    "type": "number"
+                                  },
+                                  "label": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "new",
+                                      "changed",
+                                      "removed"
+                                    ]
+                                  },
+                                  "walkthrough": {
+                                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                                  },
+                                  "scene": {
+                                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                                  }
+                                },
+                                "required": [
+                                  "at"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "default": []
                             },
                             "parent": {
                               "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"

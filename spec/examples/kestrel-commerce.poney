@@ -4700,16 +4700,146 @@
       },
       {
         "kind": "timeline",
+        "id": "order-history",
+        "name": "How Order changed",
+        "summary": "The Order class and its operations, change by change. Each dot is a change; a coloured one opens the walkthrough that explains it.",
+        "unit": "changes, in order",
+        "scale": "ordinal",
+        "ticks": [
+          {
+            "at": 1,
+            "label": "!12"
+          },
+          {
+            "at": 2,
+            "label": "!57"
+          },
+          {
+            "at": 3,
+            "label": "!128"
+          }
+        ],
+        "items": [
+          {
+            "id": "h-order",
+            "label": "Order",
+            "start": 1,
+            "ongoing": true,
+            "events": [
+              {
+                "at": 1,
+                "label": "Created",
+                "state": "new"
+              },
+              {
+                "at": 3,
+                "label": "Counts attempts",
+                "state": "changed",
+                "walkthrough": "payment-retry",
+                "scene": "retry"
+              }
+            ],
+            "source": "order.go",
+            "entity": "order-class"
+          },
+          {
+            "id": "h-total",
+            "label": "Total",
+            "start": 1,
+            "ongoing": true,
+            "events": [
+              {
+                "at": 1,
+                "state": "new"
+              }
+            ],
+            "parent": "h-order",
+            "source": "order.go"
+          },
+          {
+            "id": "h-markpaid",
+            "label": "MarkPaid",
+            "start": 1,
+            "ongoing": true,
+            "events": [
+              {
+                "at": 1,
+                "state": "new"
+              }
+            ],
+            "parent": "h-order",
+            "source": "order.go"
+          },
+          {
+            "id": "h-cancel",
+            "label": "Cancel",
+            "start": 2,
+            "ongoing": true,
+            "events": [
+              {
+                "at": 2,
+                "label": "Cancel before picking",
+                "state": "new"
+              }
+            ],
+            "parent": "h-order",
+            "source": "order.go"
+          },
+          {
+            "id": "h-decline",
+            "label": "Decline",
+            "start": 1,
+            "end": 3,
+            "events": [
+              {
+                "at": 1,
+                "state": "new"
+              },
+              {
+                "at": 3,
+                "label": "Removed",
+                "state": "removed",
+                "walkthrough": "payment-retry",
+                "scene": "lifecycle"
+              }
+            ],
+            "parent": "h-order",
+            "source": "order.go"
+          },
+          {
+            "id": "h-record",
+            "label": "RecordDecline",
+            "start": 3,
+            "ongoing": true,
+            "events": [
+              {
+                "at": 3,
+                "label": "Payment retry",
+                "state": "new",
+                "walkthrough": "payment-retry",
+                "scene": "retry"
+              }
+            ],
+            "parent": "h-order",
+            "source": "order.go"
+          }
+        ]
+      },
+      {
+        "kind": "timeline",
         "id": "checkout-trace",
         "name": "One checkout, traced",
         "summary": "The spans of one checkout, from the request to the confirmation event.",
         "unit": "ms",
+        "scale": "linear",
+        "ticks": [],
         "items": [
           {
             "id": "sp-checkout",
             "label": "POST /checkout",
             "start": 0,
             "end": 412,
+            "events": [],
             "source": "gateway",
             "entity": "api-gateway"
           },
@@ -4718,6 +4848,7 @@
             "label": "PlaceOrder",
             "start": 6,
             "end": 404,
+            "events": [],
             "parent": "sp-checkout",
             "source": "order",
             "entity": "order-service"
@@ -4727,6 +4858,7 @@
             "label": "GetCart",
             "start": 10,
             "end": 38,
+            "events": [],
             "parent": "sp-place",
             "source": "order",
             "entity": "cart-service"
@@ -4736,6 +4868,7 @@
             "label": "ReserveStock",
             "start": 40,
             "end": 96,
+            "events": [],
             "parent": "sp-place",
             "source": "order",
             "entity": "inventory-service"
@@ -4745,6 +4878,7 @@
             "label": "INSERT orders",
             "start": 98,
             "end": 120,
+            "events": [],
             "parent": "sp-place",
             "source": "database",
             "entity": "order-db"
@@ -4754,6 +4888,7 @@
             "label": "Charge",
             "start": 122,
             "end": 380,
+            "events": [],
             "parent": "sp-place",
             "source": "payment",
             "entity": "payment-service"
@@ -4763,6 +4898,7 @@
             "label": "POST /charges",
             "start": 130,
             "end": 372,
+            "events": [],
             "parent": "sp-charge",
             "source": "payment",
             "entity": "paystream",
@@ -4773,6 +4909,7 @@
             "label": "UPDATE orders",
             "start": 382,
             "end": 398,
+            "events": [],
             "parent": "sp-place",
             "source": "database",
             "entity": "order-db"
@@ -4781,6 +4918,7 @@
             "id": "sp-event",
             "label": "OrderConfirmed",
             "start": 404,
+            "events": [],
             "parent": "sp-checkout",
             "source": "events"
           }
@@ -5689,6 +5827,19 @@
         "direction": "right",
         "lines": "orthogonal"
       }
+    },
+    {
+      "id": "order-history",
+      "title": "How Order changed",
+      "description": "The Order class over its last three merge requests: what each one added, changed or removed.",
+      "category": "structure",
+      "positions": {},
+      "notes": [],
+      "legend": [],
+      "ext": {},
+      "type": "timeline",
+      "timeline": "order-history",
+      "axis": "merge requests, in order"
     },
     {
       "id": "checkout-trace",

@@ -12,6 +12,15 @@ describe('checkDocument', () => {
     expect(r.warnings.filter((w) => w.path.startsWith('walkthroughs')).map((w) => w.code)).toEqual([])
   })
 
+  it('warns, without refusing, when a timeline event links to a walkthrough the document does not have', () => {
+    const doc = clone(commerce)
+    doc.walkthroughs = doc.walkthroughs!.filter((w) => w.id !== 'payment-retry')
+    const r = checkDocument(doc, { extensions: [ownership] })
+    expect(r.ok).toBe(true)
+    expect(r.warnings.filter((w) => w.code === 'event-link').length).toBeGreaterThan(0)
+    expect(checkDocument(commerce, { extensions: [ownership] }).warnings.some((w) => w.code === 'event-link')).toBe(false)
+  })
+
   it('suggests the closest id for a typo', () => {
     const doc = clone(commerce)
     doc.walkthroughs![0].scenes[0].callouts![1].target = 'transition:order-lifecycle:t-decline'

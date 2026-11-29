@@ -270,6 +270,13 @@ export function checkReferences(doc: PoneyDocument): ValidationIssue[] {
         const at = `${path}.items.${j}`
         entity(t.entity, `${at}.entity`)
         if (t.end !== undefined && t.end < t.start) report(`${at}.end`, `"${t.id}" ends before it starts`, `Make "end" ${t.start} or more, or remove it for a milestone.`)
+        if (t.ongoing && t.end !== undefined) report(`${at}.ongoing`, `"${t.id}" is ongoing and has an end`, 'Remove "end" for an item that has not ended, or remove "ongoing".')
+        t.events.forEach((ev, k) => {
+          const ep = `${at}.events.${k}`
+          if (ev.at < t.start || (t.end !== undefined && ev.at > t.end)) report(`${ep}.at`, `An event of "${t.id}" is outside it`, t.end !== undefined ? `Give it a time from ${t.start} to ${t.end}.` : `Give it a time of ${t.start} or more.`)
+          // A link to a walkthrough that is not in the document is a warning (a lint): it may be in another file.
+          if (ev.scene !== undefined && ev.walkthrough === undefined) report(`${ep}.scene`, 'A scene without its walkthrough', 'Name the walkthrough the scene is in, in "walkthrough".')
+        })
         if (t.parent === undefined) return
         if (!items.has(t.parent)) report(`${at}.parent`, `Unknown item "${t.parent}"`, didYouMean(t.parent, items.keys(), 'item'))
         else {

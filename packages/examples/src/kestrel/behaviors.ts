@@ -336,6 +336,28 @@ export const behaviors: NonNullable<M['behaviors']> = [
       { id: 'rf-t-done', from: 'rf-approved', to: 'rf-refunded', event: 'Paystream confirms', triggeredBy: 'paystream' },
     ],
   },
+  // ── How the Order class changed, from saved walkthroughs ──────────────────
+  {
+    kind: 'timeline',
+    id: 'order-history',
+    name: 'How Order changed',
+    summary: 'The Order class and its operations, change by change. Each dot is a change; a coloured one opens the walkthrough that explains it.',
+    unit: 'changes, in order',
+    scale: 'ordinal',
+    ticks: [
+      { at: 1, label: '!12' },
+      { at: 2, label: '!57' },
+      { at: 3, label: '!128' },
+    ],
+    items: [
+      { id: 'h-order', label: 'Order', start: 1, ongoing: true, entity: 'order-class', source: 'order.go', events: [{ at: 1, label: 'Created', state: 'new' }, { at: 3, label: 'Counts attempts', state: 'changed', walkthrough: 'payment-retry', scene: 'retry' }] },
+      { id: 'h-total', label: 'Total', parent: 'h-order', start: 1, ongoing: true, source: 'order.go', events: [{ at: 1, state: 'new' }] },
+      { id: 'h-markpaid', label: 'MarkPaid', parent: 'h-order', start: 1, ongoing: true, source: 'order.go', events: [{ at: 1, state: 'new' }] },
+      { id: 'h-cancel', label: 'Cancel', parent: 'h-order', start: 2, ongoing: true, source: 'order.go', events: [{ at: 2, label: 'Cancel before picking', state: 'new' }] },
+      { id: 'h-decline', label: 'Decline', parent: 'h-order', start: 1, end: 3, source: 'order.go', events: [{ at: 1, state: 'new' }, { at: 3, label: 'Removed', state: 'removed', walkthrough: 'payment-retry', scene: 'lifecycle' }] },
+      { id: 'h-record', label: 'RecordDecline', parent: 'h-order', start: 3, ongoing: true, source: 'order.go', events: [{ at: 3, label: 'Payment retry', state: 'new', walkthrough: 'payment-retry', scene: 'retry' }] },
+    ],
+  },
   // ── One checkout, as a trace ──────────────────────────────────────────────
   {
     kind: 'timeline',
