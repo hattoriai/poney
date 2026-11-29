@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { spawn, type ChildProcess } from "node:child_process";
+import type { IncomingMessage } from "node:http";
 import { fileURLToPath, URL } from "node:url";
 import { buildStamp } from "../../packages/agent/src/live/stamp";
 
@@ -26,6 +27,23 @@ async function hubInfo(): Promise<HubInfo | undefined> {
   }
 }
 const isHub = async () => !!(await hubInfo());
+
+/**
+ * True for a request from a page of this dev server, or from a program (no
+ * Origin and no Sec-Fetch-Site). A page on another site, or on another port
+ * of localhost, sends one of the two headers with a different value.
+ */
+function sameOrigin(req: IncomingMessage) {
+  const site = req.headers["sec-fetch-site"];
+  if (site && site !== "same-origin" && site !== "none") return false;
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try {
+    return new URL(origin).host === req.headers.host;
+  } catch {
+    return false;
+  }
+}
 let warned = false;
 
 /**
@@ -83,7 +101,7 @@ function poneyHub(): Plugin {
           "/api": {
             target: HUB,
             changeOrigin: true,
-            // The page and this dev server are one origin; to the hub, the request comes from a program on this machine.
+            // The page and this dev server are one origin (see sameOrigin); to the hub, the request comes from a program on this machine.
             configure: (proxy) =>
               proxy.on("proxyReq", (req) => req.removeHeader("origin")),
           },
@@ -91,6 +109,10 @@ function poneyHub(): Plugin {
       },
     }),
     configureServer(server) {
+      // The proxy removes Origin, so the hub cannot refuse other sites: refuse them here.
+      server.middlewares.use("/api", (req, res, next) =>
+        sameOrigin(req) ? next() : void res.writeHead(403).end("Wrong origin"),
+      );
       server.middlewares.use(
         "/api",
         (_req, _res, next) => void ensure().then(() => next(), next),
