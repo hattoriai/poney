@@ -7,6 +7,7 @@ import { diagramFor, EmphasisOver, StoryProvider, viewKey } from '@hattoriai/pon
 import { TOOLS } from '@/renderers/tools'
 import { useScene } from '@/renderers/useScene'
 import { Canvas } from './Canvas'
+import { DownloadImage } from '@/components/shared/DownloadImage'
 
 /** Lays out a view and hands the scene to its renderer inside the canvas. */
 export function DiagramStage({ view }: { view: View }) {
@@ -43,7 +44,12 @@ function Stage({ view }: { view: View }) {
   const Tools = TOOLS[viewKey(view)]
   return (
     <div className="fade-in h-full" onContextMenu={onDiagramContextMenu(view.id)}>
-      <Canvas viewId={view.id} scene={scene} label={`${view.title}, ${module.label.toLowerCase()} diagram`} tools={Tools ? <Tools view={view} /> : undefined} initial={initialView}>
+      <Canvas viewId={view.id} scene={scene} label={`${view.title}, ${module.label.toLowerCase()} diagram`} tools={
+          <>
+            {Tools && <Tools view={view} />}
+            <DownloadImage target={{ view: view.id }} toolbar />
+          </>
+        } initial={initialView}>
         <Renderer scene={scene} view={view} />
         {(facts.effects.length > 0 || facts.badges.length > 0) && (
           <StoryProvider value={story}>

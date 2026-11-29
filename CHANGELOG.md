@@ -16,6 +16,16 @@ Every package in this repository has the same version. The format has its own ve
 - `PONEY_HUB_TOKEN` gives the token of the hub at `PONEY_HUB_URL`.
 - The Studio no longer takes `?live=<address>`. Without a built Studio, open the dev server (`npm run dev`), which forwards `/api` to the hub.
 
+### Poney Studio
+
+- **Download as an image** saves a diagram as a PNG or an SVG, as `poney render` draws it. It is in the toolbar of every view, and next to **Expand** on each walkthrough diagram, where it keeps the **Before**, **Change** or **After** you chose. The image uses the Studio's theme.
+
+### CLI and rendering
+
+- `poney render` and the MCP tool `poney_render` make a PNG at twice the size of the SVG, as documented. Before, the PNG had the size of the SVG.
+- `poney --help`, `poney <command> --help` and `poney help <command>` show the usage. Before, `poney <command> --help` stopped with an error.
+- An unknown or incomplete option shows a short message and the command's usage, with no stack trace.
+
 ## 0.5.0
 
 ### Poney Studio
