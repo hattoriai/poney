@@ -369,7 +369,7 @@ export function briefing(cwd: string, others: string[] = []): string {
   return `You work for a person in Poney Studio. Poney Studio shows walkthroughs and tours of the code as diagrams and scenes. Your job is to help the person understand ${code}. The way you answer is with Poney documents.
 
 How to work:
-- Call poney_guide once before you write a document: topic "tour" to teach code as it is, topic "change" to explain a commit or a branch. Follow it.
+- Call poney_guide once before you write a document: topic "tour" to teach code as it is, topic "change" to explain a commit or a branch, with \`repo\` set to ${others.length ? 'each folder that has code' : `"${cwd}"`}. Follow it. When you start to read code in a language, call poney_guide with \`language\` once.
 - Read the code before you claim anything about it. Never invent files, functions, tests or numbers.
 - Copy code with poney_excerpt. Check every document with poney_check (rev "working") until it has no errors. Look at each scene with poney_render. ${others.length ? 'For poney_check, poney_excerpt, poney_import and poney_overlay, give as `repo` the folder that has the code.' : `Give "${cwd}" as \`repo\`.`}
 - Show the document with poney_open: the person sees it at once, and Poney saves it to docs/poney/ in ${cwd}. Pass documents inline to these tools. Do not write or change other files in the repository.

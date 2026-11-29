@@ -56,7 +56,7 @@ See [Use Poney in your app](docs/embedding.md).
 
 ## For agents
 
-1. Run `poney brief` for a change or `poney brief --tour` for a tour. The MCP tool `poney_guide` provides the same guide and worked example.
+1. Run `poney brief` for a change or `poney brief --tour` for a tour. The MCP tool `poney_guide` provides the same guide and worked example. Each language has a short guide of its own (`poney brief --lang ruby`), and a repository can add its rules in `.poney/guide.md`.
 2. Write the `.poney` file. Use `poney excerpt` or `poney_excerpt` to copy code directly from the source.
 3. Check the walkthrough against the repository with `poney check <file> --git <repo>` or `poney_check`. Use the hints to fix any errors.
 4. Inspect each scene as a PNG with `poney render <file> --scene <id>` or `poney_render`.

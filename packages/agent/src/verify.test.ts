@@ -70,4 +70,11 @@ describe('tour excerpts', () => {
     const bad = tour({ path: 'src/save.ts', start: 1, text: 'export function save() {' }, { sourceRefs: [{ path: 'src/save.ts', symbol: 'load' }, { path: 'src/gone.ts' }] })
     expect(verifySources(bad, source).map((i) => i.code)).toEqual(['source-not-found', 'source-not-found'])
   })
+
+  it('finds the last part of a qualified name: after ".", "#", ":" or a backslash', () => {
+    for (const symbol of ['Store.save', 'Store#save', 'store::save', 'App\\Store\\save']) {
+      const doc = tour({ path: 'src/save.ts', start: 1, text: 'export function save() {' }, { sourceRefs: [{ path: 'src/save.ts', symbol }] })
+      expect(verifySources(doc, source), symbol).toEqual([])
+    }
+  })
 })

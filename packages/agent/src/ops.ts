@@ -13,6 +13,7 @@ import { registerDiagram } from '@hattoriai/poney-diagrams'
 import { registerExtensionLayout } from '@hattoriai/poney-layout'
 import { diffFromGit, filesAt, verifyCode, verifyExcerpts, verifySources } from './verify'
 import { packagePath } from './paths'
+import { guideIndex, guideNotes } from './guides'
 
 export const EXTENSIONS = [ownership, security]
 
@@ -26,8 +27,8 @@ const here = (p: string) => packagePath(p.replace(/^\.\.\//, ''))
 /** What a walkthrough explains: one change, or a codebase as it is. */
 export type Topic = 'change' | 'tour'
 
-/** The brief that teaches an agent to write a walkthrough: the common guide, then the part for the topic. */
-export const brief = (topic: Topic = 'change') => `${readFileSync(here('../brief.md'), 'utf8')}\n\n${readFileSync(here(`../brief-${topic}.md`), 'utf8')}`
+/** The brief that teaches an agent to write a walkthrough: the common guide, the part for the topic, and the list of language guides. */
+export const brief = (topic: Topic = 'change') => `${readFileSync(here('../brief.md'), 'utf8')}\n\n${readFileSync(here(`../brief-${topic}.md`), 'utf8')}\n\n${guideIndex()}`
 /** A complete, valid example document for the topic. */
 export const example = (topic: Topic = 'change') => readFileSync(here(topic === 'tour' ? '../examples/tour.poney' : '../examples/walkthrough.poney'), 'utf8')
 
@@ -58,7 +59,10 @@ export function readInput(input: Input): { value?: unknown; error?: string; conv
 /** Where to prove the code and tests: a git repository and revision ("working" for files on disk), or a diff. */
 export type Against = { repo?: string; rev?: string; diff?: string }
 
-export function check(input: Input, against: Against = {}): { result?: CheckResult; report: string } {
+/** Guides the reader has read in this session, so a check does not ask again. */
+export type GuidesRead = { languages: Set<string>; repos: Set<string> }
+
+export function check(input: Input, against: Against = {}, guidesRead?: GuidesRead): { result?: CheckResult; report: string } {
   const read = readInput(input)
   if (read.error) return { report: `Cannot read the document: ${read.error}` }
   const result = checkDocument(read.value, { extensions: EXTENSIONS })
@@ -81,6 +85,8 @@ export function check(input: Input, against: Against = {}): { result?: CheckResu
       notes.push(`Could not read the change: ${e instanceof Error ? e.message.split('\n')[0] : String(e)}`)
     }
   }
+  // The guides for what the document describes: a language guide, the repository's own.
+  if (result.document) notes.push(...guideNotes(result.document, against.repo, guidesRead))
   return { result, report: [read.converted, formatCheck(result), ...notes].filter(Boolean).join('\n') }
 }
 

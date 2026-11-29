@@ -43,3 +43,32 @@ describe('poney help', () => {
     expect(r.err).toContain('Unknown command: bogus')
   })
 })
+
+describe('poney brief', () => {
+  it('lists the language guides at the end of the main guide', () => {
+    const r = poney('brief')
+    expect(r.code).toBe(0)
+    expect(r.out).toContain('## Guides for each language')
+    expect(r.out).toContain('`elixir`: Elixir and Erlang')
+  })
+
+  it('writes the whole guide through a pipe, up to the end of the example', () => {
+    const r = poney('brief')
+    expect(r.out.length).toBeGreaterThan(20000)
+    expect(r.out.trimEnd().endsWith('```')).toBe(true)
+  })
+
+  it('prints one language guide, by id or by a common name', () => {
+    const r = poney('brief', '--lang', 'golang')
+    expect(r.code).toBe(0)
+    expect(r.out).toMatch(/^# Go/)
+    expect(r.out).not.toContain('## Guides for each language')
+  })
+
+  it('names the guides when a language has none', () => {
+    const r = poney('brief', '--lang', 'cobol')
+    expect(r.code).toBe(1)
+    expect(r.err).toContain('No guide for "cobol"')
+    expect(r.err).toContain('ruby')
+  })
+})
