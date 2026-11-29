@@ -6,7 +6,7 @@ Poney draws the diagrams on this page from its own document, [`docs/poney/poney.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../media/architecture-packages-dark.png">
-  <img alt="The packages in layers. Tools: @hattoriai/poney uses Poney Studio, poney-render, poney-diagrams and both extensions; Poney Studio uses poney-react and both extensions; poney-element uses poney-diagrams and both extensions. Extensions: poney-ext-ownership uses poney-diagrams; poney-ext-security uses poney-core. Drawing: poney-react and poney-render, which both use poney-diagrams. Diagrams: poney-diagrams. Layout: poney-layout. Format: poney-core" src="../media/architecture-packages-light.png">
+  <img alt="The packages in layers. Tools: @hattoriai/poney uses Poney Studio, poney-render, poney-diagrams and the three extensions; Poney Studio uses poney-react and the three extensions; poney-element uses poney-diagrams and the three extensions. Extensions: poney-ext-ownership and poney-ext-supervision use poney-diagrams; poney-ext-security uses poney-core. Drawing: poney-react and poney-render, which both use poney-diagrams. Diagrams: poney-diagrams. Layout: poney-layout. Format: poney-core" src="../media/architecture-packages-light.png">
 </picture>
 
 Each arrow shows what a package uses directly; it gets the rest through that package. Under each name is the main library that the package builds on.
