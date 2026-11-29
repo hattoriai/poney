@@ -130,19 +130,20 @@ server.registerTool(
   {
     title: 'Check a Poney document',
     description:
-      'Validates a document and lints it for readability. Returns errors (the document is invalid) and warnings (it reads badly), each with its path and a hint for the fix, and the scenes it can render. Give `repo` (and `rev`, or `diff`) to also prove the code: in a change, every line shown is in the diff with the right number; in a tour, every excerpt is in its file at those lines; cited tests, and the files in `sourceRefs`, exist. Run it after every edit until there are no errors.',
+      'Validates a document and lints it for readability. Returns errors (the document is invalid) and warnings (it reads badly), each with its path and a hint for the fix, and the scenes it can render. Give `repo` (and `rev`, or `diff`) to also prove the code: in a change, every line shown is in the diff with the right number; in a tour, every excerpt is in its file at those lines; cited tests, and the files in `sourceRefs`, exist. When the code is in several repositories, give the main one as `repo` and the others in `repos`, by their id in project.repositories. Run it after every edit until there are no errors.',
     inputSchema: {
       ...documentInput,
       repo: z.string().optional().describe('Path of the git repository the code is in.'),
       rev: z.string().optional().describe('The commit, a range "base..head", or "working" for the files on disk. Default: HEAD.'),
       diff: z.string().optional().describe('A unified diff to check the code against, instead of a repository.'),
+      repos: z.record(z.string(), z.string()).optional().describe('Other repositories, by their id in project.repositories: { "<id>": "<folder>" or "<folder>@<commit or working>" }.'),
     },
     annotations: { readOnlyHint: true },
   },
   async (args) => {
     const input = await inputOrLive(args)
     if (!input) return text('Give a document or a path. Nothing is open in the Studio.', true)
-    const { result, report } = check(input, { repo: args.repo ? resolve(args.repo) : undefined, rev: args.rev, diff: args.diff }, guidesRead)
+    const { result, report } = check(input, { repo: args.repo ? resolve(args.repo) : undefined, rev: args.rev, diff: args.diff, repos: args.repos }, guidesRead)
     return text([report, result?.ok ? outline(result) : ''].filter(Boolean).join('\n\n'), !result?.ok)
   },
 )

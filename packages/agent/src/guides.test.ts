@@ -58,6 +58,10 @@ describe('the languages of a document', () => {
     expect(languagesOf(d).map((l) => l.id)).toEqual(['csharp', 'rust', 'elixir'])
   })
 
+  it('reads Spring as neither Java nor Kotlin: both use it', () => {
+    expect(languagesOf(doc([{ id: 'a', kind: 'service', name: 'A', summary: '', technology: 'Kotlin · Spring Boot' }])).map((l) => l.id)).toEqual(['kotlin'])
+  })
+
   it('does not read a language into a word that only contains its name', () => {
     expect(languagesOf(doc([{ id: 'a', kind: 'service', name: 'A', summary: '', technology: 'connect-go' }]))).toEqual([])
   })

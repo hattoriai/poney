@@ -4,6 +4,11 @@ Every package in this repository has the same version. The format has its own ve
 
 ## Unreleased
 
+### CLI and checks
+
+- `poney check` reads each repository a document names: `--git <folder>` for the main one and `--git <id>=<folder>` for each other one (in `poney_check`: `repos`). It names each repository it could not read, with the option that adds it.
+- The check no longer reads Spring as Java: Kotlin uses it too.
+
 ### Guides for each language
 
 - A short guide for each of 12 languages and their main frameworks: TypeScript and JavaScript, Python, Java, Kotlin, C#, Go, Rust, PHP, Ruby, Elixir and Erlang, Swift, and C and C++. Each one says what a component, an interface and a class are in that language, where the schema and the entry points are, what the code hides, and how to cite its tests.
@@ -21,6 +26,9 @@ Every package in this repository has the same version. The format has its own ve
 - Class diagrams (UML). A new entity kind `class`. A class or an interface can have `attributes` and `operations`, and a class can be `abstract`. New relationship kinds: `extends`, `association`, `aggregation` and `composition`. An association, an aggregation or a composition can have a `multiplicity` at each end.
 - A new view type `class`. `showMembers: false` draws each class as a name. `members` chooses which attributes and operations of a class one view draws, so that each scene can show a different part of a large class.
 - A new rule, R15: only classes and interfaces have members, and only associations, aggregations and compositions have a multiplicity.
+- New entity kinds `mobile-app` (a phone or tablet app) and `desktop-app` (an app installed on a computer), as C4 names them. Before, agents had to model them as `web-app`.
+- A system in several repositories. `project.repositories` lists them as `{ id, url, description }`. An entity's `repository` says where its code is, and its children take it too. A source reference, a code block or a proof names another repository with `repository`. A new rule, R16, checks that each one names a listed repository.
+- A view's `scope` names the entity whose inside it shows (C4's scope), so a reader can zoom from a box to its inside.
 - Readers upgrade a 0.2.0 document by changing its version only. Older files open as they are.
 
 ### Diagrams

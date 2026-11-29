@@ -5,7 +5,7 @@ How to model Kotlin code on the server and on Android in Poney.
 ## Parts of the code
 
 - A Gradle module is a `component` with `technology` "Gradle module". Modules are listed in `include(...)` of `settings.gradle.kts`; `implementation(project(":core"))` in `build.gradle.kts` is a `depends-on` relationship.
-- A server (Spring Boot or Ktor) is a `service`. Poney has no kind for a mobile app: model an Android app as a `web-app` (the closest client kind), with `technology` "Android app". A server and its apps together are a `system`.
+- A server (Spring Boot or Ktor) is a `service`. An Android app is a `mobile-app`, with `technology` "Android app"; a Compose Multiplatform desktop app is a `desktop-app`. A server and its apps together are a `system`.
 - Inside a module, a package is a `component` with `technology` "Kotlin package". Name the role in `technology` when it matters: "Spring service", "Ktor routes", "Android view model", "Compose screen", "Room DAO".
 - One `.kt` file can hold many classes and top-level functions, and its name need not match them. `sourceRefs`: the file, with `symbol` set to the class or function as written (`OrderService#place`).
 

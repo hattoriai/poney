@@ -8,6 +8,8 @@ export const relationships: RelationshipInput[] = [
   { id: 'r-operator-backoffice', kind: 'uses', source: 'store-operator', target: 'back-office', label: 'Manages the store in', protocol: 'HTTPS' },
 
   // Edge
+  { id: 'r-customer-mobile', kind: 'uses', source: 'customer', target: 'mobile-app', label: 'Shops on the go' },
+  { id: 'r-mobile-gateway', kind: 'calls', source: 'mobile-app', target: 'api-gateway', label: 'Sends API requests', protocol: 'HTTPS · JSON' },
   { id: 'r-storefront-gateway', kind: 'calls', source: 'storefront', target: 'api-gateway', label: 'Sends API requests', protocol: 'HTTPS · JSON' },
   { id: 'r-backoffice-gateway', kind: 'calls', source: 'back-office', target: 'api-gateway', label: 'Sends admin requests', protocol: 'HTTPS · JSON' },
   {

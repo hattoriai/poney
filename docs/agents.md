@@ -43,6 +43,7 @@ poney brief --lang elixir                     # the guide for one language
 poney brief --repo .                          # add this repository's languages and its own guide
 poney check lockout.poney                     # validate a document
 poney check tour.poney --git .                # check excerpts and references against the code
+poney check system.poney --git . --git billing=../billing   # code in two repositories, by their ids
 poney render lockout.poney --scene states     # export one scene as a PNG
 poney render shop.poney --view architecture --format svg   # export a view as SVG
 poney schema                                  # print the JSON Schema

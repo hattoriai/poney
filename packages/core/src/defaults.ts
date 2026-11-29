@@ -6,6 +6,8 @@ export const DEFAULT_PRESENTATION: Presentation = {
     person: { shape: 'person', tone: 'slate', icon: 'user-round', label: 'Person' },
     system: { shape: 'frame', tone: 'slate', icon: 'boxes', label: 'Software system' },
     'web-app': { shape: 'card', tone: 'tyrian', icon: 'app-window', label: 'Web app' },
+    'mobile-app': { shape: 'card', tone: 'tyrian', icon: 'smartphone', label: 'Mobile app' },
+    'desktop-app': { shape: 'card', tone: 'tyrian', icon: 'monitor', label: 'Desktop app' },
     gateway: { shape: 'card', tone: 'slate', icon: 'route', label: 'Gateway' },
     service: { shape: 'card', tone: 'lapis', icon: 'server', label: 'Service' },
     database: { shape: 'cylinder', tone: 'malachite', icon: 'database', label: 'Database' },

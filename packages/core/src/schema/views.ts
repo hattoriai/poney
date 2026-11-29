@@ -45,6 +45,12 @@ const ViewBase = object({
    * them as fixed points; everything else is computed.
    */
   positions: z.record(z.string(), Point).default({}),
+  /**
+   * The entity whose inside this view shows (C4's scope): a system for a
+   * view of its services, a service for a view of its components. Readers
+   * use it to zoom from a box to its inside.
+   */
+  scope: Id.optional(),
   ext: Ext.default({}),
 })
 

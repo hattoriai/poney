@@ -169,6 +169,31 @@
       "errorPaths": [
         "views.0.members.order.1"
       ]
+    },
+    {
+      "file": "valid/system-in-repositories.poney",
+      "valid": true,
+      "rule": "\u00a73.2, \u00a75.1, \u00a76",
+      "description": "A system whose code is in two repositories: a mobile app, a desktop app and a service, with a view of the system's inside (its scope)."
+    },
+    {
+      "file": "invalid/unknown-repository.poney",
+      "valid": false,
+      "rule": "R16",
+      "description": "An entity and a source reference name repositories that project.repositories does not list.",
+      "errorPaths": [
+        "model.entities.1.repository",
+        "model.entities.3.sourceRefs.0.repository"
+      ]
+    },
+    {
+      "file": "invalid/scope-not-an-entity.poney",
+      "valid": false,
+      "rule": "R11",
+      "description": "A view's scope names an entity that does not exist.",
+      "errorPaths": [
+        "views.1.scope"
+      ]
     }
   ]
 }

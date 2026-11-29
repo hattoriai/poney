@@ -29,6 +29,7 @@ export const useCases: NonNullable<M['useCases']> = [
 ]
 
 const platform = [
+  'mobile-app',
   'storefront',
   'back-office',
   'api-gateway',
@@ -50,7 +51,7 @@ const platform = [
 ]
 
 const zones = [
-  { id: 'zone-apps', label: 'Apps and edge', description: 'What people use, and the only way into the platform.', members: ['storefront', 'back-office', 'api-gateway'] },
+  { id: 'zone-apps', label: 'Apps and edge', description: 'What people use, and the only way into the platform.', members: ['mobile-app', 'storefront', 'back-office', 'api-gateway'] },
   {
     id: 'zone-services',
     label: 'Services',
@@ -83,6 +84,7 @@ export const views: NonNullable<PoneyDocumentInput['views']> = [
     category: 'overview',
     title: 'Architecture',
     description: 'The apps, services and stores inside Kestrel, and how they connect.',
+    scope: 'kestrel',
     entities: ['customer', 'store-operator', 'kestrel', ...platform, 'paystream', 'postbox'],
     groups: zones,
     layout: { direction: 'down' },
@@ -218,6 +220,7 @@ export const views: NonNullable<PoneyDocumentInput['views']> = [
     type: 'dependency',
     category: 'structure',
     title: 'Order service components',
+    scope: 'order-service',
     description: 'The modules inside the order service. Adapters implement the domain’s interfaces, so dependencies point inward.',
     entities: [
       'order-api',
@@ -329,6 +332,7 @@ export const views: NonNullable<PoneyDocumentInput['views']> = [
     type: 'class',
     category: 'structure',
     title: 'Checkout classes',
+    scope: 'order-service',
     description: 'The classes and interfaces that one checkout uses, inside the order service.',
     entities: ['checkout-class', 'order-class', 'line-item-class', 'payment-port', 'inventory-port', 'order-repository', 'outbox-reader', 'payment-client', 'postgres-repository'],
   },

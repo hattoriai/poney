@@ -281,8 +281,31 @@ export function checkReferences(doc: PoneyDocument): ValidationIssue[] {
     else if (b.kind !== kind) report(path, `"${id}" is a ${b.kind}, expected ${kind}`)
   }
 
+  // R16: repositories are named by their id in project.repositories.
+  const repoIds = new Set<string>()
+  doc.project.repositories.forEach((r, i) => {
+    if (repoIds.has(r.id)) report(`project.repositories.${i}.id`, `Duplicate repository "${r.id}"`)
+    repoIds.add(r.id)
+  })
+  const repository = (id: string | undefined, path: string) => {
+    if (id === undefined || repoIds.has(id)) return
+    report(path, `Unknown repository "${id}"`, repoIds.size ? didYouMean(id, repoIds, 'repository to project.repositories') : 'List the repositories in "project.repositories" as { "id", "url" }, and name one by its id.')
+  }
+  m.entities.forEach((e, i) => {
+    repository(e.repository, `model.entities.${i}.repository`)
+    e.sourceRefs.forEach((r, j) => repository(r.repository, `model.entities.${i}.sourceRefs.${j}.repository`))
+  })
+  m.dataTypes.forEach((t, i) => t.sourceRefs.forEach((r, j) => repository(r.repository, `model.dataTypes.${i}.sourceRefs.${j}.repository`)))
+  doc.walkthroughs.forEach((w, wi) =>
+    w.scenes.forEach((s, si) => {
+      s.code.forEach((c, ci) => repository(c.repository, `walkthroughs.${wi}.scenes.${si}.code.${ci}.repository`))
+      s.proof.forEach((p, pi) => repository(p.repository, `walkthroughs.${wi}.scenes.${si}.proof.${pi}.repository`))
+    }),
+  )
+
   doc.views.forEach((v, i) => {
     const path = `views.${i}`
+    entity(v.scope, `${path}.scope`)
     switch (v.type) {
       case 'architecture':
       case 'map':

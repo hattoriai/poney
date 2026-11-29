@@ -11,7 +11,7 @@ import { teamMap } from '@hattoriai/poney-ext-ownership/diagram'
 import { layoutTeamMap } from '@hattoriai/poney-ext-ownership/layout'
 import { registerDiagram } from '@hattoriai/poney-diagrams'
 import { registerExtensionLayout } from '@hattoriai/poney-layout'
-import { diffFromGit, filesAt, verifyCode, verifyExcerpts, verifySources } from './verify'
+import { diffFromGit, filesAt, sourcesOf, verifyCode, verifyExcerpts, verifySources, type FileSource } from './verify'
 import { packagePath } from './paths'
 import { guideIndex, guideNotes } from './guides'
 
@@ -56,8 +56,18 @@ export function readInput(input: Input): { value?: unknown; error?: string; conv
   }
 }
 
-/** Where to prove the code and tests: a git repository and revision ("working" for files on disk), or a diff. */
-export type Against = { repo?: string; rev?: string; diff?: string }
+/**
+ * Where to prove the code and tests: the main git repository and revision
+ * ("working" for files on disk), or a diff; and other repositories by their
+ * id in project.repositories, each as "folder" or "folder@revision".
+ */
+export type Against = { repo?: string; rev?: string; diff?: string; repos?: Record<string, string> }
+
+/** "folder@rev" → folder and revision (HEAD by default). */
+export function folderAt(spec: string): { folder: string; rev: string } {
+  const at = spec.lastIndexOf('@')
+  return at > 0 ? { folder: spec.slice(0, at), rev: spec.slice(at + 1) || 'HEAD' } : { folder: spec, rev: 'HEAD' }
+}
 
 /** Guides the reader has read in this session, so a check does not ask again. */
 export type GuidesRead = { languages: Set<string>; repos: Set<string> }
@@ -67,20 +77,26 @@ export function check(input: Input, against: Against = {}, guidesRead?: GuidesRe
   if (read.error) return { report: `Cannot read the document: ${read.error}` }
   const result = checkDocument(read.value, { extensions: EXTENSIONS })
   const notes: string[] = []
-  if (result.ok && result.document && (against.repo || against.diff)) {
+  const named = Object.entries(against.repos ?? {})
+  if (result.ok && result.document && (against.repo || against.diff || named.length)) {
     try {
       const doc = result.document
       const rev = against.rev ?? 'HEAD'
       const files = against.repo ? filesAt(against.repo, rev) : undefined
+      const others: Record<string, FileSource> = Object.fromEntries(named.map(([id, spec]) => [id, filesAt(folderAt(spec).folder, folderAt(spec).rev)]))
+      const sources = sourcesOf(files, others, doc.project.repositories.map((r) => r.id))
       const showsChange = doc.walkthroughs.some((w) => w.kind === 'change' && w.scenes.some((s) => s.code.length))
       const found = [
-        ...(showsChange ? verifyCode(doc, against.diff ?? diffFromGit(against.repo!, rev), files) : []),
-        ...(files ? [...verifyExcerpts(doc, files), ...verifySources(doc, files)] : []),
+        ...(showsChange && (against.diff || against.repo) ? verifyCode(doc, against.diff ?? diffFromGit(against.repo!, rev), sources) : []),
+        ...(files || named.length ? [...verifyExcerpts(doc, sources), ...verifySources(doc, sources)] : []),
       ]
       if (found.length) {
         result.errors.push(...found)
         result.ok = false
-      } else notes.push(`Code, sources and proof match ${files ? files.label : 'the diff'}.`)
+      } else notes.push(`Code, sources and proof match ${[files ? files.label : against.diff ? 'the diff' : undefined, ...Object.values(others).map((o) => o.label)].filter(Boolean).join(', ')}.`)
+      // A repository with no folder given is not checked: say so, and how to check it.
+      for (const [id, n] of sources.missed)
+        notes.push(`Not checked: ${n} reference${n > 1 ? 's' : ''} to code in the repository "${id}". Give its folder: --git ${id}=<folder> (or "repos" in poney_check).`)
     } catch (e) {
       notes.push(`Could not read the change: ${e instanceof Error ? e.message.split('\n')[0] : String(e)}`)
     }

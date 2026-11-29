@@ -8,7 +8,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import type { CodeBlock, PoneyDocument, ValidationIssue } from '@hattoriai/poney-core'
+import { indexOf, type CodeBlock, type PoneyDocument, type ValidationIssue } from '@hattoriai/poney-core'
 
 /** The revision "working" means the files on disk, with changes not yet committed. */
 export const WORKING = 'working'
@@ -53,6 +53,36 @@ export function filesAt(repo: string, rev: string): FileSource {
     },
   }
 }
+
+/**
+ * The files of each repository a document names. `get()` without an id is
+ * the main repository: the one the check was given first.
+ */
+export interface Sources {
+  get(repository?: string): FileSource | undefined
+  /** References not checked, by repository: no folder was given for it. */
+  missed: Map<string, number>
+}
+
+/**
+ * Sources for a check: the main repository, and others by their id. A
+ * document that lists only one repository reads it from the main one.
+ */
+export function sourcesOf(main: FileSource | undefined, named: Record<string, FileSource> = {}, listed: string[] = []): Sources {
+  const missed = new Map<string, number>()
+  return {
+    missed,
+    get(repository) {
+      if (repository === undefined) return main
+      if (named[repository]) return named[repository]
+      if (listed.length <= 1) return main
+      missed.set(repository, (missed.get(repository) ?? 0) + 1)
+      return undefined
+    },
+  }
+}
+
+const asSources = (s: FileSource | Sources | undefined): Sources => (!s ? sourcesOf(undefined) : 'read' in s ? sourcesOf(s) : s)
 
 /** A hint for a path that does not exist: files with the same name. */
 function pathHint(path: string, source: FileSource): string {
@@ -145,15 +175,29 @@ function excerptIssues(block: CodeBlock, at: string, source: FileSource, code: s
   return out.length > 3 ? [...out.slice(0, 3), { ...out[3], message: `${out.length - 3} more lines of "${block.path}" do not match`, hint: 'Copy the excerpt again from the file, with its first line number as "start".' }] : out
 }
 
-/** In a tour, every excerpt is checked against the file as it is. */
-export function verifyExcerpts(doc: PoneyDocument, source: FileSource): ValidationIssue[] {
+/** In a tour, every excerpt is checked against the file as it is, in its repository. */
+export function verifyExcerpts(doc: PoneyDocument, sources: FileSource | Sources): ValidationIssue[] {
+  const all = asSources(sources)
   return doc.walkthroughs.flatMap((w, wi) =>
-    w.kind !== 'tour' ? [] : w.scenes.flatMap((s, si) => s.code.flatMap((block, ci) => excerptIssues(block, `walkthroughs.${wi}.scenes.${si}.code.${ci}`, source, 'code-not-in-file'))),
+    w.kind !== 'tour'
+      ? []
+      : w.scenes.flatMap((s, si) =>
+          s.code.flatMap((block, ci) => {
+            const source = all.get(block.repository)
+            return source ? excerptIssues(block, `walkthroughs.${wi}.scenes.${si}.code.${ci}`, source, 'code-not-in-file') : []
+          }),
+        ),
   )
 }
 
-/** Every code line shown must be in the diff, as the line it claims to be. Unchanged lines may also come from the file itself. */
-export function verifyCode(doc: PoneyDocument, diffText: string, source?: FileSource): ValidationIssue[] {
+/**
+ * Every code line shown must be in the diff, as the line it claims to be.
+ * Unchanged lines may also come from the file itself. The diff is of the
+ * main repository; code from another repository can only be an excerpt.
+ */
+export function verifyCode(doc: PoneyDocument, diffText: string, sources?: FileSource | Sources): ValidationIssue[] {
+  const all = asSources(sources)
+  const source = all.get()
   const files = parseDiff(diffText)
   const issues: ValidationIssue[] = []
   const error = (path: string, message: string, hint?: string) => issues.push({ path, message, severity: 'error', code: 'code-not-in-diff', ...(hint ? { hint } : {}) })
@@ -162,8 +206,13 @@ export function verifyCode(doc: PoneyDocument, diffText: string, source?: FileSo
     w.kind === 'tour' ? undefined : w.scenes.forEach((s, si) =>
       s.code.forEach((block, ci) => {
         const at = `walkthroughs.${wi}.scenes.${si}.code.${ci}`
-        const f = find(block.path)
         const excerpt = block.hunks.every((h) => h.lines.every((l) => l.kind === 'ctx'))
+        const there = block.repository === undefined ? source : all.get(block.repository)
+        if (there !== source) {
+          if (!excerpt) return error(`${at}.repository`, `The diff is of the main repository, not "${block.repository}"`, 'Show code from another repository as an excerpt: "start" and "text".')
+          return void (there && issues.push(...excerptIssues(block, at, there, 'code-not-in-file')))
+        }
+        const f = find(block.path)
         if (excerpt && source && (!f || block.hunks.some((h) => h.lines.some((l) => l.new === undefined || !(same(f.context.get(l.new), l.text) || same(f.added.get(l.new), l.text))))))
           return void issues.push(...excerptIssues(block, at, source, 'code-not-in-file'))
         if (!f) return error(`${at}.path`, `"${block.path}" is not in the diff`, `Files in the diff: ${[...files.keys()].slice(0, 8).join(', ')}${files.size > 8 ? ', …' : ''}.`)
@@ -193,7 +242,9 @@ export function verifyCode(doc: PoneyDocument, diffText: string, source?: FileSo
 }
 
 /** Cited test files must exist and contain the named test. Source references on entities must point at real files and symbols. */
-export function verifySources(doc: PoneyDocument, source: FileSource): ValidationIssue[] {
+export function verifySources(doc: PoneyDocument, sources: FileSource | Sources): ValidationIssue[] {
+  const all = asSources(sources)
+  const idx = indexOf(doc)
   const issues: ValidationIssue[] = []
   const looksLikePath = (p: string) => !/\s/.test(p) && /[/.]/.test(p)
   doc.walkthroughs.forEach((w, wi) =>
@@ -201,6 +252,8 @@ export function verifySources(doc: PoneyDocument, source: FileSource): Validatio
       s.proof.forEach((p, pi) => {
         if (!p.source || p.missing || !looksLikePath(p.source)) return
         const at = `walkthroughs.${wi}.scenes.${si}.proof.${pi}`
+        const source = all.get(p.repository)
+        if (!source) return
         const content = source.read(p.source)
         if (content === undefined) return issues.push({ path: `${at}.source`, message: `No file "${p.source}" in ${source.label}`, severity: 'error', code: 'proof-not-found', hint: `${pathHint(p.source, source)} Or mark the proof "missing": true.` })
         if (p.test && !content.includes(p.test))
@@ -212,6 +265,8 @@ export function verifySources(doc: PoneyDocument, source: FileSource): Validatio
     e.sourceRefs.forEach((r, ri) => {
       if (!looksLikePath(r.path)) return
       const at = `model.entities.${ei}.sourceRefs.${ri}`
+      const source = all.get(r.repository ?? idx.repositoryOf(e.id))
+      if (!source) return
       const content = source.read(r.path)
       if (content === undefined) {
         // A directory is a fair place to point at, for a module.

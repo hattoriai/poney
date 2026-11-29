@@ -9,11 +9,25 @@ import { DEFAULT_PRESENTATION } from '../defaults'
 
 export const PONEY_VERSION = '0.3.0'
 
+/** A repository that has code of the system: the document's own, or another one. */
+export const Repository = object({
+  id: Id,
+  /** Where to get it: a Git address or a web page. */
+  url: z.string().optional(),
+  description: z.string().optional(),
+})
+export type Repository = z.infer<typeof Repository>
+
 export const Project = object({
   id: Id,
   name: z.string(),
   description: z.string().default(''),
   repository: z.string().optional(),
+  /**
+   * The repositories that have code of the system, when there are several.
+   * Entities, source references, code and proof name them by id.
+   */
+  repositories: z.array(Repository).default([]),
   /** The view to open first. */
   defaultView: Id.optional(),
 })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseDocument } from '@hattoriai/poney-core'
-import { verifyCode, verifyExcerpts, verifySources, type FileSource } from './verify'
+import { sourcesOf, verifyCode, verifyExcerpts, verifySources, type FileSource } from './verify'
 
 const diff = `diff --git a/src/a.ts b/src/a.ts
 --- a/src/a.ts
@@ -76,5 +76,49 @@ describe('tour excerpts', () => {
       const doc = tour({ path: 'src/save.ts', start: 1, text: 'export function save() {' }, { sourceRefs: [{ path: 'src/save.ts', symbol }] })
       expect(verifySources(doc, source), symbol).toEqual([])
     }
+  })
+})
+
+describe('code in several repositories', () => {
+  const main: Record<string, string> = { 'src/save.ts': 'export function save() {\n}\n' }
+  const billing: Record<string, string> = { 'lib/invoice.ex': 'defmodule Invoice do\n  def total(lines), do: lines\nend\n' }
+  const src = (files: Record<string, string>, label: string): FileSource => ({ label, read: (p) => files[p], files: () => Object.keys(files) })
+  const doc = () =>
+    parseDocument({
+      poneyVersion: '0.3.0',
+      project: { id: 't', name: 'T', repositories: [{ id: 'app' }, { id: 'billing', url: 'https://example.com/billing.git' }] },
+      model: {
+        entities: [
+          { id: 'app', kind: 'service', name: 'App', summary: 'A', sourceRefs: [{ path: 'src/save.ts', symbol: 'save' }] },
+          { id: 'billing', kind: 'system', name: 'Billing', summary: 'B', repository: 'billing' },
+          { id: 'invoice', kind: 'component', name: 'Invoice', summary: 'I', parent: 'billing', sourceRefs: [{ path: 'lib/invoice.ex', symbol: 'Invoice.total' }] },
+        ],
+        relationships: [],
+      },
+      walkthroughs: [{ id: 'w', kind: 'tour', title: 'T', summary: 'S', story: { text: 'A tour.' }, scenes: [{ id: 's', title: 'S', text: 'S', code: [{ path: 'lib/invoice.ex', repository: 'billing', start: 2, text: '  def total(lines), do: lines' }] }] }],
+    })
+
+  it('checks each reference in its own repository, and an entity takes its parent\'s', () => {
+    const sources = sourcesOf(src(main, 'app'), { billing: src(billing, 'billing') }, ['app', 'billing'])
+    expect([...verifySources(doc(), sources), ...verifyExcerpts(doc(), sources)]).toEqual([])
+    expect(sources.missed.size).toBe(0)
+  })
+
+  it('counts what it could not check when a repository has no folder', () => {
+    const sources = sourcesOf(src(main, 'app'), {}, ['app', 'billing'])
+    expect([...verifySources(doc(), sources), ...verifyExcerpts(doc(), sources)]).toEqual([])
+    expect(sources.missed.get('billing')).toBe(2)
+  })
+
+  it('finds a wrong path in the other repository', () => {
+    const d = doc()
+    d.model.entities[2].sourceRefs[0].path = 'lib/invoices.ex'
+    const issues = verifySources(d, sourcesOf(src(main, 'app'), { billing: src(billing, 'billing') }, ['app', 'billing']))
+    expect(issues).toMatchObject([{ path: 'model.entities.2.sourceRefs.0.path', message: 'No file or folder "lib/invoices.ex" in billing' }])
+  })
+
+  it('reads a document with one repository from the main folder', () => {
+    const sources = sourcesOf(src(billing, 'one'), {}, ['billing'])
+    expect(sources.get('billing')?.label).toBe('one')
   })
 })

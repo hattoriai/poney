@@ -5,6 +5,18 @@
     "name": "Kestrel Commerce",
     "description": "An online store built from small services. Customers browse, fill a cart and check out; the platform reserves stock, takes payment through Paystream, and emails the customer. Operators manage products, stock and fulfilment from the back office.",
     "repository": "github.com/kestrel/commerce",
+    "repositories": [
+      {
+        "id": "commerce",
+        "url": "https://github.com/kestrel/commerce",
+        "description": "The services, the storefront and the back office."
+      },
+      {
+        "id": "mobile",
+        "url": "https://github.com/kestrel/mobile",
+        "description": "The iOS and Android app."
+      }
+    ],
     "defaultView": "architecture"
   },
   "extensions": [
@@ -47,14 +59,36 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "README.md",
-            "repository": "github.com/kestrel/commerce"
+            "path": "README.md"
           }
         ],
         "metadata": {},
         "ext": {
           "ownership": {
             "team": "team-platform"
+          }
+        }
+      },
+      {
+        "id": "mobile-app",
+        "kind": "mobile-app",
+        "name": "Kestrel app",
+        "summary": "The shop on iOS and Android: browse, buy and follow orders.",
+        "parent": "kestrel",
+        "repository": "mobile",
+        "technology": "React Native",
+        "tags": [
+          "customer-facing"
+        ],
+        "sourceRefs": [
+          {
+            "path": "src/App.tsx"
+          }
+        ],
+        "metadata": {},
+        "ext": {
+          "ownership": {
+            "team": "team-web"
           }
         }
       },
@@ -70,8 +104,7 @@
         ],
         "sourceRefs": [
           {
-            "path": "apps/storefront/app/layout.tsx",
-            "repository": "github.com/kestrel/commerce"
+            "path": "apps/storefront/app/layout.tsx"
           }
         ],
         "metadata": {},
@@ -93,8 +126,7 @@
         ],
         "sourceRefs": [
           {
-            "path": "apps/back-office/src/main.tsx",
-            "repository": "github.com/kestrel/commerce"
+            "path": "apps/back-office/src/main.tsx"
           }
         ],
         "metadata": {},
@@ -115,8 +147,7 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "infra/gateway/envoy.yaml",
-            "repository": "github.com/kestrel/commerce"
+            "path": "infra/gateway/envoy.yaml"
           }
         ],
         "metadata": {},
@@ -139,14 +170,12 @@
         ],
         "sourceRefs": [
           {
-            "path": "services/auth/cmd/auth/main.go",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/auth/cmd/auth/main.go"
           },
           {
             "path": "services/auth/internal/sessions/service.go",
             "line": 42,
-            "symbol": "CreateSession",
-            "repository": "github.com/kestrel/commerce"
+            "symbol": "CreateSession"
           }
         ],
         "metadata": {},
@@ -167,8 +196,7 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "services/catalog/src/main/kotlin/CatalogApplication.kt",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/catalog/src/main/kotlin/CatalogApplication.kt"
           }
         ],
         "metadata": {},
@@ -189,8 +217,7 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "services/cart/src/server.ts",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/cart/src/server.ts"
           }
         ],
         "metadata": {},
@@ -213,14 +240,12 @@
         ],
         "sourceRefs": [
           {
-            "path": "services/orders/cmd/orders/main.go",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/orders/cmd/orders/main.go"
           },
           {
             "path": "services/orders/internal/checkout/orchestrator.go",
             "line": 61,
-            "symbol": "Orchestrator.Checkout",
-            "repository": "github.com/kestrel/commerce"
+            "symbol": "Orchestrator.Checkout"
           }
         ],
         "metadata": {},
@@ -246,12 +271,10 @@
           {
             "path": "services/payments/internal/authorize.go",
             "line": 28,
-            "symbol": "Authorize",
-            "repository": "github.com/kestrel/commerce"
+            "symbol": "Authorize"
           },
           {
-            "path": "services/payments/internal/webhooks/handler.go",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/payments/internal/webhooks/handler.go"
           }
         ],
         "metadata": {},
@@ -272,8 +295,7 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "services/inventory/src/main/kotlin/reservations/ReservationService.kt",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/inventory/src/main/kotlin/reservations/ReservationService.kt"
           }
         ],
         "metadata": {},
@@ -293,8 +315,7 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "services/notifications/src/consumers/orders.ts",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/notifications/src/consumers/orders.ts"
           }
         ],
         "metadata": {},
@@ -315,8 +336,7 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "services/orders/cmd/retry-window/main.go",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/orders/cmd/retry-window/main.go"
           }
         ],
         "metadata": {},
@@ -473,8 +493,7 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "services/orders/internal/api/handlers.go",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/orders/internal/api/handlers.go"
           }
         ],
         "metadata": {},
@@ -490,8 +509,7 @@
         "sourceRefs": [
           {
             "path": "services/orders/internal/checkout/orchestrator.go",
-            "line": 61,
-            "repository": "github.com/kestrel/commerce"
+            "line": 61
           }
         ],
         "metadata": {},
@@ -506,8 +524,7 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "services/orders/internal/outbox/publisher.go",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/orders/internal/outbox/publisher.go"
           }
         ],
         "metadata": {},
@@ -524,8 +541,7 @@
           {
             "path": "services/orders/internal/domain/order.go",
             "line": 18,
-            "symbol": "Order",
-            "repository": "github.com/kestrel/commerce"
+            "symbol": "Order"
           }
         ],
         "metadata": {},
@@ -540,8 +556,7 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "services/orders/internal/pricing/totals.go",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/orders/internal/pricing/totals.go"
           }
         ],
         "metadata": {},
@@ -558,8 +573,7 @@
           {
             "path": "services/orders/internal/domain/ports.go",
             "line": 9,
-            "symbol": "PaymentGateway",
-            "repository": "github.com/kestrel/commerce"
+            "symbol": "PaymentGateway"
           }
         ],
         "operations": [
@@ -590,8 +604,7 @@
           {
             "path": "services/orders/internal/domain/ports.go",
             "line": 21,
-            "symbol": "StockReservations",
-            "repository": "github.com/kestrel/commerce"
+            "symbol": "StockReservations"
           }
         ],
         "operations": [
@@ -622,8 +635,7 @@
           {
             "path": "services/orders/internal/domain/ports.go",
             "line": 33,
-            "symbol": "OrderRepository",
-            "repository": "github.com/kestrel/commerce"
+            "symbol": "OrderRepository"
           }
         ],
         "operations": [
@@ -652,8 +664,7 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "services/orders/internal/adapters/payments/client.go",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/orders/internal/adapters/payments/client.go"
           }
         ],
         "metadata": {},
@@ -668,8 +679,7 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "services/orders/internal/adapters/inventory/client.go",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/orders/internal/adapters/inventory/client.go"
           }
         ],
         "metadata": {},
@@ -685,8 +695,7 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "services/orders/internal/adapters/postgres/orders.go",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/orders/internal/adapters/postgres/orders.go"
           }
         ],
         "metadata": {},
@@ -700,8 +709,7 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "libs/money/money.go",
-            "repository": "github.com/kestrel/commerce"
+            "path": "libs/money/money.go"
           }
         ],
         "metadata": {},
@@ -715,8 +723,7 @@
         "tags": [],
         "sourceRefs": [
           {
-            "path": "libs/telemetry/telemetry.go",
-            "repository": "github.com/kestrel/commerce"
+            "path": "libs/telemetry/telemetry.go"
           }
         ],
         "metadata": {},
@@ -733,8 +740,7 @@
           {
             "path": "services/orders/internal/domain/order.go",
             "line": 18,
-            "symbol": "Order",
-            "repository": "github.com/kestrel/commerce"
+            "symbol": "Order"
           }
         ],
         "attributes": [
@@ -798,8 +804,7 @@
           {
             "path": "services/orders/internal/domain/order.go",
             "line": 64,
-            "symbol": "LineItem",
-            "repository": "github.com/kestrel/commerce"
+            "symbol": "LineItem"
           }
         ],
         "attributes": [
@@ -840,8 +845,7 @@
           {
             "path": "services/orders/internal/checkout/orchestrator.go",
             "line": 24,
-            "symbol": "Checkout",
-            "repository": "github.com/kestrel/commerce"
+            "symbol": "Checkout"
           }
         ],
         "attributes": [
@@ -888,8 +892,7 @@
           {
             "path": "services/orders/internal/domain/ports.go",
             "line": 45,
-            "symbol": "OutboxReader",
-            "repository": "github.com/kestrel/commerce"
+            "symbol": "OutboxReader"
           }
         ],
         "operations": [
@@ -1057,6 +1060,27 @@
         "target": "back-office",
         "label": "Manages the store in",
         "protocol": "HTTPS",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "r-customer-mobile",
+        "kind": "uses",
+        "source": "customer",
+        "target": "mobile-app",
+        "label": "Shops on the go",
+        "data": [],
+        "metadata": {},
+        "ext": {}
+      },
+      {
+        "id": "r-mobile-gateway",
+        "kind": "calls",
+        "source": "mobile-app",
+        "target": "api-gateway",
+        "label": "Sends API requests",
+        "protocol": "HTTPS · JSON",
         "data": [],
         "metadata": {},
         "ext": {}
@@ -1744,8 +1768,7 @@
         "storedIn": "identity-db",
         "sourceRefs": [
           {
-            "path": "services/auth/migrations/0001_users.sql",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/auth/migrations/0001_users.sql"
           }
         ],
         "ext": {}
@@ -2059,8 +2082,7 @@
         "storedIn": "order-db",
         "sourceRefs": [
           {
-            "path": "services/orders/migrations/0001_orders.sql",
-            "repository": "github.com/kestrel/commerce"
+            "path": "services/orders/migrations/0001_orders.sql"
           }
         ],
         "ext": {}
@@ -2693,8 +2715,7 @@
           {
             "path": "services/orders/internal/domain/events.go",
             "line": 12,
-            "symbol": "OrderConfirmed",
-            "repository": "github.com/kestrel/commerce"
+            "symbol": "OrderConfirmed"
           }
         ],
         "ext": {}
@@ -4472,6 +4493,7 @@
         "customer",
         "store-operator",
         "kestrel",
+        "mobile-app",
         "storefront",
         "back-office",
         "api-gateway",
@@ -4499,6 +4521,7 @@
           "label": "Apps and edge",
           "description": "What people use, and the only way into the platform.",
           "members": [
+            "mobile-app",
             "storefront",
             "back-office",
             "api-gateway"
@@ -4547,12 +4570,14 @@
       "description": "The apps, services and stores inside Kestrel, and how they connect.",
       "category": "overview",
       "positions": {},
+      "scope": "kestrel",
       "ext": {},
       "type": "architecture",
       "entities": [
         "customer",
         "store-operator",
         "kestrel",
+        "mobile-app",
         "storefront",
         "back-office",
         "api-gateway",
@@ -4580,6 +4605,7 @@
           "label": "Apps and edge",
           "description": "What people use, and the only way into the platform.",
           "members": [
+            "mobile-app",
             "storefront",
             "back-office",
             "api-gateway"
@@ -4809,6 +4835,7 @@
       "description": "The modules inside the order service. Adapters implement the domain’s interfaces, so dependencies point inward.",
       "category": "structure",
       "positions": {},
+      "scope": "order-service",
       "ext": {},
       "type": "dependency",
       "entities": [
@@ -5004,6 +5031,7 @@
       "description": "The classes and interfaces that one checkout uses, inside the order service.",
       "category": "structure",
       "positions": {},
+      "scope": "order-service",
       "ext": {},
       "type": "class",
       "entities": [

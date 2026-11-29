@@ -283,6 +283,17 @@ export class ModelIndex {
     })[0]
   }
 
+  /** The repository an entity's code is in: its own, else its nearest parent's. Undefined: the document's main repository. */
+  repositoryOf(entityId: string): string | undefined {
+    for (let e = this.entities.get(entityId), guard = 0; e && guard < 64; e = e.parent ? this.entities.get(e.parent) : undefined, guard++) if (e.repository) return e.repository
+    return undefined
+  }
+
+  /** Views that show the inside of an entity (their scope), to zoom into it. */
+  viewsInside(entityId: string): View[] {
+    return this.doc.views.filter((v) => v.scope === entityId)
+  }
+
   /** Views that tell a behavior's story. */
   viewsForBehavior(behaviorId: string): View[] {
     return this.doc.views.filter(

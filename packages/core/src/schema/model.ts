@@ -20,6 +20,7 @@ export const SourceRef = object({
   path: z.string(),
   line: z.number().int().positive().optional(),
   symbol: z.string().optional(),
+  /** The repository the path is in, by its id in `project.repositories`. Default: the entity's repository. */
   repository: z.string().optional(),
 })
 export type SourceRef = z.infer<typeof SourceRef>
@@ -39,7 +40,9 @@ export const ExtensionKind = z.string().regex(/^[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*
 export const CoreEntityKind = z.enum([
   'person', // a human who uses the system
   'system', // a software system, often containing other entities
-  'web-app', // a user interface
+  'web-app', // a user interface in a browser
+  'mobile-app', // an app on a phone or a tablet (C4)
+  'desktop-app', // an app installed on a computer (C4)
   'service', // a deployable backend process
   'gateway', // an edge proxy or API gateway
   'database', // a relational or document store
@@ -92,6 +95,8 @@ export const Entity = object({
   description: z.string().optional(),
   /** Containment: a service inside a system, a module inside a service. */
   parent: Id.optional(),
+  /** The repository its code is in, by its id in `project.repositories`. Default: its parent's. */
+  repository: Id.optional(),
   technology: z.string().optional(),
   tags: z.array(z.string()).default([]),
   sourceRefs: z.array(SourceRef).default([]),

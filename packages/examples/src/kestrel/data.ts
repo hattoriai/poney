@@ -1,7 +1,6 @@
 import type { PoneyDocumentInput } from '@hattoriai/poney-core'
 
 type M = NonNullable<PoneyDocumentInput['model']>
-const REPO = 'github.com/kestrel/commerce'
 
 const id = { name: 'id', type: 'uuid', primaryKey: true }
 const createdAt = { name: 'created_at', type: 'timestamptz' }
@@ -16,7 +15,7 @@ export const dataTypes: NonNullable<M['dataTypes']> = [
     summary: 'One row per customer account.',
     ownedBy: 'auth-service',
     storedIn: 'identity-db',
-    sourceRefs: [{ path: 'services/auth/migrations/0001_users.sql', repository: REPO }],
+    sourceRefs: [{ path: 'services/auth/migrations/0001_users.sql' }],
     fields: [
       id,
       { name: 'email', type: 'citext', unique: true, description: 'Case-insensitive sign-in email.' },
@@ -81,7 +80,7 @@ export const dataTypes: NonNullable<M['dataTypes']> = [
     summary: 'One row per order, with its totals and lifecycle status.',
     ownedBy: 'order-service',
     storedIn: 'order-db',
-    sourceRefs: [{ path: 'services/orders/migrations/0001_orders.sql', repository: REPO }],
+    sourceRefs: [{ path: 'services/orders/migrations/0001_orders.sql' }],
     fields: [
       id,
       { name: 'number', type: 'text', unique: true, description: 'Customer-facing number, e.g. K-48213.' },
@@ -268,7 +267,7 @@ export const dataTypes: NonNullable<M['dataTypes']> = [
     name: 'OrderConfirmed',
     summary: 'Published when an order is paid. Starts fulfilment and email.',
     ownedBy: 'order-service',
-    sourceRefs: [{ path: 'services/orders/internal/domain/events.go', line: 12, symbol: 'OrderConfirmed', repository: REPO }],
+    sourceRefs: [{ path: 'services/orders/internal/domain/events.go', line: 12, symbol: 'OrderConfirmed' }],
     fields: [
       { name: 'order_id', type: 'uuid' },
       { name: 'number', type: 'string' },
