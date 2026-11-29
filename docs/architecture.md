@@ -87,6 +87,11 @@ When you rename a service in Studio, the edit goes through the same command API 
 
 The hub is a local HTTP server on `127.0.0.1`. It saves the open document, watches its file for edits and sends updates to connected Studio windows using server-sent events. It also carries questions and replies between Studio and the agent. `poney studio` starts a hub. The MCP server connects to an existing hub or starts one of its own. The implementation lives in `packages/agent/src/live`.
 
+- **The protocol** (`live/protocol.ts`) gives each route with what it takes and what it answers (`HubRoutes`), and each server-sent event with its data (`HubEvents`). The hub, the MCP server's link (`RemoteLive`) and Studio all use these types.
+- **Studio uses the hub only through a `HubConnection`** (`apps/studio/src/features/hub.ts`). `httpHub` is the connection to the server that serves the page. Any server that answers the protocol can take its place.
+- **The hub keeps documents in a `DocumentStore`** (`live/store.ts`). `DocumentFiles` reads, writes, lists, watches and deletes `.poney` files only through the store. The hub uses `diskStore`, and the tests also use `memoryStore`. Workspace files (`.poney-workspace`) and Git stay on the disk.
+- **Edits and messages can name an author.** `execute(history, command, author)` keeps an `Author` on each history entry, and a person's message can have an `author`. A hub on one computer has one person, so it leaves the author out.
+
 A project is a folder. For a file in `<folder>/docs/poney/`, the project is that folder; for another file, it is the Git repository the file is in. Each project has its own conversation.
 
 The **agent pool** (`packages/agent/src/agents/pool.ts`) runs the agents that Studio starts: one for each project, and at most two at a time. When a project opens, its agent answers the person; an agent in another project finishes its answer in that project's conversation. Above the limit, the agent used longest ago stops, unless it works or waits for the person. Only the hub that `poney studio` starts begins the default agent by itself; a hub that an MCP server starts leaves the questions to that agent.

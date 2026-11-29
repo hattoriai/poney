@@ -7,21 +7,15 @@ import { existsSync, mkdirSync, readdirSync, realpathSync, statSync } from 'node
 import { homedir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { promisify } from 'node:util'
+import type { FolderListing } from '../live/protocol'
 
 const run = promisify(execFile)
 
 /** Where cloned repositories go. */
 export const CLONES = join(homedir(), '.poney', 'workspaces')
 
-export interface Folder {
-  path: string
-  parent?: string
-  /** True when the folder is a Git repository. */
-  git: boolean
-  folders: { name: string; path: string; git: boolean }[]
-  /** Poney documents in the folder. */
-  files: { name: string; path: string }[]
-}
+/** A folder and what is in it, for a folder picker. */
+export type Folder = FolderListing
 
 const isGit = (dir: string) => existsSync(join(dir, '.git'))
 

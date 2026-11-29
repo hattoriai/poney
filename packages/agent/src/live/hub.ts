@@ -9,6 +9,7 @@ import { isPoneyHub, LocalLive, RemoteLive, type LiveApi } from './api'
 import { LiveServer } from './server'
 import { LiveState } from './state'
 import { DocumentFiles } from './files'
+import type { DocumentStore } from './store'
 import { mcpCommand } from '../paths'
 
 
@@ -20,13 +21,16 @@ export interface Hub {
   agents: AgentPool
 }
 
-/** `autoStart`: start the default agent by itself when a project opens (`poney studio`; not a hub an MCP server starts). */
-export async function startHub(port?: number, options: { autoStart?: boolean } = {}): Promise<Hub> {
+/**
+ * `autoStart`: start the default agent by itself when a project opens (`poney studio`; not a hub an MCP server starts).
+ * `store`: where documents are kept; the disk by default.
+ */
+export async function startHub(port?: number, options: { autoStart?: boolean; store?: DocumentStore } = {}): Promise<Hub> {
   const state = new LiveState()
   let server: LiveServer | undefined
   // The MCP server an agent started by the Studio runs to reach this hub.
   const agents = new AgentPool(state, () => ({ ...mcpCommand(), command: process.execPath, hubUrl: server!.url, hubToken: server!.token }), undefined, undefined, undefined, options.autoStart)
-  const files = new DocumentFiles(state)
+  const files = new DocumentFiles(state, options.store)
   server = new LiveServer(state, agents, files)
   await server.start(port)
   return { state, files, server, live: new LocalLive(state, server, files), agents }

@@ -26,6 +26,11 @@ Every package in this repository has the same version. The format has its own ve
 - `poney --help`, `poney <command> --help` and `poney help <command>` show the usage. Before, `poney <command> --help` stopped with an error.
 - An unknown or incomplete option shows a short message and the command's usage, with no stack trace.
 
+### Packages
+
+- `@hattoriai/poney/live` exports the hub's protocol: `HubRoutes` gives each route with what it takes and what it answers, and `HubEvents` gives each server-sent event with its data.
+- `execute` in `@hattoriai/poney-core` takes an optional `Author`, and each history entry keeps it through undo and redo. A person's message in the conversation can also have an `author`.
+
 ## 0.5.0
 
 ### Poney Studio

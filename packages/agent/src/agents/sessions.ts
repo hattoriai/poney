@@ -6,9 +6,10 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { poneyHome } from '../home'
+import type { AgentChoice } from '../live/protocol'
 
 /** An agent as the Studio names it: a known one by id, or one the person added by command. */
-export type AgentChoice = { providerId: string } | { custom: { name: string; command: string } }
+export type { AgentChoice }
 
 export interface DefaultAgent {
   agent: AgentChoice

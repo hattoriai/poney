@@ -61,6 +61,17 @@ describe('commands', () => {
     h = redo(h)
     expect(h.present.model.entities.find((e) => e.id === 'redis')?.technology).toBe('Valkey 8')
   })
+
+  it('keeps who made an edit through undo and redo', () => {
+    const author = { id: 'ana', name: 'Ana' }
+    let h = execute(createHistory(load()), { type: 'entity.update', id: 'redis', changes: { technology: 'Valkey 8' } }, author)
+    expect(h.past[0].author).toEqual(author)
+    h = undo(h)
+    expect(h.future[0].author).toEqual(author)
+    h = redo(h)
+    expect(h.past[0].author).toEqual(author)
+    expect(execute(h, { type: 'entity.update', id: 'redis', changes: { technology: 'Redis 7' } }).past[1]).not.toHaveProperty('author')
+  })
 })
 
 describe('walkthrough.setText', () => {

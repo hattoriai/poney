@@ -5,10 +5,13 @@
  * agent or from the person in the Studio, is saved to it; a change to the
  * file on disk (an agent, git pull, an editor) shows in the Studio. A folder
  * an agent works in gets its file in docs/poney/, made when there is
- * something to keep.
+ * something to keep. Documents are read and written through a DocumentStore:
+ * the disk, unless the hub gives another one.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, unlinkSync, watch, writeFileSync, type FSWatcher } from 'node:fs'
+// Workspace files (.poney-workspace) and Git stay on this computer; documents go through the store.
+import { existsSync, mkdirSync, realpathSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
+import { diskStore, type DocumentStore } from './store'
 import { check } from '../ops'
 import { changeMemory, readMemory } from './memory'
 import { checkFolder } from '../agents/workspace'
@@ -33,15 +36,15 @@ function repositoryOf(dir: string): string | undefined {
  * one project whatever path names it: for <root>/docs/poney/<name>.poney the
  * project is <root>; else the git repository the file is in; else none.
  */
-export function projectOf(path: string): { root?: string; file: string } {
+export function projectOf(path: string, store: DocumentStore = diskStore): { root?: string; file: string } {
   const inDocs = /^(.*)\/docs\/poney\/([^/]+\.poney)$/
-  if (!existsSync(path)) {
+  if (!store.exists(path)) {
     // A file not written yet: its folder is the project when that folder exists.
     const m = inDocs.exec(path)
-    const root = m && existsSync(m[1]) ? realpathSync(m[1]) : undefined
+    const root = m && store.exists(m[1]) ? store.real(m[1]) : undefined
     return { root, file: root ? join(root, 'docs', 'poney', m![2]) : path }
   }
-  const file = realpathSync(path)
+  const file = store.real(path)
   return { root: inDocs.exec(file)?.[1] ?? repositoryOf(dirname(file)), file }
 }
 
@@ -49,11 +52,11 @@ export function projectOf(path: string): { root?: string; file: string } {
 export const workspaceFile = (w: Folder) => join(w.cwd, 'docs', 'poney', `${w.id}.poney`)
 
 /** A document's entry in a list: its id and name, or why it is not a valid document. */
-function entryFor(path: string): WorkspaceDocument {
+function entryFor(path: string, store: DocumentStore): WorkspaceDocument {
   const fallback = { path, id: basename(path, '.poney'), name: basename(path, '.poney') }
-  if (!existsSync(path)) return { ...fallback, invalid: 'The file is missing.' }
+  if (!store.exists(path)) return { ...fallback, invalid: 'The file is missing.' }
   try {
-    const text = readFileSync(path, 'utf8')
+    const text = store.read(path)
     const { result, report } = check({ text })
     const project = (JSON.parse(text) as { project?: { id?: string; name?: string } }).project
     const entry = { path, id: project?.id ?? fallback.id, name: project?.name ?? fallback.name }
@@ -64,17 +67,17 @@ function entryFor(path: string): WorkspaceDocument {
 }
 
 /** The documents of a folder: the .poney files in its docs/poney/, by name. */
-export function documentsIn(cwd: string): WorkspaceDocument[] {
+export function documentsIn(cwd: string, store: DocumentStore = diskStore): WorkspaceDocument[] {
   const dir = join(cwd, 'docs', 'poney')
-  const names = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.poney')).sort() : []
-  return names.map((f) => entryFor(join(dir, f)))
+  const names = store.list(dir).filter((f) => f.endsWith('.poney')).sort()
+  return names.map((f) => entryFor(join(dir, f), store))
 }
 
 /** The documents of a workspace: a saved one's list, else its folder's docs/poney/. */
-export function documentsOf(w: Workspace): WorkspaceDocument[] {
+export function documentsOf(w: Workspace, store: DocumentStore = diskStore): WorkspaceDocument[] {
   // A saved workspace lists its documents; a document opened alone has only itself; a folder has its docs/poney/.
-  if (w.documents) return w.documents.map(entryFor)
-  return w.folders[0] ? documentsIn(w.folders[0].cwd) : []
+  if (w.documents) return w.documents.map((d) => entryFor(d, store))
+  return w.folders[0] ? documentsIn(w.folders[0].cwd, store) : []
 }
 
 /** The id and empty document a workspace starts with when it has no document. */
@@ -85,13 +88,8 @@ function starter(w: Workspace): { id: string; document: unknown } {
 }
 
 /** The same file, whatever path names it. */
-function sameFile(a: string, b: string): boolean {
-  if (a === b) return true
-  try {
-    return realpathSync(a) === realpathSync(b)
-  } catch {
-    return false
-  }
+function sameFile(a: string, b: string, store: DocumentStore): boolean {
+  return a === b || (store.exists(a) && store.exists(b) && store.real(a) === store.real(b))
 }
 
 /** The document shown last in each workspace, kept in the Poney home, so a workspace with several documents opens the one the person was reading. */
@@ -106,9 +104,9 @@ export interface AgentOpened {
 }
 
 /** Why a file that exists is not a valid document (a merge conflict, a bad edit); undefined when it is missing or valid. */
-function invalidFile(path: string): string | undefined {
-  if (!existsSync(path)) return undefined
-  const { result, report } = check({ text: readFileSync(path, 'utf8') })
+function invalidFile(path: string, store: DocumentStore): string | undefined {
+  if (!store.exists(path)) return undefined
+  const { result, report } = check({ text: store.read(path) })
   return result?.ok ? undefined : report.split('\n')[0] || 'Not a valid document.'
 }
 
@@ -119,8 +117,8 @@ export const NOT_SAVED = "The project's file is not a valid document. Not saved.
 const ALONE = 'This is a document opened alone, with one document. To add documents, save it as a workspace (Save the workspace… in the document menu).'
 
 /** The refusal when a workspace has several documents and none is shown. */
-function chooseOne(w: Workspace): string {
-  const list = documentsOf(w).map((d) => `${d.path} (${d.name})`)
+function chooseOne(w: Workspace, store: DocumentStore): string {
+  const list = documentsOf(w, store).map((d) => `${d.path} (${d.name})`)
   return `Not opened: the workspace "${w.name}" has several documents, and none is shown. Give \`file\`: one of ${list.join(', ')}, or a new path in docs/poney/.`
 }
 
@@ -130,7 +128,7 @@ const isEmpty = (doc: unknown) => {
 }
 
 export class DocumentFiles {
-  private watcher?: FSWatcher
+  private watcher?: { close(): void }
   /** What this process wrote last, so its own writes are not read back as changes. */
   private written?: string
   private timer?: ReturnType<typeof setTimeout>
@@ -141,10 +139,13 @@ export class DocumentFiles {
   /** The file each workspace showed last, by workspace key. */
   private tied = readLast()
   /** Watches what lists the open workspace's documents (its file, or its folder's docs/poney/), so the list stays true. */
-  private dirWatcher?: { dir: string; watcher?: FSWatcher }
+  private dirWatcher?: { dir: string; watcher?: { close(): void } }
   private listTimer?: ReturnType<typeof setTimeout>
 
-  constructor(private readonly state: LiveState) {
+  constructor(
+    private readonly state: LiveState,
+    readonly store: DocumentStore = diskStore,
+  ) {
     state.on('document', (_rev, doc, source) => {
       if (source === 'agent') this.save(doc)
     })
@@ -162,23 +163,25 @@ export class DocumentFiles {
     writeLast(this.tied)
   }
 
+  /** The documents of a workspace, as this store holds them. */
+  documentsOf(w: Workspace): WorkspaceDocument[] {
+    return documentsOf(w, this.store)
+  }
+
   /** Sends the open workspace's documents, and the one shown, to the Studio. */
   refresh(): void {
     const w = this.state.workspace
-    this.state.setDocuments({ documents: w ? documentsOf(w) : [], shown: this.state.file ?? null })
+    this.state.setDocuments({ documents: w ? this.documentsOf(w) : [], shown: this.state.file ?? null })
     const dir = w?.file ?? (w && !w.documents && w.folders[0] ? join(w.folders[0].cwd, 'docs', 'poney') : undefined)
-    if (this.dirWatcher?.dir === dir && (this.dirWatcher?.watcher || !dir || !existsSync(dir))) return
+    if (this.dirWatcher?.dir === dir && (this.dirWatcher?.watcher || !dir || !this.store.exists(dir))) return
     this.dirWatcher?.watcher?.close()
     this.dirWatcher = dir ? { dir } : undefined
-    if (!dir || !existsSync(dir)) return
-    try {
-      this.dirWatcher!.watcher = watch(dir, () => {
-        clearTimeout(this.listTimer)
-        this.listTimer = setTimeout(() => this.reread(), 150)
-      })
-    } catch {
-      /* the list is then read again on the next change here */
-    }
+    if (!dir || !this.store.exists(dir)) return
+    // When the store cannot watch, the list is read again on the next change here.
+    this.dirWatcher!.watcher = this.store.watch(dir, () => {
+      clearTimeout(this.listTimer)
+      this.listTimer = setTimeout(() => this.reread(), 150)
+    })
   }
 
   /** A change on disk: a saved workspace's file is read again (an editor, git pull); then the list. */
@@ -223,13 +226,12 @@ export class DocumentFiles {
     const title = name.trim()
     if (!title) throw new Error('Give the document a name.')
     const dir = join(first.cwd, 'docs', 'poney')
-    const taken = new Set([...documentsOf(w), ...documentsIn(first.cwd)].map((d) => d.id))
+    const taken = new Set([...this.documentsOf(w), ...documentsIn(first.cwd, this.store)].map((d) => d.id))
     const base = slug(title)
     let id = base
-    for (let n = 2; taken.has(id) || existsSync(join(dir, `${id}.poney`)); n++) id = `${base}-${n}`
+    for (let n = 2; taken.has(id) || this.store.exists(join(dir, `${id}.poney`)); n++) id = `${base}-${n}`
     const path = join(dir, `${id}.poney`)
-    mkdirSync(dir, { recursive: true })
-    writeFileSync(path, `${JSON.stringify(emptyDocument(id, title, ''), null, 2)}\n`)
+    this.store.write(path, `${JSON.stringify(emptyDocument(id, title, ''), null, 2)}\n`)
     this.adopt(path)
     this.load(path, first.cwd)
     return path
@@ -265,10 +267,10 @@ export class DocumentFiles {
     if (!w) throw new Error('Open a workspace first.')
     if (!file.endsWith('.poney-workspace')) throw new Error('The file must end in .poney-workspace.')
     if (!w.folders.length) throw new Error('Add a folder first.')
-    if (existsSync(file) && !sameFile(file, w.file ?? '')) throw new Error(`"${file}" exists already.`)
-    const documents = documentsOf(w).map((d) => d.path)
+    if (existsSync(file) && !sameFile(file, w.file ?? '', diskStore)) throw new Error(`"${file}" exists already.`)
+    const documents = this.documentsOf(w).map((d) => d.path)
     const shown = this.state.file
-    if (shown && !documents.includes(shown) && existsSync(shown)) documents.push(shown)
+    if (shown && !documents.includes(shown) && this.store.exists(shown)) documents.push(shown)
     mkdirSync(dirname(file), { recursive: true })
     writeWorkspace({ ...w, name: name?.trim() || w.name, file, documents })
     // A document opened alone, or an untitled workspace, is in the saved file now.
@@ -289,15 +291,15 @@ export class DocumentFiles {
     const w = this.state.workspace
     const doc = this.state.file
     if (!w) {
-      if (!doc || !existsSync(doc)) throw new Error('Open a document or a workspace first.')
+      if (!doc || !this.store.exists(doc)) throw new Error('Open a document or a workspace first.')
       const cwd = checkFolder(path)
       setAttached(doc, [cwd])
       return { workspace: documentWorkspace(doc, [cwd]) }
     }
     const folder = folderAt(checkFolder(path))
     if (w.folders.some((f) => f.cwd === folder.cwd)) return { workspace: w }
-    const documents = documentsOf(w).map((d) => d.path)
-    for (const d of documentsIn(folder.cwd)) if (!documents.includes(d.path)) documents.push(d.path)
+    const documents = this.documentsOf(w).map((d) => d.path)
+    for (const d of documentsIn(folder.cwd, this.store)) if (!documents.includes(d.path)) documents.push(d.path)
     if (w.file || isUntitled(w)) {
       const folders = [...w.folders, folder]
       const next = { ...w, name: w.file ? w.name : untitledName(w, folders), folders, documents }
@@ -356,41 +358,40 @@ export class DocumentFiles {
     if (background) {
       const saved = this.saveFor(space!, document, target)
       if (saved === 'invalid') return { refused: NOT_SAVED }
-      if (saved === 'nofile') return { refused: chooseOne(space!) }
+      if (saved === 'nofile') return { refused: chooseOne(space!, this.store) }
       if (saved === 'saved') this.state.put({ from: 'notice', text: `The agent saved “${name}”. It shows when you open this workspace.`, tone: 'info' }, options.project)
       return { saved: true }
     }
-    if (!target || (this.state.file && sameFile(target, this.state.file))) {
-      if (space && !this.state.shown()) return { refused: chooseOne(space) }
+    if (!target || (this.state.file && sameFile(target, this.state.file, this.store))) {
+      if (space && !this.state.shown()) return { refused: chooseOne(space, this.store) }
       return { revision: this.state.open(document) }
     }
     // A document opened alone is one document: another one needs a saved workspace.
     if (space?.key.startsWith(DOCUMENT_KEY)) return { refused: `Not opened: ${ALONE}` }
-    if (existsSync(target)) {
+    if (this.store.exists(target)) {
       const saved = this.saveInto(target, document)
       if (saved === 'invalid') return { refused: NOT_SAVED }
       if (saved === 'saved') this.state.put({ from: 'notice', text: `The agent saved “${name}”. Select it in the document menu to see it.`, tone: 'info' })
       return { saved: true }
     }
     // A new document: it keeps its own id, unless another document of the workspace has it.
-    const root = projectOf(target).root
-    const taken = new Set([...(space ? documentsOf(space) : []), ...(root ? documentsIn(root) : [])].map((d) => d.id))
+    const root = projectOf(target, this.store).root
+    const taken = new Set([...(space ? this.documentsOf(space) : []), ...(root ? documentsIn(root, this.store) : [])].map((d) => d.id))
     const own = (document as { project?: { id?: string } } | null)?.project?.id
     const id = own && !taken.has(own) ? own : slug(basename(target, '.poney'))
-    mkdirSync(dirname(target), { recursive: true })
-    writeFileSync(target, `${JSON.stringify(withIdentity(document, { id }), null, 2)}\n`)
-    this.adopt(realpathSync(target))
-    this.load(realpathSync(target), root)
+    this.store.write(target, `${JSON.stringify(withIdentity(document, { id }), null, 2)}\n`)
+    this.adopt(this.store.real(target))
+    this.load(this.store.real(target), root)
     return { revision: this.state.shown()?.revision }
   }
 
   /** Writes a document into an existing document's file, keeping that file's id. Nothing over a file that is not a valid document. */
   private saveInto(path: string, doc: unknown): 'saved' | 'unchanged' | 'invalid' {
-    if (invalidFile(path)) return 'invalid'
-    const id = (JSON.parse(readFileSync(path, 'utf8')) as { project?: { id?: string } }).project?.id
+    if (invalidFile(path, this.store)) return 'invalid'
+    const id = (JSON.parse(this.store.read(path)) as { project?: { id?: string } }).project?.id
     const text = `${JSON.stringify(id ? withIdentity(doc, { id }) : doc, null, 2)}\n`
-    if (readFileSync(path, 'utf8') === text) return 'unchanged'
-    writeFileSync(path, text)
+    if (this.store.read(path) === text) return 'unchanged'
+    this.store.write(path, text)
     this.refresh()
     return 'saved'
   }
@@ -400,8 +401,8 @@ export class DocumentFiles {
    * A file in docs/poney/ that was never written, with the document it holds (`given`, as a Studio gives it back to a hub that restarted), opens its project with that document.
    */
   open(path: string, given?: unknown): void {
-    const { root, file } = projectOf(path)
-    if (!existsSync(file) && root && given !== undefined) {
+    const { root, file } = projectOf(path, this.store)
+    if (!this.store.exists(file) && root && given !== undefined) {
       // Nothing is saved over another file meanwhile; the project then ties its own file, and the document stays.
       this.tie(undefined)
       this.state.open(given, 'file')
@@ -417,12 +418,12 @@ export class DocumentFiles {
    */
   delete(path: string, project?: string): void {
     if (!path.endsWith('.poney')) throw new Error('Only a .poney file can be deleted.')
-    if (!existsSync(path)) throw new Error(`"${path}" does not exist.`)
-    const file = realpathSync(path)
-    const invalid = invalidFile(file)
+    if (!this.store.exists(path)) throw new Error(`"${path}" does not exist.`)
+    const file = this.store.real(path)
+    const invalid = invalidFile(file, this.store)
     if (invalid) throw new Error(`"${path}" is not a valid Poney document. It was not deleted.`)
-    if (project !== undefined && (JSON.parse(readFileSync(file, 'utf8')) as { project?: { id?: string } }).project?.id !== project) throw new Error(`"${path}" holds another document. It was not deleted.`)
-    if (this.state.file && existsSync(this.state.file) && realpathSync(this.state.file) === file) this.tie(undefined)
+    if (project !== undefined && (JSON.parse(this.store.read(file)) as { project?: { id?: string } }).project?.id !== project) throw new Error(`"${path}" holds another document. It was not deleted.`)
+    if (this.state.file && this.store.exists(this.state.file) && this.store.real(this.state.file) === file) this.tie(undefined)
     let forgot = false
     for (const [root, tied] of this.tied)
       if (tied === file || tied === path) {
@@ -430,7 +431,7 @@ export class DocumentFiles {
         forgot = true
       }
     if (forgot) writeLast(this.tied)
-    unlinkSync(file)
+    this.store.remove(file)
     this.refresh()
   }
 
@@ -440,9 +441,9 @@ export class DocumentFiles {
    */
   fileOf(w: Workspace): string | undefined {
     const tied = this.tied.get(w.key)
-    if (tied && existsSync(tied) && (!w.file || w.documents?.includes(tied))) return tied
+    if (tied && this.store.exists(tied) && (!w.file || w.documents?.includes(tied))) return tied
     if (!w.file && w.documents?.length) return w.documents[0]
-    const found = documentsOf(w).filter((d) => existsSync(d.path))
+    const found = this.documentsOf(w).filter((d) => this.store.exists(d.path))
     if (found.length === 1) return found[0].path
     if (found.length === 0) {
       // An untitled workspace with no document shows none; a folder starts its own.
@@ -471,7 +472,7 @@ export class DocumentFiles {
   }
 
   private load(path: string, root: string | undefined) {
-    const text = readFileSync(path, 'utf8')
+    const text = this.store.read(path)
     const { result, report } = check({ text })
     if (!result?.ok) throw new Error(`"${path}" is not a valid Poney document.\n${report}`)
     const doc = JSON.parse(text) as { project?: { id?: string } }
@@ -505,13 +506,13 @@ export class DocumentFiles {
       return this.refresh()
     }
     // An untitled workspace shows the document the person read last in it, else none: adding folders opens nothing.
-    const path = isUntitled(w) ? (this.tied.get(w.key) && existsSync(this.tied.get(w.key)!) ? this.tied.get(w.key) : undefined) : this.fileOf(w)
+    const path = isUntitled(w) ? (this.tied.get(w.key) && this.store.exists(this.tied.get(w.key)!) ? this.tied.get(w.key) : undefined) : this.fileOf(w)
     if (!path) {
       this.tie(undefined)
       this.state.clear()
       return this.refresh()
     }
-    if (existsSync(path)) {
+    if (this.store.exists(path)) {
       try {
         return this.load(path, first?.cwd)
       } catch (e) {
@@ -533,7 +534,7 @@ export class DocumentFiles {
     this.project = project
     this.state.setFile(path)
     if (!path) return
-    if (existsSync(path)) this.watch(path)
+    if (this.store.exists(path)) this.watch(path)
   }
 
   /**
@@ -543,16 +544,15 @@ export class DocumentFiles {
   saveFor(w: Workspace, doc: unknown, file?: string): 'saved' | 'unchanged' | 'invalid' | 'nofile' {
     const path = file ?? this.fileOf(w)
     if (!path) return 'nofile'
-    if (invalidFile(path)) return 'invalid'
+    if (invalidFile(path, this.store)) return 'invalid'
     // Into an existing document, with its id; a new one keeps its own id when it names the file, else takes the workspace's.
-    const existing = existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as { project?: { id?: string } }).project?.id : undefined
+    const existing = this.store.exists(path) ? (JSON.parse(this.store.read(path)) as { project?: { id?: string } }).project?.id : undefined
     const own = (doc as { project?: { id?: string } } | null)?.project?.id
     const into = withIdentity(doc, { id: existing ?? (file && own ? own : starter(w).id), name: w.name })
     if (isEmpty(into)) return 'unchanged'
     const text = `${JSON.stringify(into, null, 2)}\n`
-    if (existsSync(path) && readFileSync(path, 'utf8') === text) return 'unchanged'
-    mkdirSync(dirname(path), { recursive: true })
-    writeFileSync(path, text)
+    if (this.store.exists(path) && this.store.read(path) === text) return 'unchanged'
+    this.store.write(path, text)
     // A new document of a saved workspace joins its list.
     if (w.file && !w.documents?.includes(path)) writeWorkspace({ ...w, file: w.file, documents: [...(w.documents ?? []), path] })
     return 'saved'
@@ -561,9 +561,9 @@ export class DocumentFiles {
   /** The document saved in a project's file: none when the file is missing, `invalid` when it is not a valid document. */
   savedFor(w: Workspace): { document?: unknown; invalid?: string } {
     const path = this.fileOf(w)
-    if (!path || !existsSync(path)) return {}
-    const invalid = invalidFile(path)
-    return invalid ? { invalid } : { document: JSON.parse(readFileSync(path, 'utf8')) }
+    if (!path || !this.store.exists(path)) return {}
+    const invalid = invalidFile(path, this.store)
+    return invalid ? { invalid } : { document: JSON.parse(this.store.read(path)) }
   }
 
   /** Writes the document to its file, unless it is empty or unchanged. */
@@ -578,19 +578,18 @@ export class DocumentFiles {
       this.tie(workspaceFile(w), w.id)
       return this.save(doc)
     }
-    const first = !existsSync(path)
+    const first = !this.store.exists(path)
     const text = `${JSON.stringify(doc, null, 2)}\n`
     if (text === this.written) return
     // A file that changed on disk into something that is not a document (a merge conflict, a bad edit) is the person's to fix.
-    if (existsSync(path) && readFileSync(path, 'utf8') !== this.written && invalidFile(path)) {
+    if (this.store.exists(path) && this.store.read(path) !== this.written && invalidFile(path, this.store)) {
       if (this.refused !== path) this.state.put({ from: 'notice', text: `${path} is not a valid document. Not saved.`, tone: 'error' })
       this.refused = path
       return
     }
     this.refused = undefined
-    mkdirSync(dirname(path), { recursive: true })
     this.written = text
-    writeFileSync(path, text)
+    this.store.write(path, text)
     if (first) this.adopt(path)
     if (!this.watcher) {
       this.watch(path)
@@ -600,11 +599,11 @@ export class DocumentFiles {
 
   /** Changes on disk show in the Studio; a file that no longer reads as a document is reported, not opened. */
   private watch(path: string) {
-    this.watcher = watch(path, () => {
+    this.watcher = this.store.watch(path, () => {
       clearTimeout(this.timer)
       this.timer = setTimeout(() => {
-        if (this.state.file !== path || !existsSync(path)) return
-        const text = readFileSync(path, 'utf8')
+        if (this.state.file !== path || !this.store.exists(path)) return
+        const text = this.store.read(path)
         if (text === this.written) return
         const { result, report } = check({ text })
         if (!result?.ok) return void this.state.put({ from: 'notice', text: `${path} changed on disk but is not a valid document: ${report.split('\n')[0]}`, tone: 'error' })

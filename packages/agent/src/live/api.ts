@@ -5,28 +5,11 @@
  */
 import type { LiveState } from './state'
 import type { DocumentFiles } from './files'
-import type { Message, Place, StudioState, WorkspaceDocuments } from './types'
+import type { Message, Place } from './types'
+import type { HubRoute, LiveRead, Opened, Questions, RouteInput, RouteReply } from './protocol'
 import { hubAuthorization } from './token'
 
-export interface LiveRead {
-  viewers: number
-  studio?: StudioState
-  /** The document the person is looking at. */
-  current?: unknown
-  thread: Message[]
-  /** The project's file exists but is not a valid document. */
-  invalid?: string
-  /** The open folder: its documents, and the one shown (its path). */
-  workspace?: WorkspaceDocuments & { folder: string; folders?: string[] }
-}
-
-/** What opening a document did. `saved`: kept in its project, not shown. `refused`: why nothing was saved. */
-export interface Opened {
-  revision: number
-  viewers: number
-  saved?: boolean
-  refused?: string
-}
+export type { LiveRead, Opened }
 
 export interface LiveApi {
   /** Where the person opens the Studio. */
@@ -35,7 +18,7 @@ export interface LiveApi {
   open(document: unknown, file?: string): Promise<Opened>
   read(): Promise<LiveRead>
   /** `answeredInStudio`: an agent the Studio started takes the questions, so there is nothing to wait for. */
-  waitForQuestions(timeoutMs: number): Promise<{ questions: Extract<Message, { from: 'person' }>[]; viewers: number; place?: Place; answeredInStudio?: boolean }>
+  waitForQuestions(timeoutMs: number): Promise<Questions>
   reply(text: string, extra?: Place & { inReplyTo?: number }): Promise<Message>
 }
 
@@ -73,30 +56,32 @@ export class RemoteLive implements LiveApi {
   get studioUrl() {
     return `${this.url}/`
   }
-  private async call<T>(path: string, init?: { method?: string; body?: unknown; timeoutMs?: number }): Promise<T> {
-    const res = await fetch(`${this.url}${path}`, {
-      method: init?.method ?? (init?.body === undefined ? 'GET' : 'POST'),
-      headers: { ...hubAuthorization(this.url), ...(init?.body === undefined ? {} : { 'content-type': 'application/json' }) },
-      body: init?.body === undefined ? undefined : JSON.stringify(init.body),
-      signal: AbortSignal.timeout(init?.timeoutMs ?? 30_000),
+  private async call<R extends HubRoute>(route: R, input: RouteInput<R>, timeoutMs = 30_000): Promise<RouteReply<R>> {
+    const [method, path] = route.split(' ')
+    const query = method === 'GET' && input ? new URLSearchParams(input as Record<string, string>).toString() : ''
+    const res = await fetch(`${this.url}${path}${query ? `?${query}` : ''}`, {
+      method,
+      headers: { ...hubAuthorization(this.url), ...(method === 'POST' ? { 'content-type': 'application/json' } : {}) },
+      body: method === 'POST' ? JSON.stringify(input) : undefined,
+      signal: AbortSignal.timeout(timeoutMs),
     })
     if (!res.ok) throw new Error(`The Poney hub at ${this.url} answered ${res.status}: ${await res.text()}`)
-    return (await res.json()) as T
+    return (await res.json()) as RouteReply<R>
   }
   open(document: unknown, file?: string) {
     // An agent the Studio started names its project: the hub shows the document only when that project is open.
     const project = process.env.PONEY_PROJECT
-    return this.call<Opened>('/api/live/open', { body: { document, ...(project ? { project } : {}), ...(file ? { file } : {}) } })
+    return this.call('POST /api/live/open', { document, ...(project ? { project } : {}), ...(file ? { file } : {}) })
   }
   read() {
     const project = process.env.PONEY_PROJECT
-    return this.call<LiveRead>(`/api/live/read${project ? `?project=${encodeURIComponent(project)}` : ''}`)
+    return this.call('GET /api/live/read', project ? { project } : {})
   }
   waitForQuestions(timeoutMs: number) {
-    return this.call<{ questions: Extract<Message, { from: 'person' }>[]; viewers: number; place?: Place; answeredInStudio?: boolean }>(`/api/live/wait?timeout=${timeoutMs}`, { timeoutMs: timeoutMs + 10_000 })
+    return this.call('GET /api/live/wait', { timeout: String(timeoutMs) }, timeoutMs + 10_000)
   }
   reply(text: string, extra: Place & { inReplyTo?: number } = {}) {
-    return this.call<Message>('/api/live/reply', { body: { text, ...extra } })
+    return this.call('POST /api/live/reply', { text, ...extra })
   }
 }
 

@@ -3,6 +3,9 @@
  * it (over MCP or ACP), and Poney Studio. Plain JSON: the Studio reads them as
  * they come over HTTP.
  */
+import type { Author } from '@hattoriai/poney-core'
+
+export type { Author }
 
 /** What the person is doing in the Studio, as it last reported. */
 export interface StudioState {
@@ -48,7 +51,7 @@ export interface Place {
  * - `notice`: a line from Poney itself (connected, stopped, failed).
  */
 export type Message =
-  | (Place & { id: number; at: string; from: 'person'; text: string })
+  | (Place & { id: number; at: string; from: 'person'; text: string; author?: Author })
   | (Place & { id: number; at: string; from: 'agent'; text: string; inReplyTo?: number; done?: boolean })
   | { id: number; at: string; from: 'tool'; title: string; status: 'pending' | 'in_progress' | 'completed' | 'failed'; kind?: string }
   | { id: number; at: string; from: 'permission'; title: string; options: { id: string; name: string; kind: string }[]; chosen?: string }
@@ -140,3 +143,5 @@ export interface WorkspaceDocuments {
   documents: WorkspaceDocument[]
   shown: string | null
 }
+
+export type * from './protocol'
