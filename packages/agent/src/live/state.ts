@@ -15,8 +15,8 @@ import { folderWorkspace, type Workspace } from './workspace-file'
 /** Answers the person's questions: an agent the Studio started. */
 export type Responder = (question: Extract<Message, { from: 'person' }>) => void
 
-/** Where a document came from: an agent or the Studio, its file on disk, or a workspace that starts empty. */
-export type Source = 'agent' | 'file' | 'workspace'
+export type { Source } from './protocol'
+import type { Source } from './protocol'
 
 interface Events {
   document: [revision: number, document: unknown, source: Source]

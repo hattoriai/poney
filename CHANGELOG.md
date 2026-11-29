@@ -2,7 +2,7 @@
 
 Every package in this repository has the same version. The format has its own version, in `poneyVersion` (see [spec/SPEC.md](spec/SPEC.md)).
 
-## 0.5.1
+## Unreleased
 
 ### Security
 
@@ -25,6 +25,11 @@ Every package in this repository has the same version. The format has its own ve
 - `poney render` and the MCP tool `poney_render` make a PNG at twice the size of the SVG, as documented. Before, the PNG had the size of the SVG.
 - `poney --help`, `poney <command> --help` and `poney help <command>` show the usage. Before, `poney <command> --help` stopped with an error.
 - An unknown or incomplete option shows a short message and the command's usage, with no stack trace.
+
+### Packages
+
+- `@hattoriai/poney/live` exports the hub's protocol: `HubRoutes` gives each route with what it takes and what it answers, and `HubEvents` gives each server-sent event with its data.
+- `execute` in `@hattoriai/poney-core` takes an optional `Author`, and each history entry keeps it through undo and redo. A person's message in the conversation can also have an `author`.
 
 ## 0.5.0
 

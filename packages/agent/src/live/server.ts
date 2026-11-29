@@ -27,12 +27,11 @@ import { providerFor, type AgentPool } from '../agents/pool'
 import { builtInProviders, describeProvider } from '../agents/providers'
 import { cloneRepository, listFolders, searchFiles } from '../agents/workspace'
 import { checkProvider } from '../agents/check'
-import type { AgentChoice } from '../agents/sessions'
 import { check } from '../ops'
-import { documentsOf, type DocumentFiles } from './files'
+import type { DocumentFiles } from './files'
 
 
-import type { Place } from './types'
+import type { HubEvent, HubEvents, HubInfo, HubRoute, RouteInput, WorkspaceInfo } from './protocol'
 import { presentFolders, workspaceFor, workspaceToOpen, type Workspace } from './workspace-file'
 import { buildStamp } from './stamp'
 import { mcpCommand, studioDist } from '../paths'
@@ -52,7 +51,7 @@ const TYPES: Record<string, string> = {
 const NOT_VALID = "The project's file is not a valid document."
 
 /** The open workspace, as the Studio shows it. */
-const describe = (w: Workspace | undefined) => (w ? { key: w.key, name: w.name, file: w.file ?? null, folders: w.folders.map((f) => ({ path: f.cwd, name: f.name, ...(f.missing ? { missing: true } : {}) })) } : null)
+const describe = (w: Workspace | undefined): WorkspaceInfo | null => (w ? { key: w.key, name: w.name, file: w.file ?? null, folders: w.folders.map((f) => ({ path: f.cwd, name: f.name, ...(f.missing ? { missing: true } : {}) })) } : null)
 
 export class LiveServer {
   private server?: Server
@@ -71,8 +70,8 @@ export class LiveServer {
     private readonly agents?: AgentPool,
     private readonly files?: DocumentFiles,
   ) {
-    const send = (event: string, data: unknown) => {
-      const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`
+    const send = <E extends HubEvent>(event: E, data: HubEvents[E]) => {
+      const payload = sse(event, data)
       for (const c of this.clients) c.write(payload)
     }
     state.on('document', (revision, document, source) => send('document', { revision, document, source }))
@@ -176,7 +175,7 @@ export class LiveServer {
     switch (route) {
       /* Live document and conversation */
       case 'GET /api/live':
-        return json(res, 200, { poney: true, revision: s.shown()?.revision ?? 0, viewers: this.viewers, build: this.build, owner: this.owner })
+        return json(res, 200, { poney: true, revision: s.shown()?.revision ?? 0, viewers: this.viewers, build: this.build, owner: this.owner } satisfies HubInfo)
       case 'POST /api/live/stop':
         // Only a program on this machine (no browser page), and only a hub the dev server started, which another one replaces.
         if (req.headers.origin || this.owner !== 'dev' || !this.onStopRequest) return json(res, 403, { error: 'This hub does not stop on request.' })
@@ -186,10 +185,10 @@ export class LiveServer {
       case 'GET /api/live/events':
         return this.events(req, res)
       case 'POST /api/live/state':
-        s.report((await body(req)) as object)
+        s.report(await input<'POST /api/live/state'>(req))
         return void res.writeHead(204).end()
       case 'POST /api/live/open': {
-        const { document, project, file } = (await body(req)) as { document?: unknown; project?: string; file?: string }
+        const { document, project, file } = await input<'POST /api/live/open'>(req)
         if (document === undefined) return json(res, 400, { error: 'Give a document' })
         if (!this.files) {
           if ((project && project !== s.projectKey()) || file) return json(res, 400, { error: 'This hub cannot save documents.' })
@@ -205,7 +204,7 @@ export class LiveServer {
         if (project && project !== s.projectKey() && this.files) {
           const w = workspaceFor(project)
           const { document, invalid } = this.files.savedFor(w)
-          const workspace = { folder: w.folders[0].cwd, folders: w.folders.map((f) => f.cwd), documents: documentsOf(w), shown: this.files.fileOf(w) ?? null }
+          const workspace = { folder: w.folders[0].cwd, folders: w.folders.map((f) => f.cwd), documents: this.files.documentsOf(w), shown: this.files.fileOf(w) ?? null }
           return json(res, 200, { viewers: this.viewers, current: document ?? null, ...(invalid ? { invalid: NOT_VALID } : {}), thread: s.thread(project), workspace })
         }
         const workspace = s.project ? { folder: s.project.cwd, folders: s.workspace!.folders.map((f) => f.cwd), ...s.documents } : undefined
@@ -217,7 +216,7 @@ export class LiveServer {
         return json(res, 200, { questions, viewers: this.viewers, place: { walkthrough: s.studio?.walkthrough, scene: s.studio?.scene }, answeredInStudio: !!s.status().session })
       }
       case 'POST /api/live/ask': {
-        const q = (await body(req)) as Place & { text?: string }
+        const q = await input<'POST /api/live/ask'>(req)
         const text = typeof q.text === 'string' ? q.text.trim().slice(0, 8000) : ''
         if (!text) return json(res, 400, { error: 'Empty question' })
         const context = Array.isArray(q.context)
@@ -226,7 +225,7 @@ export class LiveServer {
         return json(res, 200, s.ask(text, { walkthrough: q.walkthrough, scene: q.scene, selection: q.selection, ...(context?.length ? { context } : {}) }))
       }
       case 'POST /api/live/reply': {
-        const r = (await body(req)) as { text?: string; inReplyTo?: number; walkthrough?: string; scene?: string }
+        const r = await input<'POST /api/live/reply'>(req)
         if (!r.text) return json(res, 400, { error: 'Empty reply' })
         return json(res, 200, s.reply(r.text, { inReplyTo: r.inReplyTo, walkthrough: r.walkthrough, scene: r.scene }))
       }
@@ -235,14 +234,16 @@ export class LiveServer {
       case 'GET /api/agent':
         return json(res, 200, { providers: builtInProviders().map(describeProvider), status: s.status(), defaultAgent: this.agents?.defaultAgent() ?? null, canStart: !!this.agents, mcpServer: mcpCommand() })
       case 'POST /api/agent/check': {
-        const r = (await body(req)) as AgentChoice & { fresh?: boolean }
+        // providerFor checks the agent it names.
+        const r = (await body(req)) as RouteInput<'POST /api/agent/check'>
         const spec = providerFor(r)
         if (!spec) return json(res, 400, { error: 'Unknown agent' })
         return json(res, 200, await checkProvider(spec, r.fresh))
       }
       case 'POST /api/agent/connect': {
         if (!this.agents) return json(res, 400, { error: 'This hub cannot start agents.' })
-        const r = (await body(req)) as AgentChoice & { folder?: string }
+        // providerFor checks the agent it names.
+        const r = (await body(req)) as RouteInput<'POST /api/agent/connect'>
         if (!providerFor(r)) return json(res, 400, { error: 'Unknown agent' })
         if (r.folder) {
           const w = workspaceToOpen(r.folder)
@@ -262,14 +263,14 @@ export class LiveServer {
         await this.agents?.active()?.cancel()
         return json(res, 200, s.status())
       case 'POST /api/agent/setting': {
-        const r = (await body(req)) as { id?: string; value?: string | boolean }
+        const r = await input<'POST /api/agent/setting'>(req)
         const agent = this.agents?.active()
         if (!agent || !r.id || r.value === undefined) return json(res, 400, { error: 'Give id and value' })
         await agent.setSetting(r.id, r.value)
         return json(res, 200, s.status())
       }
       case 'POST /api/agent/permission': {
-        const r = (await body(req)) as { messageId?: number; optionId?: string }
+        const r = await input<'POST /api/agent/permission'>(req)
         if (typeof r.messageId !== 'number' || !r.optionId) return json(res, 400, { error: 'Give messageId and optionId' })
         this.agents?.active()?.choose(r.messageId, r.optionId)
         return json(res, 200, { ok: true })
@@ -279,7 +280,7 @@ export class LiveServer {
       /* Pictures */
       case 'POST /api/render': {
         // The view or scene the person looks at, drawn as the CLI draws it (poney render).
-        const r = (await body(req)) as { document?: unknown; walkthrough?: string; scene?: string; view?: string; mode?: string; theme?: string; format?: string }
+        const r = await input<'POST /api/render'>(req)
         const { result, report } = check({ document: r.document })
         if (!result?.ok || !result.document) return json(res, 400, { error: report })
         const pick = <T extends string>(value: string | undefined, allowed: readonly T[]) => (allowed.includes(value as T) ? (value as T) : undefined)
@@ -306,7 +307,7 @@ export class LiveServer {
       }
       case 'POST /api/import': {
         const { runImport } = await import('../plugins/run')
-        const r = (await body(req)) as { importer?: string; path?: string; store?: string; folder?: string }
+        const r = await input<'POST /api/import'>(req)
         const dir = folderOf(r.folder)
         if (!dir) return json(res, 400, { error: 'Choose the folder with the code first.' })
         const { document, summary } = await runImport(r.importer ?? '', dir, { into: s.current(), path: r.path, store: r.store })
@@ -317,7 +318,7 @@ export class LiveServer {
       }
       case 'POST /api/overlays/run': {
         const { runOverlayIn } = await import('../plugins/run')
-        const r = (await body(req)) as { id?: string; folder?: string }
+        const r = await input<'POST /api/overlays/run'>(req)
         const dir = folderOf(r.folder)
         if (!dir) return json(res, 400, { error: 'Choose the folder with the code first.' })
         const result = await runOverlayIn(r.id ?? '', r.folder ? [dir] : presentFolders(s.workspace!).map((f) => f.cwd), s.current())
@@ -325,12 +326,12 @@ export class LiveServer {
         return json(res, 200, result)
       }
       case 'POST /api/overlays/clear': {
-        const r = (await body(req)) as { id?: string }
+        const r = await input<'POST /api/overlays/clear'>(req)
         s.setOverlay(r.id ?? '', null)
         return json(res, 200, {})
       }
       case 'POST /api/project/open': {
-        const r = (await body(req)) as { path?: string }
+        const r = await input<'POST /api/project/open'>(req)
         const w = workspaceToOpen(r.path ?? '')
         if ('choose' in w) return json(res, 200, { choose: w.choose })
         s.setWorkspace(w)
@@ -346,7 +347,7 @@ export class LiveServer {
       }
       case 'POST /api/workspace/save': {
         if (!this.files) return json(res, 400, { error: 'This hub cannot save files.' })
-        const r = (await body(req)) as { file?: string; name?: string }
+        const r = await input<'POST /api/workspace/save'>(req)
         if (!r.file) return json(res, 400, { error: 'Give a file' })
         const { from, to, workspace } = this.files.saveWorkspace(r.file, r.name)
         s.rekey(from, to)
@@ -356,7 +357,7 @@ export class LiveServer {
       }
       case 'POST /api/workspace/folders': {
         if (!this.files) return json(res, 400, { error: 'This hub cannot save files.' })
-        const r = (await body(req)) as { add?: string; remove?: string }
+        const r = await input<'POST /api/workspace/folders'>(req)
         if (!r.add && !r.remove) return json(res, 400, { error: 'Give a folder to add or remove' })
         if (r.remove) {
           const w = this.files.removeFolder(r.remove)
@@ -374,7 +375,7 @@ export class LiveServer {
       }
       case 'POST /api/workspace/documents/remove': {
         if (!this.files) return json(res, 400, { error: 'This hub cannot save files.' })
-        const r = (await body(req)) as { path?: string }
+        const r = await input<'POST /api/workspace/documents/remove'>(req)
         this.files.removeDocument(r.path ?? '')
         return json(res, 200, {})
       }
@@ -382,19 +383,19 @@ export class LiveServer {
       /* Files */
       case 'POST /api/files/open': {
         if (!this.files) return json(res, 400, { error: 'This hub cannot open files.' })
-        const r = (await body(req)) as { path?: string; document?: unknown }
+        const r = await input<'POST /api/files/open'>(req)
         if (!r.path) return json(res, 400, { error: 'Give a path' })
         this.files.open(r.path, r.document)
         return json(res, 200, { path: s.file, revision: s.shown()?.revision ?? null })
       }
       case 'POST /api/documents/new': {
         if (!this.files) return json(res, 400, { error: 'This hub cannot make files.' })
-        const r = (await body(req)) as { name?: string; folder?: string }
+        const r = await input<'POST /api/documents/new'>(req)
         return json(res, 200, { path: this.files.create(r.name ?? '', r.folder) })
       }
       case 'POST /api/files/delete': {
         if (!this.files) return json(res, 400, { error: 'This hub cannot delete files.' })
-        const r = (await body(req)) as { path?: string; project?: string }
+        const r = await input<'POST /api/files/delete'>(req)
         if (!r.path) return json(res, 400, { error: 'Give a path' })
         this.files.delete(r.path, r.project)
         return json(res, 200, {})
@@ -410,7 +411,7 @@ export class LiveServer {
         return json(res, 200, { root: cwd, files: await searchFiles(cwd, url.searchParams.get('q') ?? '') })
       }
       case 'POST /api/workspace/clone': {
-        const r = (await body(req)) as { url?: string }
+        const r = await input<'POST /api/workspace/clone'>(req)
         return json(res, 200, { path: await cloneRepository(r.url ?? '') })
       }
       default:
@@ -422,15 +423,16 @@ export class LiveServer {
   private events(req: IncomingMessage, res: ServerResponse) {
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' })
     res.write(': connected\n\n')
-    const shown = this.state.shown()
-    if (shown) res.write(`event: document\ndata: ${JSON.stringify(shown)}\n\n`)
-    res.write(`event: thread\ndata: ${JSON.stringify({ messages: this.state.thread() })}\n\n`)
-    res.write(`event: agent\ndata: ${JSON.stringify(this.state.status())}\n\n`)
-    res.write(`event: file\ndata: ${JSON.stringify({ path: this.state.file ?? null })}\n\n`)
-    res.write(`event: project\ndata: ${JSON.stringify({ root: this.state.project?.cwd ?? null, name: this.state.project?.name ?? null })}\n\n`)
-    res.write(`event: overlays\ndata: ${JSON.stringify(this.state.overlays)}\n\n`)
-    res.write(`event: documents\ndata: ${JSON.stringify(this.state.documents)}\n\n`)
-    res.write(`event: workspace\ndata: ${JSON.stringify(describe(this.state.workspace))}\n\n`)
+    const st = this.state
+    const shown = st.shown()
+    if (shown) res.write(sse('document', shown))
+    res.write(sse('thread', { messages: st.thread() }))
+    res.write(sse('agent', st.status()))
+    res.write(sse('file', { path: st.file ?? null }))
+    res.write(sse('project', { root: st.project?.cwd ?? null, name: st.project?.name ?? null }))
+    res.write(sse('overlays', st.overlays))
+    res.write(sse('documents', st.documents))
+    res.write(sse('workspace', describe(st.workspace)))
     this.clients.add(res)
     const beat = setInterval(() => res.write(': beat\n\n'), 20_000)
     req.on('close', () => {
@@ -455,6 +457,12 @@ export class LiveServer {
 function json(res: ServerResponse, status: number, value: unknown) {
   res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(value))
 }
+
+/** A server-sent event, as the Studio reads it. */
+const sse = <E extends HubEvent>(event: E, data: HubEvents[E]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`
+
+/** A request's JSON as the route takes it. Any field can be missing or wrong: each route checks what it uses. */
+const input = <R extends HubRoute>(req: IncomingMessage) => body(req) as Promise<Partial<RouteInput<R>>>
 
 function body(req: IncomingMessage): Promise<unknown> {
   return new Promise((resolve, reject) => {

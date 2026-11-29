@@ -1,7 +1,8 @@
 import { indexOf, refKey, validateDocument } from '@hattoriai/poney-core'
 import { knownExtensions } from './extensions'
-import type { OverlayResult, PluginItem, Provider, SessionSetting, SignInStatus } from '@hattoriai/poney/live'
+import type { AgentChoice, FolderListing, HubRoute, OverlayResult, PluginItem, Provider, RenderTarget, RouteInput, RouteReply, SessionSetting, SignInStatus } from '@hattoriai/poney/live'
 import { screenOf, useStudio, walkId, type ContextItem } from './store'
+import { currentHub, type HubConnection } from './hub'
 
 /**
  * Talking to agents through the live hub (see poney): ask a question,
@@ -9,40 +10,30 @@ import { screenOf, useStudio, walkId, type ContextItem } from './store'
  * Every call needs the Studio to be live; without a hub there is no agent.
  */
 
-export type { Provider, SessionSetting, SignInStatus }
+export type { AgentChoice, Provider, SessionSetting, SignInStatus }
+export type Folder = FolderListing
 
-export interface Folder {
-  path: string
-  parent?: string
-  git: boolean
-  folders: { name: string; path: string; git: boolean }[]
-  files: { name: string; path: string }[]
-}
-
-/** The local server's address once linked; a link that is coming back (a restart) is waited for, up to 15 seconds. */
-function linked(): Promise<string | undefined> {
+/** The hub once linked; a link that is coming back (a restart) is waited for, up to 15 seconds. */
+function linked(): Promise<HubConnection | undefined> {
   const now = useStudio.getState().live
-  if (now.state === 'on' && now.url) return Promise.resolve(now.url)
+  if (now.state === 'on') return Promise.resolve(currentHub())
   if (now.state === 'off') return Promise.resolve(undefined)
   return new Promise((resolve) => {
     const timer = window.setTimeout(() => (stop(), resolve(undefined)), 15000)
     const stop = useStudio.subscribe((s) => {
-      if (s.live.state === 'on' && s.live.url) {
+      if (s.live.state === 'on') {
         window.clearTimeout(timer)
         stop()
-        resolve(s.live.url)
+        resolve(currentHub())
       }
     })
   })
 }
 
-async function call<T>(path: string, body?: unknown): Promise<T> {
-  const url = await linked()
-  if (!url) throw new Error('The Studio cannot reach Poney on this computer. Run "npm run studio" in the Poney folder.')
-  const res = await fetch(`${url}${path}`, body === undefined ? undefined : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
-  const data = (await res.json().catch(() => ({}))) as T & { error?: string }
-  if (!res.ok) throw new Error(data.error ?? `Poney answered ${res.status}`)
-  return data
+async function call<R extends HubRoute>(route: R, input: RouteInput<R>, unlinked = 'The Studio cannot reach Poney on this computer. Run "npm run studio" in the Poney folder.'): Promise<RouteReply<R>> {
+  const hub = await linked()
+  if (!hub) throw new Error(unlinked)
+  return hub.call(route, input)
 }
 
 /** Sends a question with where the person is and what they point at, so "what is this?" is enough. */
@@ -53,7 +44,7 @@ export function ask(text: string, context: ContextItem[] = []) {
   const reading = screenOf(s) === 'document'
   const doc = s.history?.present
   const described = doc && s.selection && indexOf(doc).exists(s.selection) ? indexOf(doc).describe(s.selection) : undefined
-  return call('/api/live/ask', {
+  return call('POST /api/live/ask', {
     text,
     walkthrough: reading ? w : undefined,
     scene: reading && w ? s.activeScene ?? undefined : undefined,
@@ -62,23 +53,21 @@ export function ask(text: string, context: ContextItem[] = []) {
   })
 }
 
-export const listAgents = () => call<{ providers: Provider[]; canStart: boolean; defaultAgent: AgentChoice | null; mcpServer?: { command: string; args: string[] } }>('/api/agent')
-/** An agent as the Studio names it: a known one, or one the person added by command. */
-export type AgentChoice = { providerId: string } | { custom: { name: string; command: string } }
+export const listAgents = () => call('GET /api/agent', undefined)
 /** Starts the agent for the open project, or for `folder`, which opens as the project first. */
 export const connectAgent = async (agent: AgentChoice, folder?: string) => {
-  const r = await call<{ choose?: string[] }>('/api/agent/connect', { ...agent, ...(folder ? { folder } : {}) })
+  const r = await call('POST /api/agent/connect', { ...agent, ...(folder ? { folder } : {}) })
   if (r?.choose) throw new Error('This folder has several workspaces. Open one with Open a workspace, then connect the agent.')
   return r
 }
 /** Asks whether an agent is signed in (its own CLI), or whether a test session opens. */
-export const checkAgent = (agent: AgentChoice, fresh = false) => call<SignInStatus>('/api/agent/check', { ...agent, fresh })
-export const disconnectAgent = () => call('/api/agent/disconnect', {})
-export const cancelAgent = () => call('/api/agent/cancel', {})
-export const choosePermission = (messageId: number, optionId: string) => call('/api/agent/permission', { messageId, optionId })
-export const listFolders = (path?: string) => call<Folder>(`/api/workspace/folders${path ? `?path=${encodeURIComponent(path)}` : ''}`)
+export const checkAgent = (agent: AgentChoice, fresh = false) => call('POST /api/agent/check', { ...agent, fresh })
+export const disconnectAgent = () => call('POST /api/agent/disconnect', {})
+export const cancelAgent = () => call('POST /api/agent/cancel', {})
+export const choosePermission = (messageId: number, optionId: string) => call('POST /api/agent/permission', { messageId, optionId })
+export const listFolders = (path?: string) => call('GET /api/workspace/folders', path ? { path } : {})
 /** Changes one of the agent's session settings: the model, the effort, the mode… */
-export const setSetting = (id: string, value: string | boolean) => call('/api/agent/setting', { id, value })
+export const setSetting = (id: string, value: string | boolean) => call('POST /api/agent/setting', { id, value })
 
 /** A request that opens a document: the document it sends next shows, even from the start page. */
 async function wanted<T>(request: () => Promise<T>): Promise<T> {
@@ -89,7 +78,7 @@ async function wanted<T>(request: () => Promise<T>): Promise<T> {
     const revision = (result as { revision?: number | null } | null)?.revision
     if (useStudio.getState().documentWanted && revision != null && revision === useStudio.getState().live.revision) {
       useStudio.setState({ documentWanted: false })
-      const { current } = await call<{ current?: unknown }>('/api/live/read')
+      const { current } = await call('GET /api/live/read', {})
       const checked = current == null ? undefined : validateDocument(current, { extensions: knownExtensions() })
       if (checked?.ok && checked.document) useStudio.getState().reviseDocument(checked.document, 'live')
     }
@@ -103,7 +92,7 @@ async function wanted<T>(request: () => Promise<T>): Promise<T> {
 /** Opens a folder (a repository) as the project: agents work there, and its document is saved there. */
 /** Opens a workspace: a .poney-workspace file, or a folder (its own workspace file, else the folder alone). `choose`: the folder has several workspace files. */
 export const openProjectFolder = async (path: string) => {
-  const r = await wanted(() => call<{ root?: string; choose?: string[]; revision?: number | null }>('/api/project/open', { path }))
+  const r = await wanted(() => call('POST /api/project/open', { path }))
   if (r.choose) useStudio.setState({ documentWanted: false })
   // A workspace that shows no document opens on its home page.
   else if (r.revision == null) {
@@ -114,32 +103,32 @@ export const openProjectFolder = async (path: string) => {
 }
 /** Opens a new, blank workspace: no folders and no documents yet. It shows on the start page. */
 export const newWorkspace = async () => {
-  const w = await call<unknown>('/api/workspace/new', {})
+  const w = await call('POST /api/workspace/new', {})
   useStudio.getState().showHome(true)
   return w
 }
 /** Saves the open workspace as a .poney-workspace file. Its conversation and agent session move with it. */
-export const saveWorkspace = (file: string, name?: string) => call<{ key: string }>('/api/workspace/save', { file, ...(name ? { name } : {}) })
+export const saveWorkspace = (file: string, name?: string) => call('POST /api/workspace/save', { file, ...(name ? { name } : {}) })
 /** Adds a folder to the open workspace, which must be saved. */
-export const addFolder = (path: string) => call('/api/workspace/folders', { add: path })
-export const removeFolder = (path: string) => call('/api/workspace/folders', { remove: path })
+export const addFolder = (path: string) => call('POST /api/workspace/folders', { add: path })
+export const removeFolder = (path: string) => call('POST /api/workspace/folders', { remove: path })
 /** Removes a document from a saved workspace. The file stays. */
-export const removeDocument = (path: string) => call('/api/workspace/documents/remove', { path })
+export const removeDocument = (path: string) => call('POST /api/workspace/documents/remove', { path })
 /** Opens a .poney file on this computer; the Studio keeps it saved. */
-export const openFile = (path: string) => wanted(() => call<{ path: string }>('/api/files/open', { path }))
+export const openFile = (path: string) => wanted(() => call('POST /api/files/open', { path }))
 /** Deletes a .poney file for good. The server deletes it only when it holds the document `project`. */
-export const deleteFile = (path: string, project: string) => call('/api/files/delete', { path, project })
+export const deleteFile = (path: string, project: string) => call('POST /api/files/delete', { path, project })
 /** Makes a new, empty document in the open folder's docs/poney/, and shows it. */
-export const newDocument = (name: string, folder?: string) => wanted(() => call<{ path: string }>('/api/documents/new', { name, ...(folder ? { folder } : {}) }))
-export const cloneRepository = (url: string) => call<{ path: string }>('/api/workspace/clone', { url })
+export const newDocument = (name: string, folder?: string) => wanted(() => call('POST /api/documents/new', { name, ...(folder ? { folder } : {}) }))
+export const cloneRepository = (url: string) => call('POST /api/workspace/clone', { url })
 
 /** Importers and overlays, with what each would read in the project's folder. */
-export const listPlugins = (folder?: string) => call<{ root: string | null; importers: PluginItem[]; overlays: PluginItem[]; problems: string[] }>(`/api/plugins${folder ? `?folder=${encodeURIComponent(folder)}` : ''}`)
+export const listPlugins = (folder?: string) => call('GET /api/plugins', folder ? { folder } : {})
 /** Adds what an importer reads to the open document. */
-export const runImporter = (importer: string, folder?: string) => call<{ summary: string }>('/api/import', { importer, ...(folder ? { folder } : {}) })
+export const runImporter = (importer: string, folder?: string) => call('POST /api/import', { importer, ...(folder ? { folder } : {}) })
 /** Reads an overlay's facts and shows them in scenes; `clearOverlay` stops showing them. */
-export const showOverlay = (id: string) => call<OverlayResult>('/api/overlays/run', { id })
-export const clearOverlay = (id: string) => call('/api/overlays/clear', { id })
+export const showOverlay = (id: string) => call('POST /api/overlays/run', { id })
+export const clearOverlay = (id: string) => call('POST /api/overlays/clear', { id })
 export type { OverlayResult, PluginItem }
 
 /** Requests the Studio offers once an agent works in a folder. */
@@ -201,22 +190,14 @@ export function useProjectRoot(): { root: string; name: string } | null {
 }
 
 /** What a picture shows: a view, or a scene of a walkthrough ("overview" for its overview). */
-export interface ImageTarget {
-  view?: string
-  walkthrough?: string
-  scene?: string
-  mode?: 'before' | 'change' | 'after'
-}
+export type ImageTarget = RenderTarget
 
 /** Downloads a diagram as `poney render` draws it, in the Studio's theme. The local server draws it. */
 export async function downloadImage(target: ImageTarget, format: 'png' | 'svg') {
-  const url = await linked()
-  if (!url) throw new Error('Downloading a picture needs Poney on this computer. Run "npm run studio" in the Poney folder.')
   const s = useStudio.getState()
   const doc = s.history.present
-  const res = await fetch(`${url}/api/render`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ document: doc, ...target, theme: s.theme, format }) })
-  if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? `Poney answered ${res.status}`)
-  const href = URL.createObjectURL(await res.blob())
+  const picture = await call('POST /api/render', { document: doc, ...target, theme: s.theme, format }, 'Downloading a picture needs Poney on this computer. Run "npm run studio" in the Poney folder.')
+  const href = URL.createObjectURL(picture)
   const a = document.createElement('a')
   a.href = href
   a.download = `${doc.project.id}-${target.scene && target.walkthrough ? `${target.walkthrough}-${target.scene}` : (target.view ?? 'diagram')}.${format}`
