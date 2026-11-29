@@ -46,6 +46,7 @@ function ExtensionSections({ refValue }: { refValue: Ref }) {
 
 export function EntityBody({ id }: { id: string }) {
   const idx = useIndex()
+  const viewId = useStudio((s) => s.viewId)
   const e = idx.entities.get(id)
   if (!e) return null
   const out = idx.outgoing(id).filter((r) => r.kind !== 'depends-on' && r.kind !== 'implements')
@@ -57,6 +58,10 @@ export function EntityBody({ id }: { id: string }) {
   const caps = idx.useCasesOf(id)
   const kids = idx.children(id)
   const parent = e.parent ? idx.entities.get(e.parent) : undefined
+  // The views of its inside (their scope), and the repository its code is in.
+  const inside = idx.viewsInside(id).filter((v) => v.id !== viewId)
+  const repoId = idx.repositoryOf(id)
+  const repo = repoId ? idx.doc.project.repositories.find((r) => r.id === repoId) : undefined
   return (
     <>
       <Section title="About">
@@ -67,6 +72,7 @@ export function EntityBody({ id }: { id: string }) {
               ['Kind', idx.style(e).label],
               ['Technology', e.technology],
               ['Part of', parent ? <button className="text-left hover:text-poney hover:underline" onClick={() => useStudio.getState().select({ kind: 'entity', id: parent.id })}>{parent.name}</button> : undefined],
+              ['Code in', repo ? <span className="break-all">{repo.url ? <span className="font-mono text-[11.5px]">{repo.url}</span> : repo.id}</span> : undefined],
             ]}
           />
         </div>
@@ -76,6 +82,13 @@ export function EntityBody({ id }: { id: string }) {
           </div>
         )}
       </Section>
+      {inside.length > 0 && (
+        <Section title="Inside" count={inside.length}>
+          {inside.map((v) => (
+            <ViewLink key={v.id} view={v} />
+          ))}
+        </Section>
+      )}
       <ExtensionSections refValue={{ kind: 'entity', id }} />
 
       {(out.length > 0 || inn.length > 0) && (

@@ -137,6 +137,8 @@ interface State {
   workspace: OpenWorkspace | null
   /** The workspace dialog that is open: add a folder, or save the workspace as a file. */
   workspaceDialog: 'add-folder' | 'save' | null
+  /** The part the Explore dialog is open for: an entity id. */
+  explore: string | null
   /** Workspace files to choose from, when a folder has several. */
   chooseWorkspace: string[] | null
   /** Text for the message box: a suggested request the person reads, changes and sends. */
@@ -205,6 +207,7 @@ interface Actions {
   setNewDocumentOpen(open: boolean): void
   setWorkspace(workspace: OpenWorkspace | null): void
   setWorkspaceDialog(dialog: State['workspaceDialog']): void
+  setExplore(entityId: string | null): void
   setChooseWorkspace(files: string[] | null): void
   /** Puts a suggested request in the message box, and opens the agent panel. Nothing is sent. */
   suggest(text: string): void
@@ -399,9 +402,11 @@ export const useStudio = create<State & Actions>()((set, get) => ({
   documentWanted: false,
   workspace: null,
   workspaceDialog: null,
+  explore: null,
   chooseWorkspace: null,
   setWorkspace: (workspace) => set({ workspace }),
   setWorkspaceDialog: (workspaceDialog) => set({ workspaceDialog }),
+  setExplore: (explore) => set({ explore }),
   setChooseWorkspace: (chooseWorkspace) => set({ chooseWorkspace }),
   draft: null,
   suggest: (draft) => set((s) => ({ draft, agentPanelOpen: true, agentShown: s.agentShown + 1 })),

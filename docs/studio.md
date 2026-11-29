@@ -44,6 +44,7 @@ Choose **Explore the whole system** to browse diagrams like these from Kestrel.
 
 - Select **Payment service** in **Architecture** to see its team, data and connections. Choose **Open checkout sequence** in the inspector to follow the same service into the sequence diagram.
 - Use the toolbar arrows to step through the checkout messages in order.
+- Right-click **Order service** in **Architecture** and choose **Open inside** to see its components or its classes. The inspector lists the same views under **Inside**. A view says which part it shows the inside of with `scope`.
 - In **Data model**, select `orders.id` to see which tables refer to it, even across databases.
 - In **Order service components**, choose **Follow dependencies all the way** to see indirect dependencies.
 - Press <kbd>⌘K</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd> to find a part, table, behaviour or diagram.
@@ -59,7 +60,9 @@ With a repository connected, choose **Facts** to see test coverage or recent cha
 - **Choose the agent one time.** Each workspace has its own agent session and its own conversation. When you open a workspace, the agent starts there, or continues the workspace's earlier session. An agent can finish its answer while you look at another workspace. Poney keeps the agent you chose and each workspace's session in `~/.poney/sessions.json`.
 - **Use an existing session.** Add the Poney MCP server to your agent. It connects to a running Studio server or starts one for you. To use a specific server, set `PONEY_HUB_URL`. See [Agents, the CLI and MCP](agents.md).
 
-In either setup, **Ask the agent** includes the scene you’re reading with your question. Use the target button to point to a particular part of the diagram, or choose **Add a note for the agent** to leave a comment.
+In either setup, **Ask the agent** includes the scene you’re reading with your question.
+
+**Explore a part** to see what is inside a box that the document shows only from the outside, such as a service of another team or a public library. Right-click it and choose **Explore this part…**. Give its code as a Git address or a folder, or leave the field empty when the code is in the workspace already. Poney adds the code to the workspace (and clones a Git address into `~/.poney/workspaces`). The dialog shows the request to the agent, which you can change before you send it. The agent adds the part's inside to the open document: its parts, a view with `scope`, and scenes. It keeps the ids the document already uses. Use the target button to point to a particular part of the diagram, or choose **Add a note for the agent** to leave a comment.
 
 ## Documents are files
 

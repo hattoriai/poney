@@ -18,6 +18,7 @@ import { OpenProjectDialog } from './components/dialogs/OpenProjectDialog'
 import { DeleteFileDialog } from './components/dialogs/DeleteFileDialog'
 import { DocumentsDialog, NewDocumentDialog } from './components/dialogs/DocumentsDialog'
 import { AddFolderDialog, SaveWorkspaceDialog } from './components/dialogs/WorkspaceDialogs'
+import { ExploreDialog } from './components/dialogs/ExploreDialog'
 import { StudioRender } from './story/StudioRender'
 import { ImportCodeDialog } from './components/dialogs/ImportCodeDialog'
 import { RenameField } from './components/canvas/RenameField'
@@ -75,6 +76,7 @@ function Root() {
       <NewDocumentDialog />
       <AddFolderDialog />
       <SaveWorkspaceDialog />
+      <ExploreDialog />
       <ImportCodeDialog />
       <RenameField />
       <ContextMenu />
