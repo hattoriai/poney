@@ -14,6 +14,14 @@ Every package in this repository has the same version. The format has its own ve
 - Rules R17 (timeline items) and R18 (lanes, groups, steps and details of a map). The Kestrel example has a trace and a figure.
 - In the Studio, double-click a lane's heading, a frame's title, a line in a box, a note, a legend label or a timeline item to change it. The change is in this view only (a timeline item, in its timeline), and Undo puts the old text back. Two new commands do it: `view.setText` and `behavior.setText`.
 
+### More diagrams (format 0.3.0)
+
+- A new view type, `deployment`: where software runs. A `deployment-node` entity is a cloud account, a region, a cluster or a server, nested with `parent`; a `deployed-on` relationship says what runs on it. The view draws each node as a frame with what runs there inside it, and walkthrough scenes can focus and mark it. Rule R19. The Kestrel example shows where checkout runs.
+- State machines have composite states (a state's `parent`), `choice` points with guard-only transitions, and `exitActions`. The Mermaid importer reads `state X { … }` and `<<choice>>`. A new lint, `choice-without-guard`.
+- Class diagrams draw enumerations: an `enumeration` entity with its `literals`. A state machine can name the enumeration its states come from, in `enumeration`.
+- Sequences have the `break` and `critical` fragments; the Mermaid importer keeps them. A fragment is now wide enough for its name and guard.
+- Timelines can show the history of a part of the code. Items have `events` (moments on the row, marked new, changed or removed, each with a link to the walkthrough and scene that explain it) and `ongoing`; a timeline has an `ordinal` scale and axis `ticks`. Renderers open a link through the host's new `openScene`; the Studio does. A link the document cannot resolve is the `event-link` warning. The Kestrel example has the history of its `Order` class.
+
 ### Poney Studio
 
 - **Open inside** goes from a box to the views of its inside: the views whose `scope` is that box. It is in the box's right-click menu, and the inspector lists the same views under **Inside**.
