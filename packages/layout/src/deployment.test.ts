@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { deploymentAsMap, indexOf, parseDocument, type ViewOf } from '@hattoriai/poney-core'
 import { commerce } from '@hattoriai/poney-examples'
@@ -40,5 +41,20 @@ describe('a deployment view', () => {
     expect(idx.viewShows(view, { kind: 'relationship', id: 'dep-order-service' })).toBe(true)
     expect(idx.viewShows(view, { kind: 'entity', id: 'eks' })).toBe(true)
     expect(idx.viewShows(view, { kind: 'entity', id: 'auth-service' })).toBe(false)
+  })
+})
+
+describe('frames in a map that goes down', () => {
+  it('fit what they hold, and are wide enough for their name', async () => {
+    const small = parseDocument(JSON.parse(readFileSync('spec/conformance/valid/deployment.poney', 'utf8')))
+    const v = small.views.find((x) => x.id === 'deploy') as ViewOf<'deployment'>
+    const right = (await layoutView(small, v)) as MapScene
+    const down = (await layoutView(small, { ...v, layout: { direction: 'down', lines: 'orthogonal' } })) as MapScene
+    const size = (s: MapScene, id: string) => s.groups.find((g) => g.entityId === id)!
+    // The same frame has the same size whichever way the map goes.
+    for (const id of ['cdn', 'cluster', 'managed-db']) {
+      expect(size(down, id).w).toBeCloseTo(size(right, id).w)
+      expect(size(down, id).h).toBeCloseTo(size(right, id).h)
+    }
   })
 })

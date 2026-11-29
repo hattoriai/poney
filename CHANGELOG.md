@@ -22,6 +22,11 @@ Every package in this repository has the same version. The format has its own ve
 - Sequences have the `break` and `critical` fragments; the Mermaid importer keeps them. A fragment is now wide enough for its name and guard.
 - Timelines can show the history of a part of the code. Items have `events` (moments on the row, marked new, changed or removed, each with a link to the walkthrough and scene that explain it) and `ongoing`; a timeline has an `ordinal` scale and axis `ticks`. Renderers open a link through the host's new `openScene`; the Studio does. A link the document cannot resolve is the `event-link` warning. The Kestrel example has the history of its `Order` class.
 
+### Fixes
+
+- In a map or deployment view that goes down, a frame no longer has empty space at its bottom, and is wide enough for its name. A composite state is wide enough for its name and actions too.
+- A state machine reads from its start: a composite state's initial state is drawn above the states inside it, and a loop between two states puts the one listed first above.
+
 ### Poney Studio
 
 - **Open inside** goes from a box to the views of its inside: the views whose `scope` is that box. It is in the box's right-click menu, and the inspector lists the same views under **Inside**.
