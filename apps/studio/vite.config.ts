@@ -5,6 +5,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import type { IncomingMessage } from "node:http";
 import { fileURLToPath, URL } from "node:url";
 import { buildStamp } from "../../packages/agent/src/live/stamp";
+import { hubAuthorization } from "../../packages/agent/src/live/token";
 
 const HUB_PORT = Number(process.env.PONEY_PORT ?? 5319);
 const HUB = `http://127.0.0.1:${HUB_PORT}`;
@@ -50,8 +51,8 @@ let warned = false;
  * In development the Studio needs Poney's local hub (agents, workspaces, the
  * live link). Before each /api request this makes sure a hub answers: the one
  * that already runs (from `npm run studio`, an MCP server or another dev
- * server), or one it starts. Then /api is forwarded to it, so the dev Studio
- * is linked on any port, with no ?live= address.
+ * server), or one it starts. Then /api is forwarded to it with the hub's
+ * token, so the dev Studio is linked on any port.
  */
 function poneyHub(): Plugin {
   let child: ChildProcess | undefined;
@@ -66,7 +67,10 @@ function poneyHub(): Plugin {
           // A hub that runs older code: replace it when this dev server started it; otherwise say so.
           if (info && info.build !== buildStamp()) {
             if (info.owner === "dev") {
-              await fetch(`${HUB}/api/live/stop`, { method: "POST" }).catch(
+              await fetch(`${HUB}/api/live/stop`, {
+                method: "POST",
+                headers: hubAuthorization(HUB),
+              }).catch(
                 () => undefined,
               );
               for (let i = 0; i < 40 && (await isHub()); i++)
@@ -101,15 +105,21 @@ function poneyHub(): Plugin {
           "/api": {
             target: HUB,
             changeOrigin: true,
-            // The page and this dev server are one origin (see sameOrigin); to the hub, the request comes from a program on this machine.
+            // Only this dev server's pages get here (see sameOrigin). To the hub, the request comes from this program, with the hub's token.
             configure: (proxy) =>
-              proxy.on("proxyReq", (req) => req.removeHeader("origin")),
+              proxy.on("proxyReq", (req) => {
+                for (const name of req.getHeaderNames())
+                  if (name === "origin" || name.startsWith("sec-fetch-"))
+                    req.removeHeader(name);
+                const auth = hubAuthorization(HUB).authorization;
+                if (auth) req.setHeader("authorization", auth);
+              }),
           },
         },
       },
     }),
     configureServer(server) {
-      // The proxy removes Origin, so the hub cannot refuse other sites: refuse them here.
+      // The proxy adds the hub's token, so the hub cannot refuse other sites: refuse them here.
       server.middlewares.use("/api", (req, res, next) =>
         sameOrigin(req) ? next() : void res.writeHead(403).end("Wrong origin"),
       );

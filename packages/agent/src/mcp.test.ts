@@ -16,6 +16,8 @@ const home = mkdtempSync(join(tmpdir(), 'poney-home-'))
 
 type Result = { content: { type: string; text?: string; data?: string }[]; isError?: boolean }
 const call = async (name: string, args: Record<string, unknown> = {}) => (await client.callTool({ name, arguments: args })) as Result
+// The token of the hub the MCP server started (see live/token.ts).
+const auth = () => ({ authorization: `Bearer ${readFileSync(join(home, 'hubs', `${port}.token`), 'utf8')}` })
 const textOf = (r: Result) => r.content.filter((c) => c.type === 'text').map((c) => c.text).join('\n')
 
 beforeAll(async () => {
@@ -62,6 +64,7 @@ describe('poney MCP server', () => {
     expect(await (await fetch(`${base}/api/live`)).json()).toMatchObject({ poney: true, revision: 1, viewers: 0, owner: 'other' })
     await fetch(`${base}/api/live/state`, {
       method: 'POST',
+      headers: auth(),
       body: JSON.stringify({ projectId: 'acme-notes', walkthrough: 'lockout', scene: 'states', notes: { states: 'Also lock password resets.' }, answers: { states: 'Ask for a change' } }),
     })
     const read = JSON.parse(textOf(await call('poney_read')))
@@ -73,7 +76,7 @@ describe('poney MCP server', () => {
     expect(textOf(await call('poney_wait', { timeoutSeconds: 1 }))).toContain('No question yet')
     const waiting = call('poney_wait', { timeoutSeconds: 20 })
     await new Promise((r) => setTimeout(r, 300))
-    const asked = await fetch(`${base}/api/live/ask`, { method: 'POST', body: JSON.stringify({ text: 'Why lock after five?', walkthrough: 'lockout', scene: 'states' }) })
+    const asked = await fetch(`${base}/api/live/ask`, { method: 'POST', headers: auth(), body: JSON.stringify({ text: 'Why lock after five?', walkthrough: 'lockout', scene: 'states' }) })
     expect(asked.status).toBe(200)
     const got = JSON.parse(textOf(await waiting))
     expect(got.questions).toMatchObject([{ id: 1, from: 'person', text: 'Why lock after five?', scene: 'states' }])

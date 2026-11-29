@@ -25,7 +25,7 @@ export async function startHub(port?: number, options: { autoStart?: boolean } =
   const state = new LiveState()
   let server: LiveServer | undefined
   // The MCP server an agent started by the Studio runs to reach this hub.
-  const agents = new AgentPool(state, () => ({ ...mcpCommand(), command: process.execPath, hubUrl: server!.url }), undefined, undefined, undefined, options.autoStart)
+  const agents = new AgentPool(state, () => ({ ...mcpCommand(), command: process.execPath, hubUrl: server!.url, hubToken: server!.token }), undefined, undefined, undefined, options.autoStart)
   const files = new DocumentFiles(state)
   server = new LiveServer(state, agents, files)
   await server.start(port)

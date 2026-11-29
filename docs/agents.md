@@ -56,7 +56,7 @@ poney studio                                  # start Studio locally
 
 ## The live Studio
 
-Open the address returned by `poney_open`. Look for **Live** in Studio’s top bar to confirm the connection. The MCP server looks for Studio on port 5319 (or `PONEY_PORT`) and starts a local server if needed. Set `PONEY_HUB_URL` to connect to a specific server.
+Open the address returned by `poney_open`. Look for **Live** in Studio’s top bar to confirm the connection. The MCP server looks for Studio on port 5319 (or `PONEY_PORT`) and starts a local server if needed. Set `PONEY_HUB_URL` to connect to a specific server. The MCP server reads that server's token from `~/.poney/hubs/<port>.token`; set `PONEY_HUB_TOKEN` to give it yourself.
 
 For a tour, call `poney_open`, then `poney_wait`. Answer each question with `poney_reply` and wait again. Include a scene ID to point the reader to a diagram.
 

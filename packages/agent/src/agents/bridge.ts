@@ -22,6 +22,8 @@ export interface McpLaunch {
   command: string
   args: string[]
   hubUrl: string
+  /** The hub's token (see live/token.ts). */
+  hubToken?: string
 }
 
 export type Question = Extract<Message, { from: 'person' }>
@@ -111,7 +113,7 @@ export class ProjectAgent {
     this.replaying = true
     try {
       agent = await startAgent(spec, cwd, {
-        mcpServers: [{ name: 'poney', command: mcp.command, args: mcp.args, env: [{ name: 'PONEY_HUB_URL', value: mcp.hubUrl }, { name: 'PONEY_PROJECT', value: this.project }] }],
+        mcpServers: [{ name: 'poney', command: mcp.command, args: mcp.args, env: [{ name: 'PONEY_HUB_URL', value: mcp.hubUrl }, ...(mcp.hubToken ? [{ name: 'PONEY_HUB_TOKEN', value: mcp.hubToken }] : []), { name: 'PONEY_PROJECT', value: this.project }] }],
         additionalDirectories: others,
         systemPrompt: briefing(cwd, others),
         resume,
