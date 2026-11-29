@@ -1,6 +1,7 @@
 import { PONEY_VERSION, type PoneyDocument, type PoneyDocumentInput } from '../schema/document'
-import type { Cardinality, Step } from '../schema/model'
+import type { Cardinality, FragmentKind, Step } from '../schema/model'
 import { DEFAULT_PRESENTATION } from '../defaults'
+import { fragmentLabel } from '../model/query'
 import { validateDocument } from '../validation/validate'
 
 /**
@@ -163,13 +164,13 @@ function sequence(lines: Line[], title?: string): Draft {
       continue
     }
     if ((m = /^(alt|opt|loop|par|critical|break)\b\s*(.*)$/.exec(text))) {
-      const kind = m[1] === 'critical' || m[1] === 'break' ? 'opt' : (m[1] as 'alt' | 'opt' | 'loop' | 'par')
+      const kind = m[1] as FragmentKind
       const guard = m[2] || m[1]
       const fragment: Extract<Step, { type: 'fragment' }> = {
         type: 'fragment',
         id: `f${++f}`,
         kind,
-        label: { alt: 'Alternatives', opt: 'Optional', loop: 'Loop', par: 'In parallel' }[kind],
+        label: fragmentLabel(kind),
         branches: [{ guard, steps: [] }],
       }
       top().steps.push(fragment)

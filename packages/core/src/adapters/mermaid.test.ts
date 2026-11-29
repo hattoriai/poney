@@ -29,6 +29,23 @@ describe('fromMermaid', () => {
     expect(flat[3].context.map((c) => c.fragment.kind)).toEqual(['alt', 'opt'])
   })
 
+  it('keeps break and critical blocks', () => {
+    const { document } = fromMermaid(`sequenceDiagram
+      A->>B: Pay
+      critical in one transaction
+        B->>B: Mark paid
+      option the lock is taken
+        B->>B: Retry later
+      end
+      break card declined
+        B-->>A: 402 Declined
+      end`)
+    const flat = indexOf(document).messages('sequence')
+    expect(flat[1].context.map((c) => [c.fragment.kind, c.guard])).toEqual([['critical', 'in one transaction']])
+    expect(flat[2].context.map((c) => [c.fragment.kind, c.guard])).toEqual([['critical', 'the lock is taken']])
+    expect(flat[3].context[0].fragment).toMatchObject({ kind: 'break', label: 'Break' })
+  })
+
   it('converts a flowchart with lanes and guards', () => {
     const { document } = fromMermaid(`flowchart TD
       subgraph CI

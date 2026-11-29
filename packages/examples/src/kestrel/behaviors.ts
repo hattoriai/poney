@@ -116,7 +116,18 @@ export const behaviors: NonNullable<M['behaviors']> = [
             guard: 'authorized',
             steps: [
               { type: 'message', id: 'c12', kind: 'return', from: 'payment-service', to: 'order-service', label: 'Authorized', data: ['payment-result'] },
-              { type: 'message', id: 'c13', kind: 'self', from: 'order-service', to: 'order-service', label: 'Mark paid, write OrderConfirmed to outbox' },
+              {
+                type: 'fragment',
+                id: 'c-critical',
+                kind: 'critical',
+                label: 'One transaction',
+                branches: [
+                  {
+                    guard: 'in one database transaction',
+                    steps: [{ type: 'message', id: 'c13', kind: 'self', from: 'order-service', to: 'order-service', label: 'Mark paid, write OrderConfirmed to outbox' }],
+                  },
+                ],
+              },
               {
                 type: 'fragment',
                 id: 'c-par',

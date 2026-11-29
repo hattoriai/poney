@@ -12,7 +12,7 @@
       "file": "valid/sequence-with-fragments.poney",
       "valid": true,
       "rule": "\u00a75.6.1, \u00a76.2",
-      "description": "Nested fragments; message ids unique within the interaction."
+      "description": "Nested fragments, with break and critical; message ids unique within the interaction."
     },
     {
       "file": "valid/unknown-optional-extension.poney",

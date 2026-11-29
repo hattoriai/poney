@@ -5,6 +5,7 @@ import type {
   DataRelation,
   DataType,
   Entity,
+  FragmentKind,
   Interaction,
   KindStyle,
   Message,
@@ -467,8 +468,14 @@ export function isDefined<T>(v: T | undefined | null): v is T {
 export function dataKindLabel(kind: DataType['kind']) {
   return { table: 'Table', record: 'Record', event: 'Event', document: 'Document' }[kind]
 }
-export function fragmentLabel(kind: 'alt' | 'opt' | 'loop' | 'par') {
-  return { alt: 'Alternatives', opt: 'Optional', loop: 'Loop', par: 'In parallel' }[kind]
+/** How a fragment's branch reads: "If …" and "Else, if …" for alternatives, "And …" in parallel, the guard alone for one-branch fragments. */
+export function guardText(kind: FragmentKind, guard: string, branch: number): string {
+  if (branch === 0) return kind === 'alt' ? `If ${guard}` : guard
+  return kind === 'par' ? `And ${guard}` : kind === 'critical' ? `Or, if ${guard}` : `Else, if ${guard}`
+}
+
+export function fragmentLabel(kind: FragmentKind) {
+  return { alt: 'Alternatives', opt: 'Optional', loop: 'Loop', par: 'In parallel', break: 'Break', critical: 'Critical region' }[kind]
 }
 export function activityKindLabel(kind: Activity['nodes'][number]['kind']) {
   return { initial: 'Initial node', final: 'Final node', action: 'Action', decision: 'Decision', merge: 'Merge', fork: 'Fork', join: 'Join' }[kind]

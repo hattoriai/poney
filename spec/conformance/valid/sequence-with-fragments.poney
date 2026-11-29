@@ -95,12 +95,54 @@
                     "relationship": "r-app-api"
                   },
                   {
+                    "type": "fragment",
+                    "id": "f2",
+                    "kind": "break",
+                    "label": "Offline",
+                    "branches": [
+                      {
+                        "guard": "the network is down",
+                        "steps": [
+                          {
+                            "type": "message",
+                            "id": "m3x",
+                            "kind": "self",
+                            "from": "app",
+                            "to": "app",
+                            "label": "Show offline page"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
                     "type": "message",
                     "id": "m4",
                     "kind": "return",
                     "from": "api",
                     "to": "app",
                     "label": "200 OK"
+                  },
+                  {
+                    "type": "fragment",
+                    "id": "f3",
+                    "kind": "critical",
+                    "label": "Store",
+                    "branches": [
+                      {
+                        "guard": "under the cache lock",
+                        "steps": [
+                          {
+                            "type": "message",
+                            "id": "m4x",
+                            "kind": "self",
+                            "from": "app",
+                            "to": "app",
+                            "label": "Write cache"
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               }

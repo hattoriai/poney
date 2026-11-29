@@ -229,10 +229,19 @@ export const Message = object({
 })
 export type Message = z.infer<typeof Message>
 
+/**
+ * UML combined fragments: `alt` (one branch runs), `opt` (the branch runs when
+ * its guard holds), `loop`, `par` (branches run at once), `break` (when its
+ * guard holds, the branch runs and the rest of the enclosing steps do not) and
+ * `critical` (the steps run as one, with nothing in between).
+ */
+export const FragmentKind = z.enum(['alt', 'opt', 'loop', 'par', 'break', 'critical'])
+export type FragmentKind = z.infer<typeof FragmentKind>
+
 export type Fragment = {
   type: 'fragment'
   id: string
-  kind: 'alt' | 'opt' | 'loop' | 'par'
+  kind: FragmentKind
   label: string
   branches: { guard: string; steps: Step[] }[]
 }
@@ -242,7 +251,7 @@ export const Fragment: z.ZodType<Fragment, z.ZodTypeDef, unknown> = z.lazy(() =>
   object({
     type: z.literal('fragment'),
     id: Id,
-    kind: z.enum(['alt', 'opt', 'loop', 'par']),
+    kind: FragmentKind,
     label: z.string(),
     branches: z.array(object({ guard: z.string(), steps: z.array(Step) })).min(1),
   }),

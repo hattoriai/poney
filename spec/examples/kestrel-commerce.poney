@@ -3446,13 +3446,26 @@
                     ]
                   },
                   {
-                    "type": "message",
-                    "id": "c13",
-                    "kind": "self",
-                    "from": "order-service",
-                    "to": "order-service",
-                    "label": "Mark paid, write OrderConfirmed to outbox",
-                    "data": []
+                    "type": "fragment",
+                    "id": "c-critical",
+                    "kind": "critical",
+                    "label": "One transaction",
+                    "branches": [
+                      {
+                        "guard": "in one database transaction",
+                        "steps": [
+                          {
+                            "type": "message",
+                            "id": "c13",
+                            "kind": "self",
+                            "from": "order-service",
+                            "to": "order-service",
+                            "label": "Mark paid, write OrderConfirmed to outbox",
+                            "data": []
+                          }
+                        ]
+                      }
+                    ]
                   },
                   {
                     "type": "fragment",

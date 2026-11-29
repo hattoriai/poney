@@ -154,7 +154,7 @@ An ordered exchange of messages: a sequence.
 A **Step** is a Message or a Fragment, in reading order.
 
 - **Message:** `"type": "message"`, `id`, `kind` (`call`: the sender waits; `return`: the answer to an earlier call; `async`: sent without waiting; `self`: work inside one participant), `from`, `to`, `label`, optional `description`, optional `relationship` (the relationship it travels along), `data` (default `[]`).
-- **Fragment:** `"type": "fragment"`, `id`, `kind` (`alt`: exactly one branch runs; `opt`: the single branch runs only when its guard holds; `loop`: the branch repeats; `par`: the branches run at the same time), `label`, `branches` (at least one `{ guard, steps }`).
+- **Fragment:** `"type": "fragment"`, `id`, `kind` (`alt`: exactly one branch runs; `opt`: the single branch runs only when its guard holds; `loop`: the branch repeats; `par`: the branches run at the same time; `break`: when its single branch's guard holds, the branch runs and the rest of the enclosing fragment, or of the interaction, does not; `critical`: the steps of its first branch run as one, with nothing in between, and any other branches are options taken instead), `label`, `branches` (at least one `{ guard, steps }`).
 
 Fragments nest. Message order is the depth-first order of steps. Message and fragment identifiers are unique within the interaction.
 
@@ -433,6 +433,7 @@ A document names the version of the format it was written for in `poneyVersion`.
 | — | A map's `lanes`, `groups`, `steps`, `details` and `layout.lines` |
 | — | Presentation overrides `badge` and `line` |
 | — | Rules R17 and R18 |
+| — | Fragment kinds `break` and `critical` |
 
 **0.1.0 → 0.2.0** (the names that follow the industry's terms):
 
