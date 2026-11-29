@@ -80,3 +80,37 @@ describe('emphasis', () => {
     expect(run(v).warnings.map((x) => x.code)).toEqual(expect.arrayContaining(['flow-on-box', 'long-label', 'effect-outside-view']))
   })
 })
+
+describe('scenes on activity, ERD and class views', () => {
+  const sceneOn = (view: string, focus: string[] = []) => {
+    const doc = clone(commerce)
+    const w = doc.walkthroughs![0]
+    w.scenes.push({ id: 'extra', title: 'More', text: 'x', view, focus, callouts: [] } as never)
+    return checkDocument(doc, { extensions: [ownership] }).warnings.filter((x) => x.path.startsWith('walkthroughs.0.scenes'))
+  }
+
+  it('draws them with focus and callouts, so it does not warn', () => {
+    for (const v of ['checkout-activity', 'data-model', 'order-classes']) expect(sceneOn(v, v === 'checkout-activity' ? ['activityNode:checkout-process:a-authorize'] : v === 'data-model' ? ['dataType:orders'] : []).map((x) => x.code)).not.toContain('view-not-drawn')
+  })
+
+  it('says what a view without a story style leaves out', () => {
+    const w = sceneOn('use-cases').find((x) => x.code === 'view-not-drawn')!
+    expect(w.message).toBe('A use case view does not show a scene\'s focus, marks or callouts')
+    expect(w.hint).not.toContain('cannot draw')
+  })
+
+  it('asks for a focus on a large ERD or activity', () => {
+    expect(sceneOn('data-model').map((x) => x.code)).toContain('scene-too-big')
+    expect(sceneOn('data-model', ['dataType:orders']).map((x) => x.code)).not.toContain('scene-too-big')
+    expect(sceneOn('checkout-activity').map((x) => x.code)).toContain('scene-too-big')
+  })
+})
+
+describe('classes', () => {
+  it('warns when a class lists more members than a diagram shows', () => {
+    const doc = clone(commerce)
+    doc.model.entities.find((e) => e.id === 'line-item-class')!.operations = Array.from({ length: 9 }, (_, i) => ({ name: `Op${i}` }))
+    const w = checkDocument(doc, { extensions: [ownership] }).warnings.find((x) => x.code === 'too-many-members')!
+    expect(w.message).toBe('"LineItem" lists 9 operations')
+  })
+})

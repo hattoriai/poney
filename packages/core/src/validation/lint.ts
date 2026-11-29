@@ -12,6 +12,12 @@ import { validateDocument, type ValidateOptions, type ValidationIssue } from './
 
 export const LIMITS = {
   mapEntities: 12,
+  /** Tables in an ERD, and classes in a class diagram, before a scene needs a focus. */
+  erdTables: 8,
+  classes: 10,
+  activityNodes: 16,
+  /** Attributes, or operations, of one class before the list is too long to read. */
+  members: 8,
   sequenceMessages: 16,
   sequenceParticipants: 7,
   states: 10,
@@ -28,8 +34,17 @@ export const LIMITS = {
   markedMessageLabel: 40,
 } as const
 
-/** View types that walkthroughs draw in the story style, in the Studio and as PNG. */
-export const STORY_VIEWS = ['map', 'sequence', 'state'] as const
+/** View types that walkthrough scenes draw with focus, marks, callouts and a trace, in the Studio and as PNG. */
+export const STORY_VIEWS = ['map', 'sequence', 'state', 'activity', 'erd', 'class'] as const
+
+/** Plain names of the views that scenes draw without their focus, marks and callouts. */
+const VIEW_NAME: Partial<Record<View['type'], string>> = {
+  architecture: 'An architecture view',
+  dataflow: 'A data flow view',
+  usecase: 'A use case view',
+  dependency: 'A dependency view',
+  extension: 'An extension view',
+}
 
 export function lintDocument(doc: PoneyDocument): ValidationIssue[] {
   const idx = indexOf(doc)
@@ -55,6 +70,15 @@ export function lintDocument(doc: PoneyDocument): ValidationIssue[] {
         if (t.event.length > LIMITS.transitionEvent)
           warn(`model.behaviors.${i}.transitions.${j}.event`, 'long-label', `The event "${t.event}" is ${t.event.length} characters`, `Keep events under ${LIMITS.transitionEvent} characters; put conditions in "guard".`)
       })
+  })
+
+  // A class in a diagram shows what a reader needs, not every member in the code.
+  doc.model.entities.forEach((e, i) => {
+    for (const list of ['attributes', 'operations'] as const) {
+      const n = e[list]?.length ?? 0
+      if (n > LIMITS.members)
+        warn(`model.entities.${i}.${list}`, 'too-many-members', `"${e.name}" lists ${n} ${list}`, `A diagram shows the first ${LIMITS.members}. Keep the ones this explanation needs (the public ones it uses, the state it changes) and leave out the rest; say in "summary" that the class has more.`)
+    }
   })
 
   doc.walkthroughs.forEach((w, wi) => lintWalkthrough(w, `walkthroughs.${wi}`, idx, warn))
@@ -95,7 +119,7 @@ function lintWalkthrough(w: Walkthrough, path: string, idx: ModelIndex, warn: (p
   const marked = new Set(w.marks.filter((m) => m.state !== 'removed').map((m) => m.ref))
   const notDrawn = (view: View | undefined, at: string) => {
     if (view && !(STORY_VIEWS as readonly string[]).includes(view.type))
-      warn(at, 'view-not-drawn', `${/^[aeiou]/.test(view.type) ? 'An' : 'A'} ${view.type} view is not drawn in the story style`, `Scenes draw map, sequence and state views, in the Studio and as PNG. The Studio shows this view in the explorer style, and "render" cannot draw it. Prefer one of: ${STORY_VIEWS.join(', ')}.`)
+      warn(at, 'view-not-drawn', `${VIEW_NAME[view.type] ?? `A ${view.type} view`} does not show a scene's focus, marks or callouts`, `The scene draws the whole view, with no dimming, no numbered notes on the picture and no "New" or "Changed" colours. For those, use one of: ${STORY_VIEWS.join(', ')}.`)
   }
   notDrawn(w.overview ? idx.views.get(w.overview) : undefined, `${path}.overview`)
   for (const b of idx.doc.model.behaviors)
@@ -169,7 +193,7 @@ function entitiesOf(refs: string[], idx: ModelIndex): string[] {
 /** Removed elements are drawn by the view that holds their kind. */
 function removedShownBy(view: View, ref: Ref, w: Walkthrough): boolean {
   if (ref.kind === 'transition') return view.type === 'state' && view.stateMachine === ref.behavior
-  if (ref.kind === 'entity' || ref.kind === 'relationship') return view.type === 'map' && w.removed !== undefined
+  if (ref.kind === 'entity' || ref.kind === 'relationship') return (view.type === 'map' || view.type === 'class') && w.removed !== undefined
   return false
 }
 
@@ -195,6 +219,14 @@ function sceneSize(view: View, focus: string[], idx: ModelIndex): string | undef
     case 'architecture':
     case 'dependency':
       return view.entities.length > LIMITS.viewEntities && focus.length === 0 ? `The view has ${view.entities.length} entities and no focus` : undefined
+    case 'class':
+      return view.entities.length > LIMITS.classes && focus.length === 0 ? `The class diagram has ${view.entities.length} classes and no focus` : undefined
+    case 'erd':
+      return view.dataTypes.length > LIMITS.erdTables && focus.length === 0 ? `The diagram has ${view.dataTypes.length} tables and no focus` : undefined
+    case 'activity': {
+      const n = idx.activity(view.activity)?.nodes.length ?? 0
+      return n > LIMITS.activityNodes && focus.length === 0 ? `The activity has ${n} steps and no focus` : undefined
+    }
     default:
       return undefined
   }

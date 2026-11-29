@@ -49,11 +49,39 @@ export const CoreEntityKind = z.enum([
   'component', // a part of the code inside a running program (C4's component): a module, class or package
   'interface', // a contract implemented by modules
   'library', // a shared library
+  'class', // a class in the code (UML): its attributes and operations go in the entity
 ])
 export type CoreEntityKind = z.infer<typeof CoreEntityKind>
 /** A core kind, or a kind defined by an extension. */
 export const EntityKind = z.union([CoreEntityKind, ExtensionKind])
 export type EntityKind = CoreEntityKind | (string & {})
+
+/** Who can see a member of a class (UML): +, #, - and ~. */
+export const Visibility = z.enum(['public', 'protected', 'private', 'package'])
+export type Visibility = z.infer<typeof Visibility>
+
+/** A UML attribute: a value that a class holds. */
+export const Attribute = object({
+  name: z.string().min(1),
+  type: z.string().optional(),
+  visibility: Visibility.optional(),
+  /** A class-level (static) attribute. */
+  static: z.boolean().optional(),
+})
+export type Attribute = z.infer<typeof Attribute>
+
+/** A UML operation: a method of a class or an interface. */
+export const Operation = object({
+  name: z.string().min(1),
+  /** The parameters as written in a diagram, e.g. "order: Order, amount: Money". */
+  parameters: z.string().optional(),
+  /** The return type. */
+  returns: z.string().optional(),
+  visibility: Visibility.optional(),
+  static: z.boolean().optional(),
+  abstract: z.boolean().optional(),
+})
+export type Operation = z.infer<typeof Operation>
 
 export const Entity = object({
   id: Id,
@@ -67,6 +95,12 @@ export const Entity = object({
   technology: z.string().optional(),
   tags: z.array(z.string()).default([]),
   sourceRefs: z.array(SourceRef).default([]),
+  /** A `class` that cannot be created on its own (UML). */
+  abstract: z.boolean().optional(),
+  /** Of a `class` or an `interface`: what it holds (UML attributes). */
+  attributes: z.array(Attribute).optional(),
+  /** Of a `class` or an `interface`: what it does (UML operations). */
+  operations: z.array(Operation).optional(),
   metadata: Metadata.default({}),
   ext: Ext.default({}),
 })
@@ -80,12 +114,19 @@ export const CoreRelationshipKind = z.enum([
   'reads-writes',
   'publishes', // asynchronous, fire-and-forget
   'subscribes',
-  'depends-on', // compile-time / structural dependency
-  'implements',
+  'depends-on', // compile-time / structural dependency (UML dependency)
+  'implements', // a class realizes an interface (UML realization)
+  'extends', // a class inherits from a class, or an interface from an interface (UML generalization)
+  'association', // one class holds or knows another (UML)
+  'aggregation', // the source holds the target, which can live without it (UML)
+  'composition', // the source owns the target, which lives and dies with it (UML)
 ])
 export type CoreRelationshipKind = z.infer<typeof CoreRelationshipKind>
 export const RelationshipKind = z.union([CoreRelationshipKind, ExtensionKind])
 export type RelationshipKind = CoreRelationshipKind | (string & {})
+
+/** How many objects are at one end of an association (UML multiplicity): "1", "0..1", "*", "1..*". */
+export const Multiplicity = z.string().regex(/^(\d+|\*)(\.\.(\d+|\*))?$/, 'A multiplicity looks like "1", "0..1", "*" or "1..*"')
 
 export const Relationship = object({
   id: Id,
@@ -98,6 +139,8 @@ export const Relationship = object({
   protocol: z.string().optional(),
   /** Data types that travel along this relationship. */
   data: z.array(Id).default([]),
+  /** Of an association, aggregation or composition: how many objects are at each end. */
+  multiplicity: object({ source: Multiplicity.optional(), target: Multiplicity.optional() }).optional(),
   metadata: Metadata.default({}),
   ext: Ext.default({}),
 })

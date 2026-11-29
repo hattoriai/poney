@@ -22,6 +22,7 @@ export const DiagramType = z.enum([
   'state',
   'usecase',
   'dependency',
+  'class',
 ])
 export type DiagramType = z.infer<typeof DiagramType>
 
@@ -136,6 +137,25 @@ export const DependencyView = ViewBase.extend({
 })
 
 /**
+ * A UML class diagram: classes and interfaces with their attributes and
+ * operations, and how they extend, implement and hold each other.
+ */
+export const ClassView = ViewBase.extend({
+  type: z.literal('class'),
+  entities: z.array(Id).min(1),
+  /** Relationships to draw. Omit to draw every relationship between shown entities. */
+  relationships: z.array(Id).optional(),
+  /** Draw attributes and operations. With false, each class is one name box. */
+  showMembers: z.boolean().default(true),
+  /**
+   * The members to draw, by class: names of attributes and operations. A
+   * class not listed draws all its members. Use it to show, in each scene,
+   * only the part of a large class that the scene is about.
+   */
+  members: z.record(Id, z.array(z.string().min(1))).default({}),
+})
+
+/**
  * A view whose type an extension defines. `extension` names it as
  * "<extension>/<view type>"; `data` holds whatever that extension needs and
  * is validated by the extension, when the reader knows it.
@@ -161,6 +181,7 @@ export const View = z.discriminatedUnion('type', [
   StateView,
   UseCaseView,
   DependencyView,
+  ClassView,
   ExtensionView,
 ])
 export type View = z.infer<typeof View>
@@ -187,5 +208,6 @@ export const InlineView = z.discriminatedUnion('type', [
   ErdView.extend(inline),
   UseCaseView.extend(inline),
   DependencyView.extend(inline),
+  ClassView.extend(inline),
 ])
 export type InlineView = z.infer<typeof InlineView>

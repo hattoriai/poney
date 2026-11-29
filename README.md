@@ -18,7 +18,7 @@ Your coding agent reads the repository and writes a `.poney` file with diagrams,
 - **A change** helps you review a pull request. It shows what users will see before and after the change, then walks through the code and tests behind it. The diagrams mark what’s new, changed or removed.
 - **A tour** introduces a codebase. Follow a request through the system, open a group to look inside a service, or ask the agent about a line of code in the walkthrough.
 
-Both use the same model to draw architecture, map, sequence, data flow, activity, entity relationship, state machine, use case and dependency diagrams.
+Both use the same model to draw architecture, map, sequence, data flow, activity, entity relationship, state machine, use case, dependency and class diagrams.
 
 ## Quick start
 

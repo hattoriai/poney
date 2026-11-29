@@ -116,7 +116,7 @@ export async function renderScene(doc: PoneyDocument, options: RenderSceneOption
   const story = STORY_TYPES.includes(view.type)
   const module = story ? undefined : diagramFor(view)
   if (!story && !module) throw new Error(`No renderer for "${view.id}", a ${view.type === 'extension' ? view.extension : view.type} view. Register one with registerDiagram.`)
-  const scene = await layoutView(doc, view, story ? sceneLayoutOptions(view, walkthrough, focus) : {})
+  const scene = await layoutView(doc, view, story ? sceneLayoutOptions(view, walkthrough, focus, callouts) : {})
   const frame = story ? sceneFrame(scene, view, focus, idx, walkthrough) : { x: 0, y: 0, w: scene.width, h: scene.height }
   const natural = { w: frame.w + PAD * 2, h: frame.h + PAD * 2 }
   const width = Math.round(options.width ?? Math.min(1600, Math.max(720, natural.w)))
@@ -189,6 +189,8 @@ export async function renderScene(doc: PoneyDocument, options: RenderSceneOption
     `<title>${escapeXml(title)}</title>${fontFace}` +
     `<rect x="${vb.x}" y="${vb.y}" width="${vb.w}" height="${vb.h + legendH}" fill="${colors['paper-raised']}"/>` +
     flatten(body, colors) +
+    // The notes sit on paper: what the picture leaves out below its frame does not show through them.
+    (showLegend ? `<rect x="${vb.x}" y="${vb.y + vb.h}" width="${vb.w}" height="${legendH}" fill="${colors['paper-raised']}"/>` : '') +
     (showLegend ? `<line x1="${vb.x + 40 * scale}" x2="${vb.x + vb.w - 40 * scale}" y1="${vb.y + vb.h}" y2="${vb.y + vb.h}" stroke="${colors['story-rule']}" stroke-width="${scale}"/>` + legend : '') +
     `</svg>`
   return { svg, width, height: Math.round(height + legendH / scale), title }

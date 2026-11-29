@@ -7,7 +7,7 @@
 <script type="module" src="poney.js"></script>
 
 <poney-diagram walkthrough="payment-retry" scene="checkout" mode="change">
-  <script type="application/json">{ "poneyVersion": "0.2.0", … }</script>
+  <script type="application/json">{ "poneyVersion": "0.3.0", … }</script>
 </poney-diagram>
 ```
 

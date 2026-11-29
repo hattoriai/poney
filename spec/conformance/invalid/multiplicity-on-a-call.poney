@@ -1,0 +1,74 @@
+{
+  "poneyVersion": "0.3.0",
+  "project": {
+    "id": "shop",
+    "name": "Shop",
+    "description": "Classes in a small shop."
+  },
+  "model": {
+    "entities": [
+      {
+        "id": "order",
+        "kind": "class",
+        "name": "Order",
+        "summary": "An order.",
+        "attributes": [
+          {
+            "name": "id",
+            "type": "OrderID",
+            "visibility": "public"
+          },
+          {
+            "name": "lines",
+            "type": "[]LineItem",
+            "visibility": "private"
+          }
+        ],
+        "operations": [
+          {
+            "name": "Total",
+            "returns": "Money",
+            "visibility": "public"
+          }
+        ]
+      },
+      {
+        "id": "line",
+        "kind": "class",
+        "name": "LineItem",
+        "summary": "One product in an order.",
+        "attributes": [
+          {
+            "name": "quantity",
+            "type": "int"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "id": "r",
+        "kind": "depends-on",
+        "source": "order",
+        "target": "line",
+        "label": "Uses",
+        "multiplicity": {
+          "target": "1"
+        }
+      }
+    ]
+  },
+  "views": [
+    {
+      "id": "classes",
+      "type": "class",
+      "title": "Classes",
+      "description": "The order classes.",
+      "category": "structure",
+      "entities": [
+        "order",
+        "line"
+      ]
+    }
+  ]
+}

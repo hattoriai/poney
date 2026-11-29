@@ -1,5 +1,5 @@
 {
-  "poneyVersion": "0.2.0",
+  "poneyVersion": "0.3.0",
   "project": {
     "id": "acme-notes",
     "name": "Acme Notes",

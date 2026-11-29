@@ -18,6 +18,8 @@ removed    elements the change removed, as they were: { entities, relationships,
 
 Order the scenes: the behaviour first, then how it is built, then the data, then the routine changes.
 
+Show each part of the change on the diagram where it lives, with its mark: a new branch or retry on an activity, a new or changed column on an ERD (`dataType:orders#status`), a new class, interface or member on a class diagram, a new message on a sequence, a new transition on a state machine.
+
 ## What the format cannot show yet
 
-A message that the change removed from a sequence, and one step waiting for another. Say them in the scene `text` and in a callout on the nearest message.
+A message that the change removed from a sequence, and one step waiting for another. A table, field, activity step or flow that the change removed: `removed` holds only entities, relationships and transitions. A class diagram shows a removed class or relationship; a removed attribute or operation it cannot. Say them in the scene `text` and in a callout on the nearest message.

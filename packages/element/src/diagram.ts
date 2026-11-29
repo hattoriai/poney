@@ -238,7 +238,7 @@ export class PoneyDiagramElement extends HTMLElement {
   }
 
   #layoutOptions(found: FoundTarget, story: boolean): ViewLayoutOptions {
-    if (story) return { ...sceneLayoutOptions(found.view, found.walkthrough, found.focus), ...(this.#collapsed ? { collapsed: this.#collapsed } : {}) }
+    if (story) return { ...sceneLayoutOptions(found.view, found.walkthrough, found.focus, found.callouts), ...(this.#collapsed ? { collapsed: this.#collapsed } : {}) }
     const ui = this.#viewState.get(found.view.id)
     return { collapsed: ui?.collapsed, expanded: ui?.expandedTables, controlFlow: ui?.controlFlow }
   }

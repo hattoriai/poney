@@ -14,6 +14,8 @@ import { measure } from '@hattoriai/poney-layout'
 export type Mode = 'before' | 'change' | 'after'
 
 export interface StoryState {
+  /** Set when a walkthrough scene draws the view; explorer views have no story. */
+  story?: boolean
   marks: Map<string, ChangeState>
   mode: Mode
   /** Elements the scene is about. Everything else dims. Null: nothing dims. */

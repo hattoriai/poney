@@ -469,5 +469,22 @@ export const tourWalkthrough: WalkthroughInput = {
       proof: [{ text: 'Every allowed transition, and the refused ones', source: 'services/order/domain/order_test.go', test: 'TestTransitions' }],
       question: 'From which states can a customer still cancel?',
     },
+    {
+      id: 't-classes',
+      title: 'Checkout holds three interfaces, not three clients',
+      text: '`Checkout` keeps one field per port. In production each port is a gRPC or Postgres adapter; in tests it is a fake. An `Order` owns its lines: they are saved and loaded with it.',
+      view: {
+        type: 'class',
+        title: 'Checkout and its ports',
+        entities: ['checkout-class', 'order-class', 'line-item-class', 'payment-port', 'inventory-port', 'order-repository', 'payment-client'],
+        members: { 'order-class': ['ID', 'Status', 'lines', 'Total', 'MarkPaid'] },
+      },
+      focus: ['entity:checkout-class', 'relationship:a-checkout-payments', 'relationship:a-checkout-stock', 'relationship:a-checkout-orders'],
+      callouts: [
+        { target: 'entity:checkout-class', text: 'Only interfaces here: nothing in `Checkout` knows about gRPC or SQL.' },
+        { target: 'relationship:a-checkout-payments', text: 'The payment client implements this port; a test passes a fake.' },
+      ],
+      question: 'Where would you add a second payment provider?',
+    },
   ],
 }
