@@ -77,7 +77,7 @@ For work on Poney itself, follow the [repository instructions](AGENTS.md).
 | [`@hattoriai/poney-react`](packages/react) | Draws diagrams in React |
 | [`@hattoriai/poney-render`](packages/render) | Renders a view as SVG or PNG in Node |
 | [`@hattoriai/poney-element`](packages/element) | `<poney-diagram>` for any web page, and `poney.js` for pages with no bundler |
-| [`@hattoriai/poney-ext-ownership`](packages/ext-ownership), [`@hattoriai/poney-ext-security`](packages/ext-security) | Describe team ownership, trust zones and sensitive data |
+| [`@hattoriai/poney-ext-ownership`](packages/ext-ownership), [`@hattoriai/poney-ext-security`](packages/ext-security), [`@hattoriai/poney-ext-supervision`](packages/ext-supervision) | Describe team ownership, trust zones and sensitive data, and supervision trees |
 
 All packages have the same version. See the [changelog](CHANGELOG.md).
 

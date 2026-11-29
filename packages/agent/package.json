@@ -60,6 +60,7 @@
     "@hattoriai/poney-diagrams": "0.5.0",
     "@hattoriai/poney-ext-ownership": "0.5.0",
     "@hattoriai/poney-ext-security": "0.5.0",
+    "@hattoriai/poney-ext-supervision": "0.5.0",
     "@hattoriai/poney-layout": "0.5.0",
     "@hattoriai/poney-render": "0.5.0",
     "@modelcontextprotocol/sdk": "^1.32.2",

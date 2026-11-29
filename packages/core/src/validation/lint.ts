@@ -46,7 +46,7 @@ const VIEW_NAME: Partial<Record<View['type'], string>> = {
   extension: 'An extension view',
 }
 
-export function lintDocument(doc: PoneyDocument): ValidationIssue[] {
+export function lintDocument(doc: PoneyDocument, options: ValidateOptions = {}): ValidationIssue[] {
   const idx = indexOf(doc)
   const out: ValidationIssue[] = []
   const warn = (path: string, code: string, message: string, hint: string) => out.push({ path, message, severity: 'warning', code, hint })
@@ -81,7 +81,10 @@ export function lintDocument(doc: PoneyDocument): ValidationIssue[] {
     }
   })
 
-  doc.walkthroughs.forEach((w, wi) => lintWalkthrough(w, `walkthroughs.${wi}`, idx, warn))
+  // Extension views draw a scene's story when their extension says so.
+  const storyViews = new Set((options.extensions ?? []).flatMap((e) => Object.entries(e.views ?? {}).flatMap(([k, def]) => (def.story ? [`${e.name}/${k}`] : []))))
+  const drawsStory = (v: View) => (STORY_VIEWS as readonly string[]).includes(v.type) || (v.type === 'extension' && storyViews.has(v.extension))
+  doc.walkthroughs.forEach((w, wi) => lintWalkthrough(w, `walkthroughs.${wi}`, idx, warn, drawsStory))
 
   // Behaviours that no view shows are left over from an earlier draft.
   const shown = new Set(doc.views.flatMap((v) => (v.type === 'sequence' ? [v.interaction] : v.type === 'activity' ? [v.activity] : v.type === 'state' ? [v.stateMachine] : [])))
@@ -91,7 +94,7 @@ export function lintDocument(doc: PoneyDocument): ValidationIssue[] {
   return out
 }
 
-function lintWalkthrough(w: Walkthrough, path: string, idx: ModelIndex, warn: (path: string, code: string, message: string, hint: string) => void) {
+function lintWalkthrough(w: Walkthrough, path: string, idx: ModelIndex, warn: (path: string, code: string, message: string, hint: string) => void, drawsStory: (view: View) => boolean) {
   const removed = new Set<string>([
     ...w.removed.entities.map((e) => `entity:${e.id}`),
     ...w.removed.relationships.map((r) => `relationship:${r.id}`),
@@ -100,7 +103,7 @@ function lintWalkthrough(w: Walkthrough, path: string, idx: ModelIndex, warn: (p
   const shows = (view: View, key: string) => {
     const ref = parseRef(key)
     if (!ref) return false
-    if (removed.has(refKey(ref))) return removedShownBy(view, ref, w)
+    if (removed.has(refKey(ref))) return removedShownBy(view, ref, w, drawsStory)
     return idx.viewShows(view, ref)
   }
 
@@ -118,7 +121,7 @@ function lintWalkthrough(w: Walkthrough, path: string, idx: ModelIndex, warn: (p
 
   const marked = new Set(w.marks.filter((m) => m.state !== 'removed').map((m) => m.ref))
   const notDrawn = (view: View | undefined, at: string) => {
-    if (view && !(STORY_VIEWS as readonly string[]).includes(view.type))
+    if (view && !drawsStory(view))
       warn(at, 'view-not-drawn', `${VIEW_NAME[view.type] ?? `A ${view.type} view`} does not show a scene's focus, marks or callouts`, `The scene draws the whole view, with no dimming, no numbered notes on the picture and no "New" or "Changed" colours. For those, use one of: ${STORY_VIEWS.join(', ')}.`)
   }
   notDrawn(w.overview ? idx.views.get(w.overview) : undefined, `${path}.overview`)
@@ -191,9 +194,16 @@ function entitiesOf(refs: string[], idx: ModelIndex): string[] {
 }
 
 /** Removed elements are drawn by the view that holds their kind. */
-function removedShownBy(view: View, ref: Ref, w: Walkthrough): boolean {
+function removedShownBy(view: View, ref: Ref, w: Walkthrough, drawsStory: (view: View) => boolean): boolean {
   if (ref.kind === 'transition') return view.type === 'state' && view.stateMachine === ref.behavior
-  if (ref.kind === 'entity' || ref.kind === 'relationship') return (view.type === 'map' || view.type === 'class') && w.removed !== undefined
+  if (ref.kind === 'entity' || ref.kind === 'relationship') {
+    if ((view.type === 'map' || view.type === 'class') && w.removed !== undefined) return true
+    // An extension view that draws stories gets the removed entities: count one whose parent the view shows.
+    if (ref.kind === 'entity' && view.type === 'extension' && drawsStory(view)) {
+      const parent = w.removed.entities.find((e) => e.id === ref.id)?.parent
+      return !!parent && view.entities.includes(parent)
+    }
+  }
   return false
 }
 
@@ -265,7 +275,7 @@ export function lintExtensions(doc: PoneyDocument, options: ValidateOptions = {}
 /** Validates and lints in one call: what a person or an agent runs on a file. */
 export function checkDocument(input: unknown, options: ValidateOptions = {}): CheckResult {
   const result = validateDocument(input, options)
-  const issues = [...result.issues, ...(result.document && result.ok ? [...lintDocument(result.document), ...lintExtensions(result.document, options)] : [])].map((i) => withScene(i, result.document))
+  const issues = [...result.issues, ...(result.document && result.ok ? [...lintDocument(result.document, options), ...lintExtensions(result.document, options)] : [])].map((i) => withScene(i, result.document))
   return { ok: result.ok, document: result.document, errors: issues.filter((i) => i.severity === 'error'), warnings: issues.filter((i) => i.severity === 'warning') }
 }
 

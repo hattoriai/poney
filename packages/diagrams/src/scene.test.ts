@@ -31,3 +31,15 @@ describe('scenes on activity, ERD and class views', () => {
     expect(sceneLayoutOptions(view('order-classes'), w, []).extraEntities?.map((e) => e.id)).toEqual(['gone'])
   })
 })
+
+describe('extension views as stories', () => {
+  it('draw as stories when their diagram module sets story', async () => {
+    const { drawsAsStory, registerDiagram } = await import('./diagrams/registry')
+    const v = { id: 'x', type: 'extension', extension: 'demo/tree', title: 'X', category: 'structure', entities: [], data: {} } as unknown as Parameters<typeof drawsAsStory>[0]
+    expect(drawsAsStory(v)).toBe(false)
+    registerDiagram({ key: 'demo/tree', label: 'Demo', icon: { name: 'x', node: [] }, howToRead: '', Renderer: () => null, story: true })
+    expect(drawsAsStory(v)).toBe(true)
+    expect(drawsAsStory(view('data-model'))).toBe(true)
+    expect(drawsAsStory(doc.views.find((x) => x.type === 'architecture')!)).toBe(false)
+  })
+})

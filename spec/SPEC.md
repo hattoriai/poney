@@ -283,7 +283,7 @@ An extension MAY attach data ("facets") to entities, relationships, data types, 
 { "id": "payment-service", "kind": "service", "ext": { "ownership": { "team": "team-payments" } } }
 ```
 
-An extension MAY define view types, used as `{ "type": "extension", "extension": "<name>/<view type>", "entities": [...], "data": ... }`. The `entities` member lets readers that do not know the extension still search for and link to the view.
+An extension MAY define view types, used as `{ "type": "extension", "extension": "<name>/<view type>", "entities": [...], "data": ... }`. The `entities` member lets readers that do not know the extension still search for and link to the view. A view type MAY say that walkthrough scenes draw it with their focus, marks and callouts.
 
 ### 8.4 Reading extensions
 
@@ -336,7 +336,7 @@ A valid document can still read badly. Readers MAY report these warnings, each w
 | Code | Warns when |
 |---|---|
 | `scene-too-big` | A scene shows too much: a map over 12 boxes (a closed group counts as one, an open group as none), a sequence over 16 messages or 7 participants, a large state machine, ERD (over 8 tables), activity (over 16 steps), class diagram (over 10 classes) or other view with no focus. |
-| `view-not-drawn` | A scene shows a view that does not draw its focus, marks and callouts. Scenes draw them on `map`, `sequence`, `state`, `activity`, `erd` and `class` views. |
+| `view-not-drawn` | A scene shows a view that does not draw its focus, marks and callouts. Scenes draw them on `map`, `sequence`, `state`, `activity`, `erd` and `class` views, and on extension views whose view type says so. |
 | `too-many-members` | A class or an interface lists more than 8 attributes or 8 operations: more than a diagram shows. |
 | `focus-outside-view`, `callout-outside-view` | A scene focuses or numbers an element that its view does not show. |
 | `callout-not-focused` | A callout points at an element that the focus dims. |

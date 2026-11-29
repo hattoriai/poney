@@ -11,11 +11,12 @@ import { EmphasisOver, EmphasisUnder } from './emphasis'
 /**
  * Draws a scene with its focus, marks, callouts, effects, badges and trace.
  * Maps, sequences and state machines have their own story style; activity,
- * ERD and class diagrams draw with their diagram renderer, which reads the
- * same story state.
+ * ERD and class diagrams, and extension diagrams that set `story`, draw with
+ * their diagram renderer, which reads the same story state.
  */
 export function SceneStory({ view, scene, extra }: { view: View; scene: SceneBase; extra?: Entity[] }) {
-  const Diagram = view.type === 'activity' || view.type === 'erd' || view.type === 'class' ? diagramFor(view)?.Renderer : undefined
+  const module = diagramFor(view)
+  const Diagram = module?.story ? module.Renderer : undefined
   const body =
     view.type === 'map' ? (
       <MapStory scene={scene as MapScene} extra={extra} />

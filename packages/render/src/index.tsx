@@ -27,7 +27,7 @@ import {
   stepLetter,
   StoryProvider,
   storyState,
-  STORY_TYPES,
+  drawsAsStory,
   THEMES,
   toMarkup,
   type Mode,
@@ -112,8 +112,8 @@ export async function renderScene(doc: PoneyDocument, options: RenderSceneOption
   useNodeTextMeasurer()
   const idx = indexOf(doc)
   const { view, walkthrough, focus, callouts, notes, title, scene: sceneData } = findTarget(doc, options)
-  // Map, sequence and state views draw as stories (marks, focus, callouts); every other view type draws with its diagram renderer, still.
-  const story = STORY_TYPES.includes(view.type)
+  // Some views draw as stories (marks, focus, callouts): see drawsAsStory. Every other view draws with its diagram renderer, still.
+  const story = drawsAsStory(view)
   const module = story ? undefined : diagramFor(view)
   if (!story && !module) throw new Error(`No renderer for "${view.id}", a ${view.type === 'extension' ? view.extension : view.type} view. Register one with registerDiagram.`)
   const scene = await layoutView(doc, view, story ? sceneLayoutOptions(view, walkthrough, focus, callouts) : {})

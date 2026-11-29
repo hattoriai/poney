@@ -156,6 +156,7 @@ An extension adds kinds and data under its own name. Declare it in `extensions`,
 
 - **security** — trust zones and sensitive data. Add a zone as an entity of kind `security/zone` (`ext.security.trust`: `public`, `internal` or `restricted`), and put parts in it with `ext.security.zone` (a part without one takes its parent's zone). Mark data types with `ext.security.classes`: `personal`, `secret`, `payment`, `health`. On a relationship that crosses zones, say how it is protected: `ext.security.encrypted` (TLS counts) and `ext.security.auth` (`"mTLS"`, `"OAuth token"`, `"none"`). `poney_check` then warns where sensitive data crosses a zone unprotected.
 - **ownership** — teams (`ownership/team`) and `ext.ownership.team` on the parts they own.
+- **supervision** — supervision trees (Erlang/OTP, Elixir, Akka). A supervisor is an entity of kind `supervision/supervisor` with `ext.supervision.strategy` (`one-for-one`, `one-for-all`, `rest-for-one`; `dynamic: true` for children started at run time). Its children have `parent` set to it, in start order, and `ext.supervision.restart` (`permanent`, `transient`, `temporary`). Draw it with a view `{ "type": "extension", "extension": "supervision/tree", "entities": [...], "data": { "root": "<supervisor id>" } }`; scenes show its focus, marks and callouts.
 
 ## What good looks like
 

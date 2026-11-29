@@ -34,6 +34,7 @@ export {
   stepLetter,
   storyState,
   STORY_TYPES,
+  drawsAsStory,
   THEMES,
   toneColor,
   toneWash,

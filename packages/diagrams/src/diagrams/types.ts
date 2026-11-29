@@ -22,6 +22,12 @@ export interface DiagramModule<V extends View = View, S extends SceneBase = Scen
   initialView?: 'fit' | 'start'
   /** Key to the symbols, for a host to show next to the diagram. */
   Legend?: Component<{ view: V }>
+  /**
+   * The Renderer reads the story state (useStory: focus, marks, callouts),
+   * so walkthrough scenes draw this view as a story, with effects, badges and
+   * the trace over it. An extension's diagram sets it to opt in.
+   */
+  story?: boolean
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

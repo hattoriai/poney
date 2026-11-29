@@ -32,6 +32,12 @@ export interface ViewTypeDefinition<S extends z.ZodTypeAny = z.ZodTypeAny> {
   description?: string
   /** Validates the view's `data`. */
   schema: S
+  /**
+   * Walkthrough scenes draw this view with their focus, marks and callouts.
+   * Set it when the extension's renderer reads the story state (and its
+   * DiagramModule sets `story` too).
+   */
+  story?: boolean
 }
 
 export interface ExtensionContext {

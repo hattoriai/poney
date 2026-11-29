@@ -236,6 +236,7 @@ export const classDiagram: DiagramModule<View, ClassScene> = {
   icon: LUCIDE.braces,
   howToRead: 'Each box is a class: its name, then what it holds, then what it does. A hollow triangle points to the parent class or the interface; a diamond is on the side that holds the parts.',
   Renderer,
+  story: true,
   Legend,
 }
 

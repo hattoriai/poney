@@ -11,6 +11,19 @@ Every package in this repository has the same version. The format has its own ve
 - `poney check` names the guide of each language that a document describes. In an MCP session, it stops once the agent has read that guide.
 - Your own rules: `.poney/guide.md` in a repository and `~/.poney/guide.md` for you. `poney brief --repo <folder>` and `poney_guide` with `repo` add them, with the languages found in the repository. A check against a repository with its own guide names it.
 
+### Supervision trees
+
+- A new extension, `@hattoriai/poney-ext-supervision`, for Erlang/OTP, Elixir and Akka. A supervisor is an entity of kind `supervision/supervisor`, with its restart strategy (`one-for-one`, `one-for-all`, `rest-for-one`), `dynamic` children and restart intensity. Its children are entities with `parent` set to it, with their `restart` type (`permanent`, `transient`, `temporary`) and `shutdown`.
+- A new view type, `supervision/tree`: the supervisor at the top, children below in start order. Supervisors show their strategy; each child shows its restart type. Select a part to see what restarts with it.
+- Walkthrough scenes on a supervision tree show their focus, marks, callouts and badges, in the Studio and as PNG.
+- The checks warn about a supervisor with no children, a strategy on a part that is not a supervisor, and a dynamic supervisor that is not one for one.
+- The CLI, the MCP server, the Studio and `poney.js` know the extension. The Elixir guide uses it for the children in `application.ex`; the Java, Kotlin and C# guides use it for Akka and Akka.NET.
+
+### Extensions
+
+- An extension's diagram can draw walkthrough scenes as stories. Set `story: true` on its `DiagramModule` and on the view type in `defineExtension`. `drawsAsStory(view)` says which views draw as stories.
+- `view-not-drawn` does not warn about an extension view whose view type sets `story`.
+
 ### CLI
 
 - `poney brief` writes the whole guide when a program reads it through a pipe. Before, the output stopped after about 8 KB, so an agent that ran it from a tool got a cut guide. The same applies to every command with long output.

@@ -46,6 +46,7 @@ How to model Java code, Spring Boot applications and JPA data in Poney.
 - Show the transaction boundary: a `@Transactional` method. Put the steps inside it in an `opt` or a callout, and say what rolls back.
 - A `status` field with `@Enumerated(EnumType.STRING)` and methods that change it is a state machine. Spring State Machine configurations name states and events directly.
 - Rules with branches, `@Retryable` (Spring Retry) or Resilience4j `@Retry` and `@CircuitBreaker` are an activity.
+- Akka actors form a supervision tree: draw it with the `supervision` extension. An actor that creates children is a `supervision/supervisor`; classic `OneForOneStrategy` is `one-for-one`, `AllForOneStrategy` is `one-for-all`. In Akka Typed, `Behaviors.supervise(...)` sets the restart of one child.
 
 ## Traps
 

@@ -6,6 +6,7 @@ import './app/styles.css'
 import { registerStudioExtension } from './features/extensions'
 import { ownershipStudio } from './extensions/ownership'
 import { securityStudio } from './extensions/security'
+import { supervisionStudio } from './extensions/supervision'
 import { screenOf, useStudio } from './features/store'
 import { App } from './app/App'
 import { START_HASH, StartPage } from './app/StartPage'
@@ -30,6 +31,7 @@ import { openExample, restoreLast, trackRecent } from './features/recent'
 
 registerStudioExtension(ownershipStudio)
 registerStudioExtension(securityStudio)
+registerStudioExtension(supervisionStudio)
 
 /** Nothing opens by itself: a new tab shows the start page. A reload keeps this tab's document; ?example=kestrel opens the example. */
 async function start() {

@@ -37,6 +37,7 @@ packages/
                    src/plugins/                Importers, overlays and the plugin loader
   ext-ownership/ @hattoriai/poney-ext-ownership   Teams, on-call contacts and the team map.
   ext-security/  @hattoriai/poney-ext-security    Trust zones, sensitive data, protected connections.
+  ext-supervision/ @hattoriai/poney-ext-supervision  Supervisors, restart strategies and the supervision tree.
   examples/      (private)                   The Kestrel Commerce example, in TypeScript.
 
 apps/

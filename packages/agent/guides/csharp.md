@@ -47,6 +47,7 @@ How to model C# and .NET solutions, ASP.NET Core services and EF Core data in Po
 - With MediatR, `_mediator.Send(new PlaceOrder(...))` goes to the `IRequestHandler<PlaceOrder, ...>` whose `Handle` method does the work. Pipeline behaviours (`IPipelineBehavior<,>`) run around every handler. `Publish` of an `INotification` reaches every `INotificationHandler<T>`.
 - A `Status` enum property with methods that change it is a state machine. The Stateless library names them directly: `Configure(State.Open).Permit(Trigger.Pay, State.Paid)`.
 - Business rules with branches, and retries with Polly or `AddStandardResilienceHandler`, are an activity.
+- Akka.NET and Proto.Actor actors form a supervision tree: draw it with the `supervision` extension. The parent actor's `SupervisorStrategy()` gives the strategy: `OneForOneStrategy` is `one-for-one`, `AllForOneStrategy` is `one-for-all`. Orleans grains have no supervisor.
 
 ## Traps
 

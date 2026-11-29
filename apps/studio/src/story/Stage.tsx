@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Minus, Plus } from 'lucide-react'
 import type { ChangeState, Scene, View, Walkthrough } from '@hattoriai/poney-core'
 import { layoutView, type SceneBase, type ViewLayoutOptions, type Rect } from '@hattoriai/poney-layout'
-import { fit, followFrame, panViewBox, SceneStory, STORY_TYPES, StoryProvider, sceneFrame, sceneLayoutOptions, storyState, zoomViewBox, type Mode, type ViewBox } from '@hattoriai/poney-react'
+import { fit, followFrame, panViewBox, SceneStory, drawsAsStory, StoryProvider, sceneFrame, sceneLayoutOptions, storyState, zoomViewBox, type Mode, type ViewBox } from '@hattoriai/poney-react'
 import { useDoc, useIndex } from '@/features/store'
 import { useOverlayFacts } from '@/features/overlays'
 import { diagramFor } from '@hattoriai/poney-react'
@@ -281,7 +281,7 @@ export function SceneView({ view, walkthrough, marks, mode, focus, callouts, hot
     <StoryProvider value={story}>
         <div className="h-full" onContextMenu={onDiagramContextMenu(view.id)}>
         <Stage frame={frame} label={view.title} maxScale={maxScale}>
-          {STORY_TYPES.includes(view.type) ? <SceneStory view={view} scene={scene} extra={walkthrough?.removed.entities} /> : <Fallback view={view} scene={scene} />}
+          {drawsAsStory(view) ? <SceneStory view={view} scene={scene} extra={walkthrough?.removed.entities} /> : <Fallback view={view} scene={scene} />}
         </Stage>
         </div>
     </StoryProvider>

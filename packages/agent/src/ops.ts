@@ -7,19 +7,24 @@ import { zodToJsonSchema } from 'zod-to-json-schema'
 import { checkDocument, detectMermaid, formatCheck, fromMermaid, PoneyDocument, toJSON, type CheckResult } from '@hattoriai/poney-core'
 import { ownership } from '@hattoriai/poney-ext-ownership'
 import { security } from '@hattoriai/poney-ext-security'
+import { supervision } from '@hattoriai/poney-ext-supervision'
 import { teamMap } from '@hattoriai/poney-ext-ownership/diagram'
 import { layoutTeamMap } from '@hattoriai/poney-ext-ownership/layout'
+import { tree as supervisionTree } from '@hattoriai/poney-ext-supervision/diagram'
+import { layoutSupervisionTree } from '@hattoriai/poney-ext-supervision/layout'
 import { registerDiagram } from '@hattoriai/poney-diagrams'
 import { registerExtensionLayout } from '@hattoriai/poney-layout'
 import { diffFromGit, filesAt, verifyCode, verifyExcerpts, verifySources } from './verify'
 import { packagePath } from './paths'
 import { guideIndex, guideNotes } from './guides'
 
-export const EXTENSIONS = [ownership, security]
+export const EXTENSIONS = [ownership, security, supervision]
 
 // The extensions' own diagrams, so headless renders draw their views too.
 registerDiagram(teamMap)
 registerExtensionLayout('ownership/team-map', layoutTeamMap)
+registerDiagram(supervisionTree)
+registerExtensionLayout('supervision/tree', layoutSupervisionTree)
 
 /** A file of this package, by its path from src/ (the same from dist/). */
 const here = (p: string) => packagePath(p.replace(/^\.\.\//, ''))

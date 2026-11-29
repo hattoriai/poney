@@ -216,5 +216,6 @@ export const activity: DiagramModule<View, ActivityScene> = {
   icon: LUCIDE.gitBranch,
   howToRead: 'Follow the arrows from the black dot. Each column is who does the step. Diamonds ask a question; dashed arrows go back to an earlier step.',
   Renderer,
+  story: true,
   Legend,
 }

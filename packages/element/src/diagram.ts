@@ -45,7 +45,7 @@ import {
   sceneLayoutOptions,
   SceneStory,
   storyState,
-  STORY_TYPES,
+  drawsAsStory,
   toMarkup,
   zoomViewBox,
   type BindFn,
@@ -277,8 +277,9 @@ export class PoneyDiagramElement extends HTMLElement {
     let props: Props
     let storyValue: StoryState | undefined
     if (cur.story) {
-      component = (STORY_TYPES.includes(found.view.type) ? SceneStory : diagramFor(found.view)?.Renderer) as Component<Props>
-      props = STORY_TYPES.includes(found.view.type) ? { view: found.view, scene, extra: found.walkthrough?.removed.entities } : { view: found.view, scene }
+      const asStory = drawsAsStory(found.view)
+      component = (asStory ? SceneStory : diagramFor(found.view)?.Renderer) as Component<Props>
+      props = asStory ? { view: found.view, scene, extra: found.walkthrough?.removed.entities } : { view: found.view, scene }
       storyValue = this.#story(found)
     } else {
       component = diagramFor(found.view)?.Renderer as Component<Props>
