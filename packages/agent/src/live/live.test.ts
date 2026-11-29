@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { fileURLToPath } from 'node:url'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -9,6 +9,7 @@ import { folderAt } from './folder'
 import { request } from 'node:http'
 import { startHub, type Hub } from './hub'
 import { RemoteLive, isPoneyHub } from './api'
+import { hubTokenFile } from './token'
 import type { Message } from './types'
 
 const fake = fileURLToPath(new URL('../../test/fake-acp-agent.mjs', import.meta.url))
@@ -29,7 +30,7 @@ afterAll(() => {
 })
 const fakeAgent = () => ({ custom: { name: 'Fake agent', command: `"${process.execPath}" "${fake}"` } })
 const post = async (hub: Hub, path: string, body: unknown) => {
-  const res = await fetch(`${hub.server.url}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+  const res = await fetch(`${hub.server.url}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${hub.server.token}` }, body: JSON.stringify(body) })
   if (!res.ok) throw new Error(`${path} answered ${res.status}: ${await res.text()}`)
   return res.json()
 }
@@ -66,6 +67,38 @@ describe('an MCP server attached to a running hub', () => {
       request({ host: '127.0.0.1', port: hub.server.port, path: '/api/agent', headers: { host: `evil.example:${hub.server.port}` } }, (r) => resolve(r.statusCode ?? 0)).end(),
     )
     expect(status).toBe(403)
+  })
+
+  it('refuses another page on this machine, even without Origin', async () => {
+    const hub = hubs[0]
+    const at = (headers: Record<string, string>, method = 'GET') => fetch(`${hub.server.url}/api/agent`, { method, headers }).then((r) => r.status)
+    expect(await at({ origin: 'http://localhost:8000' }, 'POST')).toBe(403)
+    expect(await at({ origin: 'null' }, 'POST')).toBe(403)
+    expect(await at({ 'sec-fetch-site': 'same-site' })).toBe(403)
+    expect(await at({ 'sec-fetch-site': 'cross-site' })).toBe(403)
+    expect(await at({ origin: hub.server.url, 'sec-fetch-site': 'same-origin' })).toBe(200)
+    expect(await at({ 'sec-fetch-site': 'same-origin' })).toBe(200)
+  })
+
+  it('answers a program only with its token', async () => {
+    const hub = hubs[0]
+    const body = JSON.stringify({ custom: { name: 'x', command: 'true' } })
+    const check = (headers: Record<string, string>) => fetch(`${hub.server.url}/api/agent/check`, { method: 'POST', headers: { 'content-type': 'text/plain', ...headers }, body }).then((r) => r.status)
+    expect(await check({})).toBe(403)
+    expect(await check({ authorization: 'Bearer wrong' })).toBe(403)
+    expect((await fetch(`${hub.server.url}/api/agent`, { headers: { authorization: `Bearer ${hub.server.token}` } })).status).toBe(200)
+    // Only "is a hub here?" needs no token.
+    expect((await fetch(`${hub.server.url}/api/live`)).status).toBe(200)
+    expect((await fetch(`${hub.server.url}/api/live/read`)).status).toBe(403)
+  })
+
+  it('keeps its token in a file only this user can read, until it stops', async () => {
+    const hub = await startHub(5200 + Math.floor(Math.random() * 100))
+    const file = hubTokenFile(hub.server.port)
+    expect(readFileSync(file, 'utf8')).toBe(hub.server.token)
+    if (process.platform !== 'win32') expect(statSync(file).mode & 0o077).toBe(0)
+    hub.server.stop()
+    expect(existsSync(file)).toBe(false)
   })
 })
 
@@ -144,7 +177,7 @@ describe('an agent the Studio starts over ACP', () => {
   it('has no connect-here route', async () => {
     const hub = await startHub(6001 + Math.floor(Math.random() * 99))
     hubs.push(hub)
-    expect((await fetch(`${hub.server.url}/api/agent/connect-here`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status).toBe(404)
+    expect((await fetch(`${hub.server.url}/api/agent/connect-here`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${hub.server.token}` }, body: '{}' })).status).toBe(404)
   })
 
   it('opens the folder’s document again when the project is opened after a loose file, and keeps the agent', async () => {
@@ -430,7 +463,7 @@ describe('the project of a path', () => {
     const hub = await hubFor()
     const notes = realpathSync(mkdtempSync(join(tmpdir(), 'notes-app-')))
     withFile(notes, 'acme-notes')
-    const read = await (await fetch(`${hub.server.url}/api/live/read?project=${encodeURIComponent(notes)}`)).json()
+    const read = await (await fetch(`${hub.server.url}/api/live/read?project=${encodeURIComponent(notes)}`, { headers: { authorization: `Bearer ${hub.server.token}` } })).json()
     expect(read.current?.project?.name).toBe('Acme Notes')
   })
 })
@@ -438,7 +471,7 @@ describe('the project of a path', () => {
 describe('deleting a .poney file', () => {
   const tour = () => readFileSync(new URL('../../examples/tour.poney', import.meta.url), 'utf8')
   const status = async (hub: Hub, path: string) =>
-    (await fetch(`${hub.server.url}/api/files/delete`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path }) })).status
+    (await fetch(`${hub.server.url}/api/files/delete`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${hub.server.token}` }, body: JSON.stringify({ path }) })).status
 
   it('deletes the open file, and a later change does not write it again', async () => {
     const hub = await startHub(6300 + Math.floor(Math.random() * 100))
@@ -468,7 +501,7 @@ describe('deleting a .poney file', () => {
     expect(await status(hub, join(dir, 'missing.poney'))).toBe(400)
     const tourFile = join(dir, 'tour.poney')
     writeFileSync(tourFile, tour())
-    const wrong = await fetch(`${hub.server.url}/api/files/delete`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path: tourFile, project: 'another' }) })
+    const wrong = await fetch(`${hub.server.url}/api/files/delete`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${hub.server.token}` }, body: JSON.stringify({ path: tourFile, project: 'another' }) })
     expect(wrong.status).toBe(400)
     expect(existsSync(other) && existsSync(broken) && existsSync(tourFile)).toBe(true)
   })

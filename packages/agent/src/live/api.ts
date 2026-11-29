@@ -6,6 +6,7 @@
 import type { LiveState } from './state'
 import type { DocumentFiles } from './files'
 import type { Message, Place, StudioState, WorkspaceDocuments } from './types'
+import { hubAuthorization } from './token'
 
 export interface LiveRead {
   viewers: number
@@ -75,7 +76,7 @@ export class RemoteLive implements LiveApi {
   private async call<T>(path: string, init?: { method?: string; body?: unknown; timeoutMs?: number }): Promise<T> {
     const res = await fetch(`${this.url}${path}`, {
       method: init?.method ?? (init?.body === undefined ? 'GET' : 'POST'),
-      headers: init?.body === undefined ? undefined : { 'content-type': 'application/json' },
+      headers: { ...hubAuthorization(this.url), ...(init?.body === undefined ? {} : { 'content-type': 'application/json' }) },
       body: init?.body === undefined ? undefined : JSON.stringify(init.body),
       signal: AbortSignal.timeout(init?.timeoutMs ?? 30_000),
     })

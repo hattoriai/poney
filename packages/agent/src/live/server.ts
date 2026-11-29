@@ -11,9 +11,11 @@
  *   enough.
  *
  * It can start programs and read folders, so it answers only requests for
- * its own host name, and only browser requests from its own pages (or the
- * Studio's dev server). Requests without an Origin come from programs on
- * this machine, such as an MCP server.
+ * its own host name. A browser request (with Origin or Sec-Fetch-Site) must
+ * come from one of its own pages. Any other request to /api must carry the
+ * hub's token (see token.ts): an MCP server, or the Studio's dev server, which
+ * forwards its own pages' requests. Only GET /api/live, which tells a program
+ * that a hub runs here, needs no token.
  */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { existsSync, readFileSync, statSync } from 'node:fs'
@@ -32,6 +34,7 @@ import type { Place } from './types'
 import { presentFolders, workspaceFor, workspaceToOpen, type Workspace } from './workspace-file'
 import { buildStamp } from './stamp'
 import { mcpCommand, studioDist } from '../paths'
+import { newHubToken, removeHubToken, sameToken, writeHubToken } from './token'
 
 const DIST = studioDist()
 const TYPES: Record<string, string> = {
@@ -45,8 +48,6 @@ const TYPES: Record<string, string> = {
   '.json': 'application/json',
 }
 const NOT_VALID = "The project's file is not a valid document."
-/** The Studio's dev server may also use the hub. */
-const DEV_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173']
 
 /** The open workspace, as the Studio shows it. */
 const describe = (w: Workspace | undefined) => (w ? { key: w.key, name: w.name, file: w.file ?? null, folders: w.folders.map((f) => ({ path: f.cwd, name: f.name, ...(f.missing ? { missing: true } : {}) })) } : null)
@@ -58,6 +59,8 @@ export class LiveServer {
   /** The code this hub runs, and who started it ("dev" for the Studio's dev server). */
   readonly build = buildStamp()
   readonly owner = process.env.PONEY_HUB_OWNER ?? 'other'
+  /** What a program on this machine sends to use this hub (see token.ts). */
+  readonly token = newHubToken()
   /** Called when a local program asks this hub to stop (see /api/live/stop). */
   onStopRequest?: () => void
 
@@ -91,7 +94,8 @@ export class LiveServer {
   }
   /** Where a person opens the Studio for this hub. */
   get studioUrl() {
-    return this.servesStudio ? `${this.url}/` : `http://localhost:5173/?live=${encodeURIComponent(this.url)}`
+    // Not built: the Studio's dev server (npm run dev) forwards /api to the hub.
+    return this.servesStudio ? `${this.url}/` : 'http://localhost:5173/'
   }
   get viewers() {
     return this.clients.size
@@ -102,6 +106,7 @@ export class LiveServer {
       try {
         await this.listen(port)
         this.port = port
+        writeHubToken(port, this.token)
         return
       } catch {
         /* port in use: try the next */
@@ -127,27 +132,32 @@ export class LiveServer {
     this.agents?.stopAll()
     for (const c of this.clients) c.end()
     this.server?.close()
+    if (this.port) removeHubToken(this.port, this.token)
   }
 
   /* ─── Requests ──────────────────────────────────────────────────────── */
 
-  private allowedOrigin(origin: string | undefined) {
-    return !origin || origin === this.url || origin === `http://localhost:${this.port}` || DEV_ORIGINS.includes(origin)
+  /** Why this request is refused, or undefined. */
+  private refusal(req: IncomingMessage, url: URL): string | undefined {
+    // The Studio's own files: a link on any page may open it.
+    if (!url.pathname.startsWith('/api/')) return undefined
+    const origin = req.headers.origin
+    const site = req.headers['sec-fetch-site']
+    // A browser: only this hub's own pages. A same-origin GET has no Origin, but has Sec-Fetch-Site.
+    if (origin) return origin === this.url || origin === `http://localhost:${this.port}` ? undefined : 'Wrong origin'
+    if (site) return site === 'same-origin' || site === 'none' ? undefined : 'Wrong origin'
+    // A program: the token, except to ask if a hub runs here.
+    if (req.method === 'GET' && url.pathname === '/api/live') return undefined
+    return sameToken(req.headers.authorization, this.token) ? undefined : 'Wrong token'
   }
 
   private async handle(req: IncomingMessage, res: ServerResponse) {
     // A page on another site must not reach this server, even through a renamed host (DNS rebinding).
     const host = req.headers.host ?? ''
     if (host !== `127.0.0.1:${this.port}` && host !== `localhost:${this.port}`) return void res.writeHead(403).end('Wrong host')
-    const origin = req.headers.origin
-    if (!this.allowedOrigin(origin)) return void res.writeHead(403).end('Wrong origin')
-    if (origin) {
-      res.setHeader('Access-Control-Allow-Origin', origin)
-      res.setHeader('Vary', 'Origin')
-      res.setHeader('Access-Control-Allow-Headers', 'content-type')
-    }
-    if (req.method === 'OPTIONS') return void res.writeHead(204).end()
     const url = new URL(req.url ?? '/', this.url)
+    const refused = this.refusal(req, url)
+    if (refused) return void res.writeHead(403).end(refused)
     try {
       if (url.pathname.startsWith('/api/')) return await this.api(url, req, res)
       return this.serveStudio(url.pathname, res)

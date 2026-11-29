@@ -2,6 +2,20 @@
 
 Every package in this repository has the same version. The format has its own version, in `poneyVersion` (see [spec/SPEC.md](spec/SPEC.md)).
 
+## 0.5.1
+
+### Security
+
+- The local hub (`poney studio`, or the hub an MCP server starts) answers a program's request to `/api` only with the hub's token. Before, it accepted any request with no `Origin` header. The hub writes the token to `~/.poney/hubs/<port>.token`, which only you can read, and removes the file when it stops. The MCP server and the Studio's dev server read it. An agent that the Studio starts gets it in `PONEY_HUB_TOKEN`. Only `GET /api/live`, which says that a hub runs, needs no token.
+- A browser request to the hub's `/api` must come from the hub's own pages. The hub checks `Origin` and `Sec-Fetch-Site`, so a page on another port of `localhost` cannot use it. The hub no longer accepts pages from `http://localhost:5173`.
+- The Studio's dev server (`npm run dev`) refuses an `/api` request from a page that it did not serve. Before, it sent such requests to the hub.
+
+### Agents
+
+- Use the same version of Poney for the MCP server and the hub. An older MCP server does not send the token, so the hub refuses it.
+- `PONEY_HUB_TOKEN` gives the token of the hub at `PONEY_HUB_URL`.
+- The Studio no longer takes `?live=<address>`. Without a built Studio, open the dev server (`npm run dev`), which forwards `/api` to the hub.
+
 ## 0.5.0
 
 ### Poney Studio

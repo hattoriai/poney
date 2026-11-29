@@ -13,19 +13,17 @@ const REQUESTED_VIEW = window.location.hash
 /**
  * The live link to an agent session (see poney).
  *
- * The Studio connects when it is served by the agent's hub, or when the
- * address has ?live=<hub address>. It receives documents as the agent opens
- * them, and reports what the person sees and does, so the agent can read it.
+ * The Studio connects when it is served by the agent's hub, or by the
+ * Studio's dev server, which forwards /api to the hub. It receives documents
+ * as the agent opens them, and reports what the person sees and does, so the
+ * agent can read it.
  */
 export function installLive() {
-  const param = new URLSearchParams(window.location.search).get('live')
-  const base = param ?? window.location.origin
+  const base = window.location.origin
   void fetch(`${base}/api/live`)
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error('no hub'))))
     .then(() => connect(base))
-    .catch(() => {
-      if (param) useStudio.getState().setLive({ state: 'lost', url: base })
-    })
+    .catch(() => undefined)
 }
 
 function connect(base: string, attempt = 0) {
