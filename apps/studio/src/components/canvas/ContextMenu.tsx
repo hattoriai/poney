@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { Compass, Copy, FileCode2, Lightbulb, MessageCircle, Pencil, Plug } from 'lucide-react'
-import { refKey } from '@hattoriai/poney-core'
+import { Compass, Copy, FileCode2, FolderGit2, Lightbulb, MessageCircle, Pencil, Plug, ZoomIn } from 'lucide-react'
+import { indexOf, refKey } from '@hattoriai/poney-core'
 import { agentReady, useStudio, type ContextMenu as Menu } from '@/features/store'
 import { askAbout, codeChip, diagramChip, elementChip, textChip } from '@/features/context'
 import { ask } from '@/features/agent'
 import { startRename, canRename } from '@/features/rename'
-import { revealRef } from '@/features/navigation'
+import { openView, revealRef } from '@/features/navigation'
 
 interface Item {
   label: string
@@ -137,14 +137,23 @@ function itemsFor(menu: Menu): Item[] {
   if (menu.on === 'element') {
     const chip = elementChip(menu.ref)
     const kind = chip?.kind ?? 'element'
+    const ref = menu.ref
+    const entity = ref.kind === 'entity' ? ref.id : undefined
     const agent: Item[] = reachable
       ? forAgent(live, [
           { label: 'Ask the agent about this', icon: <MessageCircle size={14} />, run: () => askAbout(chip) },
           { label: 'Explain this', icon: <Lightbulb size={14} />, run: () => askNow(`Explain this ${kind}: what it does, why it is here, and where its code is.`, chip) },
           { label: 'Show its code in a scene', icon: <FileCode2 size={14} />, run: () => askNow(`Add a scene to the open document that shows the code of this ${kind}, with short excerpts and notes, and open it.`, chip) },
+          ...(entity ? [{ label: 'Explore this part…', icon: <FolderGit2 size={14} />, run: () => useStudio.getState().setExplore(entity) }] : []),
         ])
       : []
+    // The views of a part's inside (their scope), as an editor goes to a definition.
+    const state = useStudio.getState()
+    const inside = entity ? indexOf(state.history.present).viewsInside(entity).filter((v) => v.id !== state.viewId) : []
+    const open: Item[] = inside.slice(0, 4).map((v) => ({ label: inside.length === 1 ? 'Open inside' : `Open inside: ${v.title}`, icon: <ZoomIn size={14} />, hint: inside.length === 1 ? v.title : undefined, run: () => openView(v.id) }))
     return [
+      ...open,
+      ...(open.length ? [SEPARATOR] : []),
       ...agent,
       ...(canRename(menu.ref)
         ? [

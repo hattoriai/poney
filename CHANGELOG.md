@@ -4,6 +4,13 @@ Every package in this repository has the same version. The format has its own ve
 
 ## Unreleased
 
+### Poney Studio
+
+- **Open inside** goes from a box to the views of its inside: the views whose `scope` is that box. It is in the box's right-click menu, and the inspector lists the same views under **Inside**.
+- **Explore this part…** in a box's right-click menu adds the part's code to the workspace (a Git address, which Poney clones, or a folder) and asks the agent to add the part's inside to the open document. The dialog shows the request first; you can change it, and nothing goes to the agent until you send it.
+- The inspector shows the repository a part's code is in, and the document's repositories.
+- Agents started by the Studio check documents whose code is in several repositories with `repos`, and keep a document's ids when they add to it.
+
 ### CLI and checks
 
 - `poney check` reads each repository a document names: `--git <folder>` for the main one and `--git <id>=<folder>` for each other one (in `poney_check`: `repos`). It names each repository it could not read, with the option that adds it.

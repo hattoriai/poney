@@ -133,6 +133,19 @@ function ProjectSummary({ onClose }: { onClose: () => void }) {
               <dd className="break-all font-mono text-[11.5px]">{doc.project.repository}</dd>
             </>
           )}
+          {doc.project.repositories.length > 0 && (
+            <>
+              <dt className="text-ink-3">Code in</dt>
+              <dd className="space-y-0.5">
+                {doc.project.repositories.map((r) => (
+                  <div key={r.id} title={r.description}>
+                    <span className="font-medium">{r.id}</span>
+                    {r.url && <span className="ml-1.5 break-all font-mono text-[11.5px] text-ink-3">{r.url}</span>}
+                  </div>
+                ))}
+              </dd>
+            </>
+          )}
         </dl>
       </Section>
     </div>
