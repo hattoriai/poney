@@ -199,3 +199,27 @@ export function useProjectRoot(): { root: string; name: string } | null {
   const root = useStudio((s) => s.project?.root ?? null)
   return root ? { root, name: root.split('/').pop() ?? root } : null
 }
+
+/** What a picture shows: a view, or a scene of a walkthrough ("overview" for its overview). */
+export interface ImageTarget {
+  view?: string
+  walkthrough?: string
+  scene?: string
+  mode?: 'before' | 'change' | 'after'
+}
+
+/** Downloads a diagram as `poney render` draws it, in the Studio's theme. The local server draws it. */
+export async function downloadImage(target: ImageTarget, format: 'png' | 'svg') {
+  const url = await linked()
+  if (!url) throw new Error('Downloading a picture needs Poney on this computer. Run "npm run studio" in the Poney folder.')
+  const s = useStudio.getState()
+  const doc = s.history.present
+  const res = await fetch(`${url}/api/render`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ document: doc, ...target, theme: s.theme, format }) })
+  if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? `Poney answered ${res.status}`)
+  const href = URL.createObjectURL(await res.blob())
+  const a = document.createElement('a')
+  a.href = href
+  a.download = `${doc.project.id}-${target.scene && target.walkthrough ? `${target.walkthrough}-${target.scene}` : (target.view ?? 'diagram')}.${format}`
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(href), 1000)
+}

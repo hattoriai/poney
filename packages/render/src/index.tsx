@@ -201,8 +201,9 @@ export async function renderScenePng(doc: PoneyDocument, options: RenderSceneOpt
   const wawoff2 = (await import('wawoff2')).default
   const f = loadFonts()
   const buffers = await Promise.all([400, 500, 600, 700].map(async (w) => Buffer.from(await wawoff2.decompress(f.files[`sans-${w}`]))))
-  const png = new Resvg(svg, {
-    fitTo: { mode: 'width', value: width * 2 },
+  // Twice the size in the SVG itself: resvg ignores fitTo when it is given fontBuffers.
+  const double = svg.replace(/^<svg([^>]*?) width="([\d.]+)" height="([\d.]+)"/, (_, attrs: string, w: string, h: string) => `<svg${attrs} width="${Number(w) * 2}" height="${Number(h) * 2}"`)
+  const png = new Resvg(double, {
     // fontBuffers is supported at run time; the published types predate it.
     font: { fontBuffers: buffers, loadSystemFonts: false, defaultFontFamily: 'Hanken Grotesk' } as Record<string, unknown>,
   })

@@ -39,6 +39,10 @@ describe('headless rendering', () => {
     const r = await renderScenePng(doc, { scene: 'lifecycle', theme: 'dark' })
     expect(r.png.subarray(1, 4).toString()).toBe('PNG')
     expect(r.png.length).toBeGreaterThan(10_000)
+    // Twice the SVG's size: the PNG header holds the real width and height.
+    const svg = await renderScene(doc, { scene: 'lifecycle', theme: 'dark' })
+    expect([r.png.readUInt32BE(16), r.png.readUInt32BE(20)]).toEqual([svg.width * 2, svg.height * 2])
+    expect([r.width, r.height]).toEqual([svg.width * 2, svg.height * 2])
   })
 
   it('names the scenes it can draw when a scene is unknown', async () => {

@@ -9,6 +9,7 @@ import { EditableText } from '@/components/text/EditableText'
 import { Prose } from '@/components/text/Prose'
 import { STATE_LABEL, stepLetter, type Mode } from '@hattoriai/poney-react'
 import { FIRST_STEP_MS, STEP_MS, StepPlayer } from '@/components/shared/StepPlayer'
+import { DownloadImage } from '@/components/shared/DownloadImage'
 
 /* ─── Per-reader state, kept in this browser ──────────────────────────────── */
 
@@ -318,6 +319,7 @@ export function WalkthroughPage({ walkthrough: w }: { walkthrough: Walkthrough }
               <span className="flex-1" />
               {!tour && <Legend />}
               {!tour && <ModeSwitch mode={heroMode} onChange={setHeroMode} />}
+              <DownloadImage target={{ walkthrough: w.id, scene: 'overview', mode: heroMode }} />
               <ExpandButton expanded={expanded === 'hero'} onClick={() => toggleExpanded('hero')} />
             </figcaption>
             <div className="relative min-h-0 flex-1">
@@ -467,6 +469,7 @@ export function WalkthroughPage({ walkthrough: w }: { walkthrough: Walkthrough }
               )}
               {!tour && <Legend />}
               {!tour && <ModeSwitch mode={sceneMode} onChange={setSceneMode} />}
+              {sceneView && <DownloadImage target={{ walkthrough: w.id, scene: scene.id, mode: sceneMode }} />}
               {sceneView && <ExpandButton expanded={expanded === 'scene'} onClick={() => toggleExpanded('scene')} />}
             </figcaption>
             <div className="relative min-h-0 flex-1">

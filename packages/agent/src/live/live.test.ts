@@ -102,6 +102,40 @@ describe('an MCP server attached to a running hub', () => {
   })
 })
 
+describe('a picture of a diagram, for the Studio', () => {
+  const example = JSON.parse(readFileSync(fileURLToPath(new URL('../../examples/walkthrough.poney', import.meta.url)), 'utf8'))
+  let hub: Hub
+  beforeAll(async () => {
+    hub = await startHub(6500 + Math.floor(Math.random() * 100))
+    hubs.push(hub)
+  })
+  const render = (body: unknown) =>
+    fetch(`${hub.server.url}/api/render`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${hub.server.token}` }, body: JSON.stringify(body) })
+
+  it('draws a scene as an SVG, with the fonts', async () => {
+    const res = await render({ document: example, walkthrough: 'lockout', scene: 'states', mode: 'before', theme: 'dark', format: 'svg' })
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toContain('image/svg+xml')
+    const svg = await res.text()
+    expect(svg.startsWith('<svg')).toBe(true)
+    expect(svg).toContain('@font-face')
+  })
+
+  it('draws a scene as a PNG', async () => {
+    const res = await render({ document: example, walkthrough: 'lockout', scene: 'states' })
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toBe('image/png')
+    expect(Buffer.from(await res.arrayBuffer()).subarray(1, 4).toString()).toBe('PNG')
+  }, 30_000)
+
+  it('says what is wrong with the request', async () => {
+    expect((await render({ document: { poneyVersion: '0.1.0' }, format: 'svg' })).status).toBe(400)
+    const res = await render({ document: example, walkthrough: 'lockout', scene: 'no-such-scene', format: 'svg' })
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toBeTruthy()
+  })
+})
+
 describe('an agent the Studio starts over ACP', () => {
   it('answers the person, shows its tool calls, and asks before it acts', async () => {
     const hub = await startHub(5600 + Math.floor(Math.random() * 200))

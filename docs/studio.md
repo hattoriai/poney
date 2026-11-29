@@ -48,6 +48,7 @@ Choose **Explore the whole system** to browse diagrams like these from Kestrel.
 - In **Order service components**, choose **Follow dependencies all the way** to see indirect dependencies.
 - Press <kbd>⌘K</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd> to find a part, table, behaviour or diagram.
 - Paste a Mermaid diagram or Poney JSON to open it as a new project. Choose **Export → Copy JSON** to copy the current document.
+- Choose **Download as an image** in a view's toolbar, or next to **Expand** on a walkthrough diagram, to save it as a PNG or an SVG.
 - Press <kbd>?</kbd> for the full list of keyboard shortcuts.
 
 With a repository connected, choose **Facts** to see test coverage or recent changes for a part of the system. **Import from the code…** in the document menu lets you add tables or modules from the repository. See [Importers and overlays](extending.md#plugins-importers-and-overlays).

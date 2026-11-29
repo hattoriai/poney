@@ -7,6 +7,8 @@
  *   RemoteLive).
  * - The Studio starts agents and picks workspaces through /api/agent and
  *   /api/workspace.
+ * - The Studio downloads a diagram as a PNG or an SVG through /api/render,
+ *   drawn as `poney render` draws it.
  * - When the Studio is built, the server also serves it, so one address is
  *   enough.
  *
@@ -274,6 +276,23 @@ export class LiveServer {
       }
 
       /* The project folder */
+      /* Pictures */
+      case 'POST /api/render': {
+        // The view or scene the person looks at, drawn as the CLI draws it (poney render).
+        const r = (await body(req)) as { document?: unknown; walkthrough?: string; scene?: string; view?: string; mode?: string; theme?: string; format?: string }
+        const { result, report } = check({ document: r.document })
+        if (!result?.ok || !result.document) return json(res, 400, { error: report })
+        const pick = <T extends string>(value: string | undefined, allowed: readonly T[]) => (allowed.includes(value as T) ? (value as T) : undefined)
+        const options = { walkthrough: r.walkthrough, scene: r.scene, view: r.view, mode: pick(r.mode, ['before', 'change', 'after'] as const), theme: pick(r.theme, ['light', 'dark'] as const) }
+        const { renderScene, renderScenePng } = await import('@hattoriai/poney-render')
+        // Draw first: a scene that does not exist throws before any answer is sent.
+        if (r.format === 'svg') {
+          const { svg } = await renderScene(result.document, { ...options, embedFonts: true })
+          return void res.writeHead(200, { 'content-type': 'image/svg+xml; charset=utf-8' }).end(svg)
+        }
+        const { png } = await renderScenePng(result.document, options)
+        return void res.writeHead(200, { 'content-type': 'image/png' }).end(png)
+      }
       case 'GET /api/plugins': {
         // Importers and overlays, and what each would read in the project's folder.
         const { available, availableIn } = await import('../plugins/run')
