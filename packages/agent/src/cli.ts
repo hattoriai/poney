@@ -1,18 +1,6 @@
 /**
- * poney — check, render and convert Poney documents.
- *
- *   poney check <file.poney> [--json] [--git <repo>[@<commit, a..b, or working>]] [--diff <file>]
- *   poney render <file> [--walkthrough id] [--scene id|overview] [--view id]
- *                  [--mode before|change|after] [--theme light|dark] [--format png|svg] [--out path]
- *   poney brief [--tour]   the guide for agents, with a complete example
- *   poney schema           the JSON Schema of a document
- *   poney import <file.mmd> [--out path]   Mermaid to Poney JSON
- *   poney import [<importer> [folder]] [--into file.poney] [--path file] [--store id] [--out path]
- *                  adds what an importer reads (a database schema, a module graph) to a document;
- *                  with no importer, lists the importers and what each would read here
- *   poney overlay [<overlay> <file.poney> [folder]]   live facts on a document's parts (test coverage, recent changes)
- *   poney excerpt <repo> <path> <from>-<to> [--rev <commit|working>]   a code block, copied from the file
- *   poney studio [--port n]   runs Poney Studio here: open folders, start agents, and let MCP agents attach
+ * poney — check, render and convert Poney documents. The commands and their
+ * options are in COMMANDS: `poney --help` prints them.
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -21,32 +9,69 @@ import { toJSON } from '@hattoriai/poney-core'
 import { renderScene, renderScenePng } from '@hattoriai/poney-render'
 import { brief, check, example, excerpt, outline, readInput, schema } from './ops'
 
+/** Each command's usage, and what it does. */
+const COMMANDS: Record<string, string> = {
+  check: `poney check <file> [--json] [--git <repo>[@<commit, a..b, or working>]] [--diff <file>]
+  Checks a document. With --git or --diff, also checks its code blocks against the change.`,
+  render: `poney render <file> [--walkthrough id] [--scene id|overview] [--view id] [--mode before|change|after] [--theme light|dark] [--format png|svg] [--out path]
+  Draws a view or a walkthrough scene as a PNG or an SVG. Default: the first walkthrough's overview, as a PNG next to the file.`,
+  brief: `poney brief [--tour]
+  Prints the guide for agents, with a complete example.`,
+  schema: `poney schema
+  Prints the JSON Schema of a document.`,
+  import: `poney import <file.mmd> [--out path]
+poney import [<importer> [folder]] [--into file.poney] [--path file] [--store id] [--out path]
+  Converts Mermaid to Poney JSON, or adds what an importer reads (a database schema, a module graph) to a document.
+  With no importer, lists the importers and what each would read here.`,
+  overlay: `poney overlay [<overlay> <file.poney> [folder]] [--json]
+  Shows live facts on a document's parts (test coverage, recent changes). With no overlay, lists the overlays.`,
+  excerpt: `poney excerpt <repo> <path> <from>-<to> [--rev <commit|working>]
+  Prints a code block, copied from the file.`,
+  studio: `poney studio [--port n]
+  Runs Poney Studio here: open folders, start agents, and let MCP agents attach.`,
+}
+
 const [command, ...rest] = process.argv.slice(2)
-const { values, positionals } = parseArgs({
-  args: rest,
-  allowPositionals: true,
-  options: {
-    json: { type: 'boolean' },
-    walkthrough: { type: 'string' },
-    scene: { type: 'string' },
-    view: { type: 'string' },
-    mode: { type: 'string' },
-    theme: { type: 'string' },
-    format: { type: 'string' },
-    out: { type: 'string', short: 'o' },
-    git: { type: 'string' },
-    diff: { type: 'string' },
-    tour: { type: 'boolean' },
-    rev: { type: 'string' },
-    port: { type: 'string' },
-    into: { type: 'string' },
-    path: { type: 'string' },
-    store: { type: 'string' },
-  },
-})
+const wantsHelp = command === 'help' || command === '--help' || command === '-h' || rest.includes('--help') || rest.includes('-h')
+let parsed: ReturnType<typeof parse> | undefined
+try {
+  parsed = parse()
+} catch (e) {
+  // An unknown or incomplete option: say which; main() shows the command's usage.
+  if (!wantsHelp) console.error(e instanceof Error ? e.message.split('. To specify')[0] : String(e))
+}
+const values = parsed?.values ?? ({} as NonNullable<typeof parsed>['values'])
+const positionals = parsed?.positionals ?? []
+
+function parse() {
+  return parseArgs({
+    args: rest.filter((a) => a !== '--help' && a !== '-h'),
+    allowPositionals: true,
+    options: {
+      json: { type: 'boolean' },
+      walkthrough: { type: 'string' },
+      scene: { type: 'string' },
+      view: { type: 'string' },
+      mode: { type: 'string' },
+      theme: { type: 'string' },
+      format: { type: 'string' },
+      out: { type: 'string', short: 'o' },
+      git: { type: 'string' },
+      diff: { type: 'string' },
+      tour: { type: 'boolean' },
+      rev: { type: 'string' },
+      port: { type: 'string' },
+      into: { type: 'string' },
+      path: { type: 'string' },
+      store: { type: 'string' },
+    },
+  })
+}
 const file = positionals[0]
 
 async function main(): Promise<number> {
+  if (wantsHelp) return help(command === 'help' ? positionals[0] : command)
+  if (!parsed) return usage(command)
   switch (command) {
     case 'check': {
       if (!file) return usage()
@@ -161,21 +186,22 @@ async function main(): Promise<number> {
       return 0
     }
     default:
+      if (command) console.error(`Unknown command: ${command}`)
       return usage()
   }
 }
 
-function usage() {
-  console.error(`Usage:
-  poney check <file> [--json] [--git <repo>[@<commit, a..b, or working>]] [--diff <file>]
-  poney render <file> [--walkthrough id] [--scene id|overview] [--view id] [--mode before|change|after] [--theme light|dark] [--format png|svg] [--out path]
-  poney brief [--tour]
-  poney schema
-  poney import <file.mmd> [--out path]
-  poney import [<importer> [folder]] [--into file.poney] [--path file] [--store id] [--out path]
-  poney overlay [<overlay> <file.poney> [folder]] [--json]
-  poney excerpt <repo> <path> <from>-<to> [--rev <commit|working>]
-  poney studio [--port n]`)
+const usageText = (name?: string) => (name && COMMANDS[name] ? `Usage:\n${COMMANDS[name]}` : `Usage:\n${Object.values(COMMANDS).join('\n\n')}\n\nRun "poney <command> --help" for one command.`)
+
+/** Asked for: the usage on standard output. */
+function help(name?: string) {
+  console.log(usageText(name))
+  return 0
+}
+
+/** A wrong command line: the usage on standard error. */
+function usage(name: string | undefined = command) {
+  console.error(usageText(name))
   return 2
 }
 

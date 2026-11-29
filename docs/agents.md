@@ -52,7 +52,7 @@ poney overlay coverage app.poney .            # show test coverage by part of th
 poney studio                                  # start Studio locally
 ```
 
-`poney --help` lists every option.
+`poney --help` lists every command. `poney <command> --help` shows the options of one command.
 
 ## The live Studio
 
