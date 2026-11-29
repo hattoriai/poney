@@ -248,6 +248,27 @@ export function checkReferences(doc: PoneyDocument): ValidationIssue[] {
         if (!nodes.has(f.from)) report(`${path}.flows.${j}.from`, `Unknown node "${f.from}"`, didYouMean(f.from, nodes.keys(), 'node'))
         if (!nodes.has(f.to)) report(`${path}.flows.${j}.to`, `Unknown node "${f.to}"`, didYouMean(f.to, nodes.keys(), 'node'))
       })
+    } else if (b.kind === 'timeline') {
+      // R17: items have unique ids; a parent is an item of the same timeline, with no cycle; an item ends after it starts.
+      const items = index(b.items, `${path}.items`)
+      b.items.forEach((t, j) => {
+        const at = `${path}.items.${j}`
+        entity(t.entity, `${at}.entity`)
+        if (t.end !== undefined && t.end < t.start) report(`${at}.end`, `"${t.id}" ends before it starts`, `Make "end" ${t.start} or more, or remove it for a milestone.`)
+        if (t.parent === undefined) return
+        if (!items.has(t.parent)) report(`${at}.parent`, `Unknown item "${t.parent}"`, didYouMean(t.parent, items.keys(), 'item'))
+        else {
+          // Report each item of a cycle; an item that only leads into one is not in it.
+          const seen = new Set<string>()
+          for (let p: string | undefined = t.parent; p && !seen.has(p); p = items.get(p)?.parent) {
+            if (p === t.id) {
+              report(`${at}.parent`, `"${t.id}" is inside itself`, 'Remove one "parent" so the items form a tree.')
+              break
+            }
+            seen.add(p)
+          }
+        }
+      })
     } else {
       dataType(b.subject, `${path}.subject`)
       entity(b.owner, `${path}.owner`)
@@ -322,6 +343,32 @@ export function checkReferences(doc: PoneyDocument): ValidationIssue[] {
         )
         if (v.type === 'map') {
           v.passThrough.forEach((e, j) => entity(e, `${path}.passThrough.${j}`))
+          // R18: lanes, frames and details name entities of the map; an entity is in one lane at most; a frame's entities share a lane; steps are relationships.
+          const laneOf = new Map<string, string>()
+          v.lanes.forEach((l, j) =>
+            l.members.forEach((mbr, k) => {
+              const at = `${path}.lanes.${j}.members.${k}`
+              if (!shown.has(mbr)) report(at, `"${mbr}" is not in this view`)
+              else if (laneOf.has(mbr)) report(at, `"${mbr}" is already in lane "${laneOf.get(mbr)}"`, 'Put each entity in one lane.')
+              else laneOf.set(mbr, l.id)
+            }),
+          )
+          const ids = new Set<string>()
+          ;[...v.lanes.map((l, j) => [l.id, `${path}.lanes.${j}.id`]), ...v.groups.map((g, j) => [g.id, `${path}.groups.${j}.id`])].forEach(([id, at]) => {
+            if (ids.has(id)) report(at, `Duplicate lane or group id "${id}"`)
+            ids.add(id)
+          })
+          v.groups.forEach((g, j) => {
+            g.members.forEach((mbr, k) => {
+              if (!shown.has(mbr)) report(`${path}.groups.${j}.members.${k}`, `"${mbr}" is not in this view`)
+            })
+            const lanes = new Set(g.members.map((mbr) => laneOf.get(mbr) ?? ''))
+            if (v.lanes.length && lanes.size > 1) report(`${path}.groups.${j}.members`, `The entities of group "${g.id}" are in more than one lane`, 'Put the entities of one group in one lane, or make two groups.')
+          })
+          v.steps.forEach((r, j) => relationship(r, `${path}.steps.${j}`))
+          Object.keys(v.details).forEach((id) => {
+            if (!shown.has(id)) report(`${path}.details.${id}`, `"${id}" is not in this view`)
+          })
           v.collapsed.forEach((c, j) => {
             if (!shown.has(c)) report(`${path}.collapsed.${j}`, `"${c}" is not in this view`)
             else if (!v.entities.some((e) => entities.get(e)?.parent === c)) report(`${path}.collapsed.${j}`, `"${c}" has nothing inside it in this view`, 'A group is an entity whose children (entities with "parent" set to it) are also in the map.')
@@ -352,6 +399,9 @@ export function checkReferences(doc: PoneyDocument): ValidationIssue[] {
         break
       case 'state':
         behaviorOfKind(v.stateMachine, 'state-machine', `${path}.stateMachine`)
+        break
+      case 'timeline':
+        behaviorOfKind(v.timeline, 'timeline', `${path}.timeline`)
         break
       case 'erd':
         v.dataTypes.forEach((d, j) => dataType(d, `${path}.dataTypes.${j}`))

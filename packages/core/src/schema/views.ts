@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { object } from './strict'
 import { Ext, Id } from './model'
+import { Tone } from './presentation'
 
 /**
  * Layer 2 — diagram views.
@@ -23,6 +24,7 @@ export const DiagramType = z.enum([
   'usecase',
   'dependency',
   'class',
+  'timeline',
 ])
 export type DiagramType = z.infer<typeof DiagramType>
 
@@ -51,6 +53,10 @@ const ViewBase = object({
    * use it to zoom from a box to its inside.
    */
   scope: Id.optional(),
+  /** Short notes drawn under the diagram, one paragraph each. */
+  notes: z.array(z.string().min(1)).default([]),
+  /** What each colour means in this view: drawn under the diagram. */
+  legend: z.array(object({ tone: Tone, label: z.string().min(1) })).default([]),
   ext: Ext.default({}),
 })
 
@@ -61,6 +67,17 @@ export const Group = object({
   members: z.array(Id),
 })
 export type Group = z.infer<typeof Group>
+
+export const Lane = object({
+  id: Id,
+  label: z.string(),
+  /** A short line above the label. */
+  description: z.string().optional(),
+  members: z.array(Id),
+  /** Draws a dashed line after this lane, with this text. */
+  boundary: z.string().optional(),
+})
+export type Lane = z.infer<typeof Lane>
 
 export const ArchitectureView = ViewBase.extend({
   type: z.literal('architecture'),
@@ -94,7 +111,23 @@ export const MapView = ViewBase.extend({
    * inside it; a closed group is one box, and its lines join at that box.
    */
   collapsed: z.array(Id).default([]),
-  layout: object({ direction: Direction.default('right') }).default({}),
+  /**
+   * Columns (rows, when the map goes down), in order, each with a heading.
+   * `boundary` draws a dashed line after the lane, with its text, such as
+   * "the network".
+   */
+  lanes: z.array(Lane).default([]),
+  /** Frames with a title around entities that belong together in this explanation. */
+  groups: z.array(Group).default([]),
+  /** Relationships drawn with a number, in this order: "1 · label". */
+  steps: z.array(Id).default([]),
+  /** Short lines drawn in an entity's box, by entity id. */
+  details: z.record(Id, z.array(z.string().min(1))).default({}),
+  layout: object({
+    direction: Direction.default('right'),
+    /** `curved`: soft curves, labels on hover. `orthogonal`: straight segments and right angles, every label shown. */
+    lines: z.enum(['curved', 'orthogonal']).default('curved'),
+  }).default({}),
 })
 
 export const SequenceView = ViewBase.extend({
@@ -161,6 +194,14 @@ export const ClassView = ViewBase.extend({
   members: z.record(Id, z.array(z.string().min(1))).default({}),
 })
 
+/** A Gantt chart or a trace: a timeline behavior's items as bars along one axis. */
+export const TimelineView = ViewBase.extend({
+  type: z.literal('timeline'),
+  timeline: Id,
+  /** Text at the end of the axis, e.g. "time, from the records". */
+  axis: z.string().optional(),
+})
+
 /**
  * A view whose type an extension defines. `extension` names it as
  * "<extension>/<view type>"; `data` holds whatever that extension needs and
@@ -188,6 +229,7 @@ export const View = z.discriminatedUnion('type', [
   UseCaseView,
   DependencyView,
   ClassView,
+  TimelineView,
   ExtensionView,
 ])
 export type View = z.infer<typeof View>

@@ -11,15 +11,17 @@ import { usecase } from './usecase'
 import { dependency } from './dependency'
 import { map } from './map'
 import { classDiagram } from './class'
+import { timeline } from './timeline'
+import { withSceneFooter } from './footer'
 
 /** The core diagram types. Extensions add theirs with registerDiagram. */
-export const BUILT_IN_DIAGRAMS: AnyDiagramModule[] = [architecture, map, sequence, dataflow, activity, erd, state, usecase, dependency, classDiagram]
+export const BUILT_IN_DIAGRAMS: AnyDiagramModule[] = [architecture, map, sequence, dataflow, activity, erd, state, usecase, dependency, classDiagram, timeline].map(withSceneFooter)
 
 const modules = new Map<string, AnyDiagramModule>(BUILT_IN_DIAGRAMS.map((m) => [m.key, m]))
 
 /** Adds (or replaces) the renderer for a view type, e.g. an extension's "ownership/team-map". */
 export function registerDiagram(module: AnyDiagramModule) {
-  modules.set(module.key, module)
+  modules.set(module.key, withSceneFooter(module))
 }
 
 /** The renderer for a view, if one is registered. */

@@ -15,6 +15,7 @@ import type {
   Step,
   View,
 } from '../schema/document'
+import type { ElementOverride } from '../schema/presentation'
 import type { Ref } from './refs'
 import { DEFAULT_PRESENTATION } from '../defaults'
 
@@ -98,6 +99,12 @@ export class ModelIndex {
     }
   }
 
+  /** The overrides set for one element (an entity or a relationship), with the view's on top. Kind styles are not included. */
+  overrideOf(id: string, viewId?: string): ElementOverride {
+    const p = this.doc.presentation
+    return { ...p.elements[id], ...(viewId ? p.views[viewId]?.[id] : undefined) }
+  }
+
   interaction(id: string): Interaction | undefined {
     const b = this.behaviors.get(id)
     return b?.kind === 'interaction' ? b : undefined
@@ -146,6 +153,7 @@ export class ModelIndex {
     return this.doc.model.behaviors.filter((b) => {
       if (b.kind === 'interaction') return b.participants.includes(entityId)
       if (b.kind === 'activity') return b.nodes.some((n) => n.performedBy === entityId)
+      if (b.kind === 'timeline') return b.items.some((t) => t.entity === entityId)
       return b.owner === entityId || b.transitions.some((t) => t.triggeredBy === entityId)
     })
   }
@@ -252,6 +260,12 @@ export class ModelIndex {
         if (ref.kind === 'dataType') return ref.id === sm.subject
         return false
       }
+      case 'timeline': {
+        if (ref.kind === 'behavior') return ref.id === view.timeline
+        const t = this.behaviors.get(view.timeline)
+        if (ref.kind === 'entity') return t?.kind === 'timeline' && t.items.some((i) => i.entity === ref.id)
+        return false
+      }
       case 'extension':
         return ref.kind === 'entity' && view.entities.includes(ref.id)
       case 'usecase': {
@@ -272,7 +286,7 @@ export class ModelIndex {
     const current = currentViewId ? this.views.get(currentViewId) : undefined
     if (current && this.viewShows(current, ref)) return current
     const candidates = this.viewsShowing(ref)
-    const order: View['type'][] = ['architecture', 'dependency', 'class', 'sequence', 'state', 'activity', 'dataflow', 'erd', 'usecase', 'map', 'extension']
+    const order: View['type'][] = ['architecture', 'dependency', 'class', 'sequence', 'state', 'activity', 'dataflow', 'erd', 'usecase', 'timeline', 'map', 'extension']
     // Prefer the most detailed architecture (a view where the entity is not collapsed away).
     return candidates.sort((a, b) => {
       const byType = order.indexOf(a.type) - order.indexOf(b.type)
@@ -460,5 +474,5 @@ export function activityKindLabel(kind: Activity['nodes'][number]['kind']) {
   return { initial: 'Initial node', final: 'Final node', action: 'Action', decision: 'Decision', merge: 'Merge', fork: 'Fork', join: 'Join' }[kind]
 }
 export function behaviorKindLabel(kind: Behavior['kind']) {
-  return { interaction: 'Interaction', activity: 'Activity', 'state-machine': 'State machine' }[kind]
+  return { interaction: 'Interaction', activity: 'Activity', 'state-machine': 'State machine', timeline: 'Timeline' }[kind]
 }

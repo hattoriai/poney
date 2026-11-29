@@ -935,6 +935,81 @@
                       "transitions"
                     ],
                     "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "timeline"
+                      },
+                      "id": {
+                        "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "summary": {
+                        "type": "string"
+                      },
+                      "description": {
+                        "type": "string"
+                      },
+                      "unit": {
+                        "type": "string"
+                      },
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "start": {
+                              "type": "number"
+                            },
+                            "end": {
+                              "type": "number"
+                            },
+                            "parent": {
+                              "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                            },
+                            "source": {
+                              "type": "string"
+                            },
+                            "entity": {
+                              "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                            },
+                            "milestone": {
+                              "type": "string"
+                            },
+                            "description": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "label",
+                            "start"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "minItems": 1
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "id",
+                      "name",
+                      "summary",
+                      "items"
+                    ],
+                    "additionalProperties": false
                   }
                 ]
               },
@@ -1055,6 +1130,53 @@
                   "scope": {
                     "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
                   },
+                  "notes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "default": []
+                  },
+                  "legend": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "tone": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "lapis",
+                                "malachite",
+                                "ochre",
+                                "umber",
+                                "tyrian",
+                                "slate",
+                                "accent",
+                                "verdigris"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "pattern": "^#[0-9a-fA-F]{6}$"
+                            }
+                          ]
+                        },
+                        "label": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "tone",
+                        "label"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "default": []
+                  },
                   "ext": {
                     "$ref": "#/definitions/PoneyDocument/properties/model/properties/entities/items/properties/ext",
                     "default": {}
@@ -1160,6 +1282,12 @@
                   "scope": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
                   },
+                  "notes": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                  },
+                  "legend": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
+                  },
                   "ext": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
                   },
@@ -1194,12 +1322,81 @@
                     },
                     "default": []
                   },
+                  "lanes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "description": {
+                          "type": "string"
+                        },
+                        "members": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                          }
+                        },
+                        "boundary": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "members"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "default": []
+                  },
+                  "groups": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/groups/items"
+                    },
+                    "default": []
+                  },
+                  "steps": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    },
+                    "default": []
+                  },
+                  "details": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "propertyNames": {
+                      "pattern": "^[a-z0-9][a-z0-9-_.]*$"
+                    },
+                    "default": {}
+                  },
                   "layout": {
                     "type": "object",
                     "properties": {
                       "direction": {
                         "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/layout/properties/direction",
                         "default": "right"
+                      },
+                      "lines": {
+                        "type": "string",
+                        "enum": [
+                          "curved",
+                          "orthogonal"
+                        ],
+                        "default": "curved"
                       }
                     },
                     "additionalProperties": false,
@@ -1236,6 +1433,12 @@
                   },
                   "scope": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                  },
+                  "notes": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                  },
+                  "legend": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
                   },
                   "ext": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
@@ -1278,6 +1481,12 @@
                   },
                   "scope": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                  },
+                  "notes": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                  },
+                  "legend": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
                   },
                   "ext": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
@@ -1329,6 +1538,12 @@
                   "scope": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
                   },
+                  "notes": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                  },
+                  "legend": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
+                  },
                   "ext": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
                   },
@@ -1374,6 +1589,12 @@
                   },
                   "scope": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                  },
+                  "notes": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                  },
+                  "legend": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
                   },
                   "ext": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
@@ -1430,6 +1651,12 @@
                   "scope": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
                   },
+                  "notes": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                  },
+                  "legend": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
+                  },
                   "ext": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
                   },
@@ -1471,6 +1698,12 @@
                   },
                   "scope": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                  },
+                  "notes": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                  },
+                  "legend": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
                   },
                   "ext": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
@@ -1517,6 +1750,12 @@
                   },
                   "scope": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                  },
+                  "notes": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                  },
+                  "legend": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
                   },
                   "ext": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
@@ -1577,6 +1816,12 @@
                   },
                   "scope": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                  },
+                  "notes": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                  },
+                  "legend": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
                   },
                   "ext": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
@@ -1647,6 +1892,63 @@
                   },
                   "scope": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                  },
+                  "notes": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                  },
+                  "legend": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
+                  },
+                  "ext": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "timeline"
+                  },
+                  "timeline": {
+                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                  },
+                  "axis": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "description",
+                  "category",
+                  "type",
+                  "timeline"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                  },
+                  "title": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/title"
+                  },
+                  "description": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/description"
+                  },
+                  "category": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/category"
+                  },
+                  "positions": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
+                  },
+                  "scope": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                  },
+                  "notes": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                  },
+                  "legend": {
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
                   },
                   "ext": {
                     "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
@@ -1794,6 +2096,12 @@
                           "scope": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
                           },
+                          "notes": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                          },
+                          "legend": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
+                          },
                           "ext": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
                           },
@@ -1811,6 +2119,18 @@
                           },
                           "collapsed": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/1/properties/collapsed"
+                          },
+                          "lanes": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/1/properties/lanes"
+                          },
+                          "groups": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/1/properties/groups"
+                          },
+                          "steps": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/1/properties/steps"
+                          },
+                          "details": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/1/properties/details"
                           },
                           "layout": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/1/properties/layout"
@@ -1842,6 +2162,12 @@
                           },
                           "scope": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                          },
+                          "notes": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                          },
+                          "legend": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
                           },
                           "ext": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
@@ -1880,6 +2206,12 @@
                           "scope": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
                           },
+                          "notes": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                          },
+                          "legend": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
+                          },
                           "ext": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
                           },
@@ -1916,6 +2248,12 @@
                           },
                           "scope": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                          },
+                          "notes": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                          },
+                          "legend": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
                           },
                           "ext": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
@@ -1956,6 +2294,12 @@
                           },
                           "scope": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                          },
+                          "notes": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                          },
+                          "legend": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
                           },
                           "ext": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
@@ -2006,6 +2350,12 @@
                           "scope": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
                           },
+                          "notes": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                          },
+                          "legend": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
+                          },
                           "ext": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
                           },
@@ -2045,6 +2395,12 @@
                           },
                           "scope": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                          },
+                          "notes": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                          },
+                          "legend": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
                           },
                           "ext": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
@@ -2089,6 +2445,12 @@
                           "scope": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
                           },
+                          "notes": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                          },
+                          "legend": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
+                          },
                           "ext": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
                           },
@@ -2125,6 +2487,12 @@
                           },
                           "scope": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                          },
+                          "notes": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                          },
+                          "legend": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
                           },
                           "ext": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
@@ -2169,6 +2537,12 @@
                           },
                           "scope": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                          },
+                          "notes": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                          },
+                          "legend": {
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
                           },
                           "ext": {
                             "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
@@ -2587,25 +2961,7 @@
                             ]
                           },
                           "tone": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "enum": [
-                                  "lapis",
-                                  "malachite",
-                                  "ochre",
-                                  "umber",
-                                  "tyrian",
-                                  "slate",
-                                  "accent",
-                                  "verdigris"
-                                ]
-                              },
-                              {
-                                "type": "string",
-                                "pattern": "^#[0-9a-fA-F]{6}$"
-                              }
-                            ]
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend/items/properties/tone"
                           }
                         },
                         "required": [
@@ -2629,7 +2985,7 @@
                             "minLength": 1
                           },
                           "tone": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/scenes/items/properties/effects/items/properties/tone"
+                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend/items/properties/tone"
                           }
                         },
                         "required": [
@@ -2682,7 +3038,7 @@
                     ]
                   },
                   "tone": {
-                    "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/scenes/items/properties/effects/items/properties/tone"
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend/items/properties/tone"
                   },
                   "icon": {
                     "type": "string"
@@ -2736,7 +3092,7 @@
                 "type": "object",
                 "properties": {
                   "tone": {
-                    "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/scenes/items/properties/effects/items/properties/tone"
+                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend/items/properties/tone"
                   },
                   "icon": {
                     "type": "string"
@@ -2751,6 +3107,18 @@
                   },
                   "emphasis": {
                     "type": "boolean"
+                  },
+                  "badge": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "line": {
+                    "type": "string",
+                    "enum": [
+                      "solid",
+                      "dashed",
+                      "dotted"
+                    ]
                   }
                 },
                 "additionalProperties": false

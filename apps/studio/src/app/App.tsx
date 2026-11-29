@@ -3,7 +3,7 @@ import * as RT from '@radix-ui/react-tooltip'
 import { refKey, plainText } from '@hattoriai/poney-core'
 import { OVERVIEW, useIndex, useStudio, walkId } from '@/features/store'
 import { installPasteHandler, isTyping, copyDocument } from '@/features/io'
-import { startRename } from '@/features/rename'
+import { startRename, startTextEdit } from '@/features/rename'
 import { writeLocation } from '@/features/location'
 import { TopBar } from '@/components/navigation/TopBar'
 import { Sidebar } from '@/components/navigation/Sidebar'
@@ -39,6 +39,20 @@ export function App() {
   }, [view, walkthrough, idx.doc.project.name])
 
   useEffect(() => installPasteHandler(), [])
+
+  // Double-click on a text a diagram marks as editable (a lane's heading, a note) opens the field on it.
+  // It runs before the diagram's own handlers, so a line of text in a box edits that line, not the box's name.
+  useEffect(() => {
+    const onDoubleClick = (e: MouseEvent) => {
+      const text = (e.target as Element | null)?.closest?.('[data-edit]')
+      if (text && startTextEdit(text)) {
+        e.preventDefault()
+        e.stopPropagation()
+      }
+    }
+    window.addEventListener('dblclick', onDoubleClick, true)
+    return () => window.removeEventListener('dblclick', onDoubleClick, true)
+  }, [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

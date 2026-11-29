@@ -143,7 +143,7 @@ A data flow is data moving from one entity to another. Its direction is the dire
 
 ### 5.6 Behaviors
 
-`behaviors` holds three kinds of behavior, told apart by `kind`.
+`behaviors` holds four kinds of behavior, told apart by `kind`.
 
 #### 5.6.1 Interaction (`"kind": "interaction"`)
 
@@ -177,6 +177,16 @@ The lifecycle of one thing.
 **State:** `id`, `kind` (`initial`, `state`, `final`), `name`, optional `description`, `entryActions` (default `[]`), `outcome` (`success`, `failure`, `neutral`; default `neutral`).
 
 **Transition:** `id`, `from`, `to`, `event` (what happens), optional `guard` (what must be true), `actions` (what is done, in order; default `[]`), optional `description`, optional `triggeredBy` (the entity that raises the event).
+
+#### 5.6.4 Timeline (`"kind": "timeline"`)
+
+Work over time: the tasks and milestones of a Gantt chart, or the spans of a trace.
+
+`id`, `name`, `summary`, optional `description`, optional `unit` (what a time counts, e.g. `ms`, `days` or `order of work`), `items` (at least one).
+
+**Item:** `id`, `label`, `start` (a number), optional `end` (a number, not less than `start`; without it the item is a milestone, one point in time), optional `parent` (the item it is part of: a span's parent span, a summary task), optional `source` (where the item comes from, e.g. the log that recorded it), optional `entity` (the entity that does the work), optional `milestone` (a short text drawn after the end of the item, with a milestone mark), optional `description`.
+
+Items form a tree through `parent`. Item identifiers are unique within the timeline. Readers draw the items in tree order: an item, then the items inside it, each in the order of `items`.
 
 ### 5.7 Use cases
 
@@ -228,13 +238,15 @@ A view selects part of the model for one diagram and organizes it. Every view ha
 | `category` | Navigation group. Core values: `overview`, `behavior`, `data`, `structure`, `use-cases`. Any other string is allowed. |
 | `positions` | Manual positions by element id: `{ "<id>": { "x": n, "y": n } }`. Default `{}`. Layout engines SHOULD keep them as fixed points. |
 | `scope` | Optional entity whose inside the view shows, as C4 names it: a system for a view of its apps and services, a service for a view of its components. A reader MAY offer to open, from an entity, the views whose scope it is. |
+| `notes` | Short paragraphs that a reader draws under the diagram. Default `[]`. |
+| `legend` | What a colour means in this view: `{ tone, label }` (`tone` as in section 7). A reader draws it under the diagram. Default `[]`. |
 | `ext` | Extension data. Default `{}`. |
 
 Diagram types and their members:
 
 | `type` | Members |
 |---|---|
-| `map` | `entities` (at least one); `relationships` (optional); `passThrough` (entities left out of the picture: a relationship into one and one out of it are drawn as a single line "through" it; default `[]`); `collapsed` (groups shown closed, default `[]`; see Groups in a map); `layout.direction` (`right` or `down`, default `right`). A small, composed picture for one explanation, at most about a dozen entities. |
+| `map` | `entities` (at least one); `relationships` (optional); `passThrough` (entities left out of the picture: a relationship into one and one out of it are drawn as a single line "through" it; default `[]`); `collapsed` (groups shown closed, default `[]`; see Groups in a map); `lanes`, `groups`, `steps` and `details` (see Figures in a map; default empty); `layout.direction` (`right` or `down`, default `right`); `layout.lines` (`curved` or `orthogonal`, default `curved`). A small, composed picture for one explanation, at most about a dozen entities. |
 | `architecture` | `entities` (at least one); `relationships` (optional: omit to show every relationship between shown entities); `groups` (`{ id, label, description?, members }`, default `[]`); `collapsed` (entity or group identifiers shown closed, default `[]`); `layout.direction` (`right` or `down`, default `right`). |
 | `sequence` | `interaction`: an interaction behavior. |
 | `dataflow` | `flows` (at least one data flow); `showControlFlow` (default `true`). |
@@ -244,9 +256,18 @@ Diagram types and their members:
 | `usecase` | `useCases` (at least one). |
 | `dependency` | `entities`; `relationships` (optional); `layers` (at least one group, top to bottom). |
 | `class` | `entities` (at least one); `relationships` (optional: omit to show every relationship between shown entities); `showMembers` (draw attributes and operations, default `true`); `members` (by class id, the names of the attributes and operations to draw; a class not listed draws all of them; default `{}`). A UML class diagram. A reader MAY draw only the first members of a long list, and SHOULD say how many it leaves out. Classes and interfaces draw in three compartments: name, attributes, operations. Other entities draw as a name. |
+| `timeline` | `timeline`: a timeline behavior; `axis` (optional text at the end of the axis, e.g. "time, from the records"). A Gantt chart or a trace: one row for each item, indented under its parent, with its bar on one axis. |
 | `extension` | `extension` (`"<extension>/<view type>"`); `entities` (entities the view shows, default `[]`); `data` (any value, defined by the extension). |
 
 **Groups in a map.** When an entity and its `parent` (or a nearer shown ancestor) are both in a map's `entities`, the parent is drawn as a frame around the child: a *group*. A group in `collapsed` is drawn as one box; what it contains is hidden, and relationships that end inside it are drawn to it. Relationships between two elements of one closed group, and between a group and what it contains, are not drawn. Several relationships between the same two boxes MAY be drawn as one line. A reader MAY let a person open and close groups; that is interaction state, not part of the document.
+
+**Figures in a map.** These members make a map read like a figure in a document. A reader that ignores them still draws a correct map.
+
+- `lanes`: `{ id, label, description?, members, boundary? }`, in order. Each lane is a column (a row when `layout.direction` is `down`) with a heading: `description` is a short line drawn above `label`. Readers place each entity of `members` in its lane. `boundary` draws a dashed line after the lane, with its text, such as "the network". An entity is in one lane at most; entities in no lane go where the layout puts them.
+- `groups`: `{ id, label, description?, members }`. A frame with a title around entities that belong together in this explanation, such as "one transaction". Unlike a group in a map (below), it is not an entity of the model. Only entities that are not drawn inside another entity go in a frame.
+- `steps`: relationship identifiers. Readers number these lines in this order ("1 · label") and always show their labels.
+- `details`: by entity identifier, short lines of text that a reader draws in the entity's box, under its name, in place of its technology.
+- `layout.lines`: `curved` lines show their labels when a reader points at them; `orthogonal` lines have straight segments and right angles, and every label is shown.
 
 **Collapsing.** In an `architecture` view, a collapsed container or group hides what it contains. Relationships that end inside it are drawn to it instead ("lifted"). Several relationships lifted to the same pair of ends MAY be drawn as one.
 
@@ -258,7 +279,7 @@ Presentation holds hints for renderers. It never changes meaning; a reader that 
 |---|---|
 | `kinds` | Style per entity kind: `{ shape, tone, icon, label }`. `shape` is one of `card`, `cylinder`, `person`, `stack`, `chip`, `frame`. `tone` is a named pigment (`lapis`, `malachite`, `ochre`, `umber`, `tyrian`, `slate`, `accent`, `verdigris`) or a hex color `#rrggbb`. `icon` is a Lucide icon name. `label` is the human name of the kind. |
 | `relationships` | Line style per relationship kind: `{ pattern: solid \| dashed \| dotted, head: arrow \| open-arrow \| triangle \| none }`. |
-| `elements` | Overrides by element id, for every view: `{ tone?, icon?, width?, height?, emphasis? }`. Default `{}`. |
+| `elements` | Overrides by element id, for every view: `{ tone?, icon?, width?, height?, emphasis?, badge?, line? }`. `badge` is a short tag drawn in the corner of a box, such as "frozen". `line` (`solid`, `dashed`, `dotted`) is the pattern of one relationship's line. In a map, a `tone` set here (not only for the kind) fills the box and colours a line; in a timeline, it colours an item's bar. Default `{}`. |
 | `views` | Overrides by view id, then element id. Default `{}`. |
 
 Interaction state — what is selected, hovered, zoomed or open — is not part of a document.
@@ -326,12 +347,14 @@ These rules apply after the shape check. Each one is an error unless marked as a
 | R8 | An activity has exactly one `initial` node; flows connect nodes of the same activity; `performedBy` is an entity. |
 | R9 | A state machine has exactly one `initial` state; transitions connect states of the same machine; `subject` is a data type; `owner` and `triggeredBy` are entities. |
 | R10 | A use case's `actors`, `supporting` and `realizedBy` are entities; `behaviors` are behaviors; `includes` are use cases. |
-| R11 | Every identifier a view references exists. Groups and layers list only entities that are in the view; a map's `passThrough` names entities. `collapsed` lists entities or groups of the view; in a map, each entity in `collapsed` contains another entity of the view. `sequence`, `activity` and `state` views reference a behavior of the matching kind. A `class` view's `entities` and `relationships` exist, and each class in its `members` is in the view and has the attributes and operations it names. A view's `scope` is an entity. |
+| R11 | Every identifier a view references exists. Groups and layers list only entities that are in the view; a map's `passThrough` names entities. `collapsed` lists entities or groups of the view; in a map, each entity in `collapsed` contains another entity of the view. `sequence`, `activity`, `state` and `timeline` views reference a behavior of the matching kind. A `class` view's `entities` and `relationships` exist, and each class in its `members` is in the view and has the attributes and operations it names. A view's `scope` is an entity. |
 | R12 | `project.defaultView`, when present, names a view. |
 | R13 | In each walkthrough: `overview` and every scene `view` name views; every mark, focus, callout, trace, effect and badge ref names an element of the model or of `removed`; a mark is `removed` exactly when its element is in `removed`; removed elements are not also in the model, and their ends exist. |
 | R14 | A `change` walkthrough has `story.before` and `story.after`. A `tour` has no marks, and its code has only `ctx` lines. |
 | R15 | Only a `class` or an `interface` has `attributes` and `operations`; only a `class` has `abstract`. Only an `association`, `aggregation` or `composition` has a `multiplicity`. |
 | R16 | Repository ids in `project.repositories` are unique. Every `repository` of an entity, a source reference, a code block or a proof names one of them. |
+| R17 | In a timeline, item identifiers are unique; a `parent` is an item of the same timeline, and no item is inside itself; an item's `end` is not less than its `start`; `entity` is an entity. |
+| R18 | In a map, the members of `lanes`, `groups` and `details` are entities of the view; an entity is in one lane at most; the members of a group are in one lane; lane and group identifiers are unique; `steps` are relationships. |
 | W1 | *Warning:* an entity kind has no style in `presentation.kinds`. Renderers use a default. |
 
 ### 9.3 Lints
@@ -394,7 +417,7 @@ Poney JSON ─▶ parse + validate ─▶ model (canonical form)
 
 A document names the version of the format it was written for in `poneyVersion`. A reader of this version MUST accept a document of an earlier version and upgrade it before validating; a writer writes the current version.
 
-**0.2.0 → 0.3.0** (class diagrams, native apps, systems across repositories): only additions. A reader sets `poneyVersion` to `0.3.0` and changes nothing else.
+**0.2.0 → 0.3.0** (class diagrams, native apps, systems across repositories, figures and timelines): only additions. A reader sets `poneyVersion` to `0.3.0` and changes nothing else.
 
 | 0.2.0 | 0.3.0 |
 |---|---|
@@ -405,6 +428,11 @@ A document names the version of the format it was written for in `poneyVersion`.
 | — | `project.repositories`; a `repository` on entities, code blocks and proof; a source reference's `repository` names one of them |
 | — | A view's `scope` |
 | — | Rules R15 and R16 |
+| — | Behavior kind `timeline` and view type `timeline` |
+| — | A view's `notes` and `legend` |
+| — | A map's `lanes`, `groups`, `steps`, `details` and `layout.lines` |
+| — | Presentation overrides `badge` and `line` |
+| — | Rules R17 and R18 |
 
 **0.1.0 → 0.2.0** (the names that follow the industry's terms):
 

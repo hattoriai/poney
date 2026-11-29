@@ -7,6 +7,7 @@ import { MapStory } from './MapStory'
 import { SequenceStory } from './SequenceStory'
 import { StateStory } from './StateStory'
 import { EmphasisOver, EmphasisUnder } from './emphasis'
+import { SceneFooter } from './footer'
 
 /**
  * Draws a scene with its focus, marks, callouts, effects, badges and trace.
@@ -19,7 +20,7 @@ export function SceneStory({ view, scene, extra }: { view: View; scene: SceneBas
   const Diagram = module?.story ? module.Renderer : undefined
   const body =
     view.type === 'map' ? (
-      <MapStory scene={scene as MapScene} extra={extra} />
+      <MapStory scene={scene as MapScene} extra={extra} viewId={view.id} />
     ) : view.type === 'sequence' ? (
       <SequenceStory scene={scene as SequenceScene} />
     ) : view.type === 'state' ? (
@@ -33,6 +34,7 @@ export function SceneStory({ view, scene, extra }: { view: View; scene: SceneBas
       <EmphasisUnder scene={scene} view={view} />
       {body}
       <EmphasisOver scene={scene} view={view} />
+      {!Diagram && <SceneFooter scene={scene} viewId={view.id} />}
     </g>
   )
 }

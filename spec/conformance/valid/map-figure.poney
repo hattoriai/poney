@@ -1,0 +1,135 @@
+{
+  "poneyVersion": "0.3.0",
+  "project": {
+    "id": "jobs",
+    "name": "Jobs",
+    "description": "A job runner."
+  },
+  "model": {
+    "entities": [
+      {
+        "id": "worker",
+        "kind": "service",
+        "name": "Worker",
+        "summary": "Runs the jobs."
+      },
+      {
+        "id": "runner",
+        "kind": "external",
+        "name": "Runner",
+        "summary": "Starts a process for each job."
+      },
+      {
+        "id": "log",
+        "kind": "database",
+        "name": "Job log",
+        "summary": "Lines of each job."
+      }
+    ],
+    "relationships": [
+      {
+        "id": "r-start",
+        "kind": "calls",
+        "source": "worker",
+        "target": "runner",
+        "label": "starts a job"
+      },
+      {
+        "id": "r-wait",
+        "kind": "calls",
+        "source": "worker",
+        "target": "runner",
+        "label": "waits for the end"
+      },
+      {
+        "id": "r-log",
+        "kind": "writes",
+        "source": "worker",
+        "target": "log",
+        "label": "writes the lines"
+      }
+    ]
+  },
+  "views": [
+    {
+      "id": "across",
+      "type": "map",
+      "title": "Across the network",
+      "description": "Each line that crosses the boundary is a call.",
+      "category": "overview",
+      "entities": [
+        "worker",
+        "runner",
+        "log"
+      ],
+      "lanes": [
+        {
+          "id": "ours",
+          "label": "Asks, and records",
+          "description": "Our side",
+          "members": [
+            "worker",
+            "log"
+          ],
+          "boundary": "the network"
+        },
+        {
+          "id": "theirs",
+          "label": "Keeps the process",
+          "description": "The runner",
+          "members": [
+            "runner"
+          ]
+        }
+      ],
+      "groups": [
+        {
+          "id": "records",
+          "label": "One transaction",
+          "members": [
+            "log"
+          ]
+        }
+      ],
+      "steps": [
+        "r-start",
+        "r-wait"
+      ],
+      "details": {
+        "worker": [
+          "one job at a time",
+          "holds no data"
+        ]
+      },
+      "layout": {
+        "lines": "orthogonal"
+      },
+      "notes": [
+        "A restart of the worker loses only the wait."
+      ],
+      "legend": [
+        {
+          "tone": "lapis",
+          "label": "Decides"
+        }
+      ]
+    }
+  ],
+  "presentation": {
+    "kinds": {},
+    "relationships": {},
+    "elements": {
+      "worker": {
+        "tone": "lapis",
+        "badge": "changes"
+      }
+    },
+    "views": {
+      "across": {
+        "r-wait": {
+          "line": "dashed"
+        }
+      }
+    }
+  }
+}

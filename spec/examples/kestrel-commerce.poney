@@ -4229,6 +4229,94 @@
             ]
           }
         ]
+      },
+      {
+        "kind": "timeline",
+        "id": "checkout-trace",
+        "name": "One checkout, traced",
+        "summary": "The spans of one checkout, from the request to the confirmation event.",
+        "unit": "ms",
+        "items": [
+          {
+            "id": "sp-checkout",
+            "label": "POST /checkout",
+            "start": 0,
+            "end": 412,
+            "source": "gateway",
+            "entity": "api-gateway"
+          },
+          {
+            "id": "sp-place",
+            "label": "PlaceOrder",
+            "start": 6,
+            "end": 404,
+            "parent": "sp-checkout",
+            "source": "order",
+            "entity": "order-service"
+          },
+          {
+            "id": "sp-cart",
+            "label": "GetCart",
+            "start": 10,
+            "end": 38,
+            "parent": "sp-place",
+            "source": "order",
+            "entity": "cart-service"
+          },
+          {
+            "id": "sp-reserve",
+            "label": "ReserveStock",
+            "start": 40,
+            "end": 96,
+            "parent": "sp-place",
+            "source": "order",
+            "entity": "inventory-service"
+          },
+          {
+            "id": "sp-insert",
+            "label": "INSERT orders",
+            "start": 98,
+            "end": 120,
+            "parent": "sp-place",
+            "source": "database",
+            "entity": "order-db"
+          },
+          {
+            "id": "sp-charge",
+            "label": "Charge",
+            "start": 122,
+            "end": 380,
+            "parent": "sp-place",
+            "source": "payment",
+            "entity": "payment-service"
+          },
+          {
+            "id": "sp-paystream",
+            "label": "POST /charges",
+            "start": 130,
+            "end": 372,
+            "parent": "sp-charge",
+            "source": "payment",
+            "entity": "paystream",
+            "milestone": "The slowest span"
+          },
+          {
+            "id": "sp-confirm",
+            "label": "UPDATE orders",
+            "start": 382,
+            "end": 398,
+            "parent": "sp-place",
+            "source": "database",
+            "entity": "order-db"
+          },
+          {
+            "id": "sp-event",
+            "label": "OrderConfirmed",
+            "start": 404,
+            "parent": "sp-checkout",
+            "source": "events"
+          }
+        ]
       }
     ],
     "useCases": [
@@ -4487,6 +4575,8 @@
       "description": "Kestrel Commerce as one box: who uses it, and which outside services it depends on.",
       "category": "overview",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "architecture",
       "entities": [
@@ -4571,6 +4661,8 @@
       "category": "overview",
       "positions": {},
       "scope": "kestrel",
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "architecture",
       "entities": [
@@ -4652,6 +4744,8 @@
       "description": "The calls made when a customer signs in, including a wrong password and lock-out.",
       "category": "behavior",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "sequence",
       "interaction": "customer-login"
@@ -4662,6 +4756,8 @@
       "description": "Every call made from “Place order” to the confirmation email.",
       "category": "behavior",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "sequence",
       "interaction": "checkout"
@@ -4672,6 +4768,8 @@
       "description": "A customer pays with another card after a decline, inside the retry window.",
       "category": "behavior",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "sequence",
       "interaction": "payment-retry"
@@ -4682,6 +4780,8 @@
       "description": "The services a customer order passes through. Open the order service to see its modules.",
       "category": "overview",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "map",
       "entities": [
@@ -4712,8 +4812,13 @@
       "collapsed": [
         "order-service"
       ],
+      "lanes": [],
+      "groups": [],
+      "steps": [],
+      "details": {},
       "layout": {
-        "direction": "right"
+        "direction": "right",
+        "lines": "curved"
       }
     },
     {
@@ -4722,6 +4827,8 @@
       "description": "The parts of Kestrel that a declined payment touches, and the new retry window worker.",
       "category": "overview",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "map",
       "entities": [
@@ -4752,8 +4859,13 @@
         "api-gateway"
       ],
       "collapsed": [],
+      "lanes": [],
+      "groups": [],
+      "steps": [],
+      "details": {},
       "layout": {
-        "direction": "right"
+        "direction": "right",
+        "lines": "curved"
       }
     },
     {
@@ -4762,6 +4874,8 @@
       "description": "Checkout as a flowchart, with one lane per participant, decisions and retries.",
       "category": "behavior",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "activity",
       "activity": "checkout-process",
@@ -4773,6 +4887,8 @@
       "description": "The statuses an order moves through and the events that move it.",
       "category": "behavior",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "state",
       "stateMachine": "order-lifecycle"
@@ -4783,6 +4899,8 @@
       "description": "What data moves where when a customer places an order.",
       "category": "data",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "dataflow",
       "flows": [
@@ -4812,6 +4930,8 @@
       "description": "The tables behind accounts, products, orders, payments and stock, grouped by database.",
       "category": "data",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "erd",
       "dataTypes": [
@@ -4836,6 +4956,8 @@
       "category": "structure",
       "positions": {},
       "scope": "order-service",
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "dependency",
       "entities": [
@@ -4910,6 +5032,8 @@
       "description": "Which service needs which at runtime. Solid lines wait for an answer; dashed lines are events.",
       "category": "structure",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "dependency",
       "entities": [
@@ -5007,6 +5131,8 @@
       "description": "Each actor and the things Kestrel lets them do.",
       "category": "use-cases",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "usecase",
       "useCases": [
@@ -5032,6 +5158,8 @@
       "category": "structure",
       "positions": {},
       "scope": "order-service",
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "class",
       "entities": [
@@ -5049,11 +5177,116 @@
       "members": {}
     },
     {
+      "id": "checkout-trace",
+      "title": "One checkout, traced",
+      "description": "Where the time of one checkout goes. Each bar is a span; a span under another is part of it.",
+      "category": "behavior",
+      "positions": {},
+      "notes": [
+        "Paystream takes most of the time. The order service holds the stock while it waits."
+      ],
+      "legend": [],
+      "ext": {},
+      "type": "timeline",
+      "timeline": "checkout-trace",
+      "axis": "milliseconds from the request"
+    },
+    {
+      "id": "payment-figure",
+      "title": "Who takes part in a payment",
+      "description": "A payment, as a figure: Kestrel on the left, Paystream on the right, and the calls in their order.",
+      "category": "overview",
+      "positions": {},
+      "notes": [
+        "Each line that crosses the boundary is a call over the internet. The key makes a second charge harmless."
+      ],
+      "legend": [
+        {
+          "tone": "lapis",
+          "label": "Decides"
+        },
+        {
+          "tone": "malachite",
+          "label": "Records"
+        }
+      ],
+      "ext": {},
+      "type": "map",
+      "entities": [
+        "order-service",
+        "payment-service",
+        "payment-db",
+        "paystream"
+      ],
+      "relationships": [
+        "r-order-payment",
+        "r-payment-paymentdb",
+        "r-payment-paystream",
+        "r-paystream-payment"
+      ],
+      "passThrough": [],
+      "collapsed": [],
+      "lanes": [
+        {
+          "id": "kestrel",
+          "label": "Asks, and records",
+          "description": "Kestrel",
+          "members": [
+            "order-service",
+            "payment-service",
+            "payment-db"
+          ],
+          "boundary": "the internet"
+        },
+        {
+          "id": "provider",
+          "label": "Moves the money",
+          "description": "Paystream",
+          "members": [
+            "paystream"
+          ]
+        }
+      ],
+      "groups": [
+        {
+          "id": "payments",
+          "label": "Payments",
+          "description": "one team",
+          "members": [
+            "payment-service",
+            "payment-db"
+          ]
+        }
+      ],
+      "steps": [
+        "r-order-payment",
+        "r-payment-paystream",
+        "r-paystream-payment",
+        "r-payment-paymentdb"
+      ],
+      "details": {
+        "payment-service": [
+          "one attempt for each charge",
+          "retries with the same key"
+        ],
+        "paystream": [
+          "charges the card",
+          "calls back with the result"
+        ]
+      },
+      "layout": {
+        "direction": "right",
+        "lines": "orthogonal"
+      }
+    },
+    {
       "id": "team-map",
       "title": "Team map",
       "description": "Every team, what it owns, and how to reach it. Drawn by the ownership extension.",
       "category": "ownership",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "extension",
       "extension": "ownership/team-map",
@@ -5085,6 +5318,8 @@
       "description": "",
       "category": "walkthrough",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "map",
       "entities": [
@@ -5101,8 +5336,13 @@
       ],
       "passThrough": [],
       "collapsed": [],
+      "lanes": [],
+      "groups": [],
+      "steps": [],
+      "details": {},
       "layout": {
-        "direction": "right"
+        "direction": "right",
+        "lines": "curved"
       },
       "id": "kestrel-tour.t-inside"
     },
@@ -5111,6 +5351,8 @@
       "description": "",
       "category": "walkthrough",
       "positions": {},
+      "notes": [],
+      "legend": [],
       "ext": {},
       "type": "class",
       "entities": [
@@ -6538,6 +6780,19 @@
         "icon": "user-cog"
       }
     },
-    "views": {}
+    "views": {
+      "payment-figure": {
+        "payment-service": {
+          "tone": "lapis",
+          "badge": "decides"
+        },
+        "payment-db": {
+          "tone": "malachite"
+        },
+        "r-paystream-payment": {
+          "line": "dashed"
+        }
+      }
+    }
   }
 }

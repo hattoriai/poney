@@ -296,4 +296,23 @@ export const behaviors: NonNullable<M['behaviors']> = [
       { id: 't-deliver', from: 's-shipped', to: 's-delivered', event: 'Carrier confirms delivery', actions: ['Send delivery email'] },
     ],
   },
+  // ── One checkout, as a trace ──────────────────────────────────────────────
+  {
+    kind: 'timeline',
+    id: 'checkout-trace',
+    name: 'One checkout, traced',
+    summary: 'The spans of one checkout, from the request to the confirmation event.',
+    unit: 'ms',
+    items: [
+      { id: 'sp-checkout', label: 'POST /checkout', start: 0, end: 412, source: 'gateway', entity: 'api-gateway' },
+      { id: 'sp-place', label: 'PlaceOrder', start: 6, end: 404, parent: 'sp-checkout', source: 'order', entity: 'order-service' },
+      { id: 'sp-cart', label: 'GetCart', start: 10, end: 38, parent: 'sp-place', source: 'order', entity: 'cart-service' },
+      { id: 'sp-reserve', label: 'ReserveStock', start: 40, end: 96, parent: 'sp-place', source: 'order', entity: 'inventory-service' },
+      { id: 'sp-insert', label: 'INSERT orders', start: 98, end: 120, parent: 'sp-place', source: 'database', entity: 'order-db' },
+      { id: 'sp-charge', label: 'Charge', start: 122, end: 380, parent: 'sp-place', source: 'payment', entity: 'payment-service' },
+      { id: 'sp-paystream', label: 'POST /charges', start: 130, end: 372, parent: 'sp-charge', source: 'payment', entity: 'paystream', milestone: 'The slowest span' },
+      { id: 'sp-confirm', label: 'UPDATE orders', start: 382, end: 398, parent: 'sp-place', source: 'database', entity: 'order-db' },
+      { id: 'sp-event', label: 'OrderConfirmed', start: 404, parent: 'sp-checkout', source: 'events' },
+    ],
+  },
 ]

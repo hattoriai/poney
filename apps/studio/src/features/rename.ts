@@ -1,5 +1,6 @@
-import type { Command, ModelIndex, Ref } from '@hattoriai/poney-core'
+import type { Command, ModelIndex, PoneyDocument, Ref } from '@hattoriai/poney-core'
 import { indexOf } from '@hattoriai/poney-core'
+import type { EditTarget } from '@hattoriai/poney-diagrams'
 import { useStudio } from './store'
 
 /**
@@ -59,6 +60,48 @@ export function startRename(ref: Ref, element: Element) {
   if (!s.history || !canRename(ref)) return false
   const value = nameOf(indexOf(s.history.present), ref)
   if (value === undefined) return false
+  return place({ ref, value }, element)
+}
+
+/**
+ * Opens the field on a text a diagram marks with `data-edit`: a lane's
+ * heading, a frame's title, a line in a box, a note, a legend label, a
+ * timeline item. It changes in this view only (a timeline item, in its
+ * behavior).
+ */
+export function startTextEdit(text: Element) {
+  const s = useStudio.getState()
+  if (!s.history) return false
+  let edit: EditTarget
+  try {
+    edit = JSON.parse(text.getAttribute('data-edit') ?? '')
+  } catch {
+    return false
+  }
+  const value = textAt(s.history.present, edit)
+  if (value === undefined) return false
+  const r = text.getBoundingClientRect()
+  const scale = (text as SVGGraphicsElement).getScreenCTM?.()?.a ?? 1
+  const size = parseFloat(text.getAttribute('font-size') ?? '13') * scale
+  const center = text.getAttribute('text-anchor') === 'middle'
+  const end = text.getAttribute('text-anchor') === 'end'
+  // A long text may be wrapped or cut where it is drawn; the field shows all of it.
+  const room = Math.max(r.width, 360)
+  const rect = end ? { x: r.right - room, y: r.y, w: room, h: r.height } : { x: r.x, y: r.y, w: r.width, h: r.height }
+  s.setRenaming({ edit, value, text: text as SVGTextElement, rect, room, font: { size, weight: text.getAttribute('font-weight') ?? '400' }, align: center ? 'center' : 'left' })
+  return true
+}
+
+/** The text a target names, when it is one. */
+function textAt(doc: PoneyDocument, edit: EditTarget): string | undefined {
+  const root: unknown = 'view' in edit ? doc.views.find((v) => v.id === edit.view) : doc.model.behaviors.find((b) => b.id === edit.behavior)
+  const value = edit.path.reduce<unknown>((node, key) => (node && typeof node === 'object' ? (node as Record<string | number, unknown>)[key] : undefined), root)
+  return typeof value === 'string' ? value : undefined
+}
+
+function place(target: { ref: Ref; value: string }, element: Element) {
+  const s = useStudio.getState()
+  const { ref, value } = target
   const box = element.getBoundingClientRect()
   // The drawn name may be cut with "…", so it is the text the name starts with.
   const text = [...element.querySelectorAll<SVGTextElement>('text')].find((t) => {
@@ -86,6 +129,10 @@ export function finishRename(value: string | null) {
   if (!r || value === null) return
   const next = value.trim()
   if (!next || next === r.value) return
-  const command = commandFor(r.ref, next)
+  const command = r.edit
+    ? 'view' in r.edit
+      ? ({ type: 'view.setText', viewId: r.edit.view, path: r.edit.path, value: next } as const)
+      : ({ type: 'behavior.setText', behaviorId: r.edit.behavior, path: r.edit.path, value: next } as const)
+    : r.ref && commandFor(r.ref, next)
   if (command) s.dispatch(command)
 }

@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { EditTarget } from '@hattoriai/poney-diagrams'
 import type { AgentStatus, ContextItem, Message, OverlayResult, WorkspaceDocuments } from '@hattoriai/poney/live'
 import { createHistory, execute, indexOf, redo, refKey, undo, type Command, type History, type Ref, type PoneyDocument } from '@hattoriai/poney-core'
 
@@ -60,7 +61,9 @@ export type ContextMenu = { x: number; y: number } & ({ on: 'element'; ref: Ref 
 
 /** Where a name is drawn on screen, so its field can sit exactly on it. */
 export interface Renaming {
-  ref: Ref
+  /** An element's name; or, with `edit`, a text of a view or a behavior, such as a lane's heading or a note. */
+  ref?: Ref
+  edit?: EditTarget
   value: string
   /** The drawn name (hidden while it is edited), or the whole element when the name is drawn elsewhere. */
   rect: { x: number; y: number; w: number; h: number }

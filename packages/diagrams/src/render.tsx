@@ -100,3 +100,15 @@ export const useRenderZoom = () => useContext(ZoomContext)
 
 /** Is this a still picture? Renderers leave out their controls. */
 export const useRenderStill = () => !!useContext(RenderContext)?.still
+
+/** A text a person can change where it is drawn: a field of a view or of a behavior, by its path. */
+export type EditTarget = { view: string; path: (string | number)[] } | { behavior: string; path: (string | number)[] }
+
+/**
+ * Marks a drawn text as one a host may let a person change: `data-edit` says
+ * where the text is in the document. A still picture has no such marks.
+ */
+export function useEditText(): (target: EditTarget | undefined) => { 'data-edit'?: string; cursor?: string; pointerEvents?: string } {
+  const still = useRenderStill()
+  return (target) => (still || !target ? {} : { 'data-edit': JSON.stringify(target), cursor: 'text', pointerEvents: 'auto' })
+}

@@ -51,8 +51,8 @@ export function RenameField() {
       <input
         ref={input}
         value={value}
-        aria-label={`New name for ${renaming.value}`}
-        title="Enter to save, Esc to cancel. The name changes in every diagram."
+        aria-label={renaming.edit ? `New text for ${renaming.value}` : `New name for ${renaming.value}`}
+        title={renaming.edit ? 'Enter to save, Esc to cancel.' : 'Enter to save, Esc to cancel. The name changes in every diagram.'}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter') finishRename(value)
