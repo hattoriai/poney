@@ -307,12 +307,19 @@ export const Activity = object({
 })
 export type Activity = z.infer<typeof Activity>
 
+/**
+ * A state (UML). `choice` is UML's choice pseudostate: a point where the
+ * guards of the transitions out of it pick the next state.
+ */
 export const State = object({
   id: Id,
-  kind: z.enum(['initial', 'state', 'final']),
+  kind: z.enum(['initial', 'state', 'final', 'choice']),
   name: z.string(),
   description: z.string().optional(),
+  /** The composite state this one is inside. */
+  parent: Id.optional(),
   entryActions: z.array(z.string()).default([]),
+  exitActions: z.array(z.string()).default([]),
   outcome: z.enum(['success', 'failure', 'neutral']).default('neutral'),
 })
 export type State = z.infer<typeof State>

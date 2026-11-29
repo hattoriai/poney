@@ -65,11 +65,15 @@ export function lintDocument(doc: PoneyDocument, options: ValidateOptions = {}):
         if (message.label.length > LIMITS.messageLabel)
           warn(`model.behaviors.${i}`, 'long-label', `Message "${message.id}" has a ${message.label.length}-character label`, `Keep message labels under ${LIMITS.messageLabel} characters; use "description" for detail.`)
       })
-    if (b.kind === 'state-machine')
+    if (b.kind === 'state-machine') {
+      const choices = new Set(b.states.filter((s) => s.kind === 'choice').map((s) => s.id))
       b.transitions.forEach((t, j) => {
         if (t.event.length > LIMITS.transitionEvent)
           warn(`model.behaviors.${i}.transitions.${j}.event`, 'long-label', `The event "${t.event}" is ${t.event.length} characters`, `Keep events under ${LIMITS.transitionEvent} characters; put conditions in "guard".`)
+        if (choices.has(t.from) && !t.guard)
+          warn(`model.behaviors.${i}.transitions.${j}.guard`, 'choice-without-guard', `A transition out of the choice "${t.from}" has no guard`, 'Give each transition out of a choice the condition that takes it, such as "amount over limit", or "else" for the rest.')
       })
+    }
   })
 
   // A class in a diagram shows what a reader needs, not every member in the code.

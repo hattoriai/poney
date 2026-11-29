@@ -328,15 +328,22 @@ function state(lines: Line[], title?: string): Draft {
   const name = title ?? 'Imported lifecycle'
   const doc = shell(name, 'Imported from a Mermaid state diagram.')
   const newId = idMaker()
-  const states = new Map<string, { id: string; name: string; description?: string }>()
+  const states = new Map<string, { id: string; name: string; description?: string; parent?: string; choice?: boolean }>()
   const transitions: { from: string; to: string; label?: string }[] = []
+  // Inside `state X { … }`, [*] is X's own start and end.
+  const scope: string[] = []
   const INITIAL = '[*]:initial'
   const FINAL = '[*]:final'
+  const here = () => scope[scope.length - 1]
+  const initialKey = () => (here() ? `${INITIAL}:${here()}` : INITIAL)
+  const finalKey = () => (here() ? `${FINAL}:${here()}` : FINAL)
+  const isInitial = (key: string) => key.startsWith(INITIAL)
+  const isFinal = (key: string) => key.startsWith(FINAL)
 
   const touch = (key: string) => {
     let s = states.get(key)
     if (!s) {
-      s = { id: newId(key === INITIAL ? 'start' : key === FINAL ? 'end' : key), name: key === INITIAL ? 'Start' : key === FINAL ? 'End' : key }
+      s = { id: newId(isInitial(key) ? 'start' : isFinal(key) ? 'end' : key), name: isInitial(key) ? 'Start' : isFinal(key) ? 'End' : key, parent: here() }
       states.set(key, s)
     }
     return s
@@ -344,18 +351,25 @@ function state(lines: Line[], title?: string): Draft {
 
   for (const { text, no } of lines) {
     let m: RegExpExecArray | null
-    if (/^(note|direction|classDef|class|style)\b/i.test(text) || text === '}' || text === '--') continue
-    if ((m = /^state\s+"([^"]+)"\s+as\s+([\w-]+)/.exec(text))) {
-      touch(m[2]).name = m[1]
+    if (/^(note|direction|classDef|class|style)\b/i.test(text) || text === '--') continue
+    if (text === '}') {
+      scope.pop()
       continue
     }
-    if ((m = /^state\s+([\w-]+)/.exec(text))) {
-      touch(m[1])
+    if ((m = /^state\s+"([^"]+)"\s+as\s+([\w-]+)\s*(\{)?/.exec(text))) {
+      touch(m[2]).name = m[1]
+      if (m[3]) scope.push(m[2])
+      continue
+    }
+    if ((m = /^state\s+([\w-]+)\s*(<<choice>>)?\s*(\{)?/.exec(text))) {
+      const s = touch(m[1])
+      if (m[2]) s.choice = true
+      if (m[3]) scope.push(m[1])
       continue
     }
     if ((m = /^(\[\*\]|[\w-]+)\s*-->\s*(\[\*\]|[\w-]+)\s*(?::\s*(.*))?$/.exec(text))) {
-      const from = m[1] === '[*]' ? INITIAL : m[1]
-      const to = m[2] === '[*]' ? FINAL : m[2]
+      const from = m[1] === '[*]' ? initialKey() : m[1]
+      const to = m[2] === '[*]' ? finalKey() : m[2]
       touch(from)
       touch(to)
       transitions.push({ from, to, label: m[3]?.trim() })
@@ -375,13 +389,14 @@ function state(lines: Line[], title?: string): Draft {
   }
 
   // A state whose only way out is [*] is itself final; otherwise keep an explicit End.
+  const composite = new Set([...states.values()].map((s) => s.parent).filter((p): p is string => !!p))
   const finals = new Set<string>()
-  const toFinal = transitions.filter((t) => t.to === FINAL)
+  const toFinal = transitions.filter((t) => isFinal(t.to))
   for (const t of toFinal) {
-    if (!transitions.some((o) => o.from === t.from && o.to !== FINAL)) finals.add(t.from)
+    if (!composite.has(t.from) && !transitions.some((o) => o.from === t.from && !isFinal(o.to))) finals.add(t.from)
   }
-  const kept = transitions.filter((t) => !(t.to === FINAL && finals.has(t.from)))
-  if (!kept.some((t) => t.to === FINAL)) states.delete(FINAL)
+  const kept = transitions.filter((t) => !(isFinal(t.to) && finals.has(t.from)))
+  for (const key of [...states.keys()]) if (isFinal(key) && !kept.some((t) => t.to === key)) states.delete(key)
 
   const parseLabel = (label?: string) => {
     if (!label) return { event: 'Next' }
@@ -400,11 +415,17 @@ function state(lines: Line[], title?: string): Draft {
       summary: '',
       states: [...states.entries()].map(([key, s]) => ({
         id: s.id,
-        kind: key === INITIAL ? 'initial' : key === FINAL || finals.has(key) ? 'final' : 'state',
+        kind: isInitial(key) ? 'initial' : s.choice ? 'choice' : isFinal(key) || finals.has(key) ? 'final' : 'state',
         name: s.name,
         description: s.description,
+        parent: s.parent ? states.get(s.parent)?.id : undefined,
       })),
-      transitions: kept.map((t, i) => ({ id: `t${i + 1}`, from: states.get(t.from)!.id, to: states.get(t.to)!.id, ...parseLabel(t.label) })),
+      // A transition out of a choice says only its condition.
+      transitions: kept.map((t, i) => {
+        const guard = t.label?.replace(/^\[(.*)\]$/, '$1').trim()
+        const label = states.get(t.from)!.choice ? { event: '', guard: guard || undefined, actions: [] } : parseLabel(t.label)
+        return { id: `t${i + 1}`, from: states.get(t.from)!.id, to: states.get(t.to)!.id, ...label }
+      }),
     },
   ]
   doc.views = [{ id: 'lifecycle', type: 'state', category: 'behavior', title: name, description: 'Imported from Mermaid.', stateMachine: 'lifecycle' }]

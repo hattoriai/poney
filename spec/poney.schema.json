@@ -859,7 +859,8 @@
                               "enum": [
                                 "initial",
                                 "state",
-                                "final"
+                                "final",
+                                "choice"
                               ]
                             },
                             "name": {
@@ -868,7 +869,17 @@
                             "description": {
                               "type": "string"
                             },
+                            "parent": {
+                              "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                            },
                             "entryActions": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              },
+                              "default": []
+                            },
+                            "exitActions": {
                               "type": "array",
                               "items": {
                                 "type": "string"

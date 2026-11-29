@@ -1,0 +1,220 @@
+{
+  "poneyVersion": "0.3.0",
+  "project": {
+    "id": "tiny",
+    "name": "Tiny",
+    "description": "The smallest useful document."
+  },
+  "model": {
+    "entities": [
+      {
+        "id": "user",
+        "kind": "person",
+        "name": "User",
+        "summary": "Uses the app."
+      },
+      {
+        "id": "app",
+        "kind": "web-app",
+        "name": "App",
+        "summary": "The app people use."
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "name": "API",
+        "summary": "Answers the app."
+      }
+    ],
+    "relationships": [
+      {
+        "id": "r-user-app",
+        "kind": "uses",
+        "source": "user",
+        "target": "app",
+        "label": "Uses"
+      },
+      {
+        "id": "r-app-api",
+        "kind": "calls",
+        "source": "app",
+        "target": "api",
+        "label": "Fetches data from",
+        "protocol": "HTTPS"
+      }
+    ],
+    "behaviors": [
+      {
+        "kind": "state-machine",
+        "id": "payment",
+        "name": "Payment",
+        "summary": "Paying for an order, with a retry and a check of the amount.",
+        "states": [
+          {
+            "id": "start",
+            "kind": "initial",
+            "name": "Start"
+          },
+          {
+            "id": "paying",
+            "kind": "state",
+            "name": "Paying",
+            "exitActions": [
+              "Stop the timer"
+            ]
+          },
+          {
+            "id": "paying-start",
+            "kind": "initial",
+            "name": "Start",
+            "parent": "paying"
+          },
+          {
+            "id": "authorizing",
+            "kind": "state",
+            "name": "Authorizing",
+            "parent": "paying",
+            "entryActions": [
+              "Ask the bank"
+            ]
+          },
+          {
+            "id": "declined",
+            "kind": "state",
+            "name": "Declined",
+            "parent": "paying"
+          },
+          {
+            "id": "check",
+            "kind": "choice",
+            "name": "Large amount?"
+          },
+          {
+            "id": "review",
+            "kind": "state",
+            "name": "In review"
+          },
+          {
+            "id": "paid",
+            "kind": "final",
+            "name": "Paid",
+            "outcome": "success"
+          },
+          {
+            "id": "paying-start-2",
+            "kind": "initial",
+            "name": "Again",
+            "parent": "paying"
+          },
+          {
+            "id": "a",
+            "kind": "state",
+            "name": "A",
+            "parent": "b"
+          },
+          {
+            "id": "b",
+            "kind": "state",
+            "name": "B",
+            "parent": "a"
+          },
+          {
+            "id": "inside-final",
+            "kind": "state",
+            "name": "Inside a final",
+            "parent": "paid"
+          },
+          {
+            "id": "stuck",
+            "kind": "choice",
+            "name": "Nowhere?"
+          }
+        ],
+        "transitions": [
+          {
+            "id": "t1",
+            "from": "start",
+            "to": "paying",
+            "event": "Checkout"
+          },
+          {
+            "id": "t2",
+            "from": "paying-start",
+            "to": "authorizing",
+            "event": ""
+          },
+          {
+            "id": "t3",
+            "from": "authorizing",
+            "to": "declined",
+            "event": "Card declined"
+          },
+          {
+            "id": "t4",
+            "from": "declined",
+            "to": "authorizing",
+            "event": "Retry"
+          },
+          {
+            "id": "t5",
+            "from": "paying",
+            "to": "check",
+            "event": "Authorized"
+          },
+          {
+            "id": "t6",
+            "from": "check",
+            "to": "review",
+            "event": "",
+            "guard": "over $1,000"
+          },
+          {
+            "id": "t7",
+            "from": "check",
+            "to": "paid",
+            "event": "",
+            "guard": "else"
+          },
+          {
+            "id": "t8",
+            "from": "review",
+            "to": "paid",
+            "event": "Approved"
+          },
+          {
+            "id": "t9",
+            "from": "paying",
+            "to": "stuck",
+            "event": "Timed out"
+          }
+        ]
+      }
+    ]
+  },
+  "views": [
+    {
+      "id": "main",
+      "type": "architecture",
+      "title": "Main",
+      "description": "Everything.",
+      "category": "overview",
+      "entities": [
+        "user",
+        "app",
+        "api"
+      ]
+    },
+    {
+      "id": "payment",
+      "type": "state",
+      "title": "Payment",
+      "description": "Paying, with states inside.",
+      "category": "behavior",
+      "stateMachine": "payment"
+    }
+  ],
+  "presentation": {
+    "kinds": {},
+    "relationships": {}
+  }
+}

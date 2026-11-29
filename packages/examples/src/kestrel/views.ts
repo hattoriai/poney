@@ -25,7 +25,7 @@ export const useCases: NonNullable<M['useCases']> = [
   { id: 'cap-products', name: 'Manage products and prices', summary: 'Create, edit and retire products.', area: 'Operations', actors: ['store-operator'], realizedBy: ['back-office', 'catalog-service'] },
   { id: 'cap-stock', name: 'Adjust stock', summary: 'Record deliveries, counts and damaged goods.', area: 'Operations', actors: ['store-operator'], realizedBy: ['back-office', 'inventory-service'] },
   { id: 'cap-fulfil', name: 'Fulfil orders', summary: 'Pick, pack and ship paid orders.', area: 'Operations', actors: ['store-operator'], realizedBy: ['back-office', 'order-service'], behaviors: ['order-lifecycle'] },
-  { id: 'cap-refund', name: 'Refund an order', summary: 'Return money for a delivered or cancelled order.', area: 'Operations', actors: ['store-operator'], supporting: ['paystream'], realizedBy: ['back-office', 'payment-service'] },
+  { id: 'cap-refund', name: 'Refund an order', summary: 'Return money for a delivered or cancelled order.', area: 'Operations', actors: ['store-operator'], supporting: ['paystream'], realizedBy: ['back-office', 'payment-service'], behaviors: ['refund-lifecycle'] },
 ]
 
 const platform = [
@@ -180,6 +180,14 @@ export const views: NonNullable<PoneyDocumentInput['views']> = [
     title: 'Order lifecycle',
     description: 'The statuses an order moves through and the events that move it.',
     stateMachine: 'order-lifecycle',
+  },
+  {
+    id: 'refund-lifecycle',
+    type: 'state',
+    category: 'behavior',
+    title: 'Refund lifecycle',
+    description: 'How a refund is approved: at once when it is small, by an operator when it is not.',
+    stateMachine: 'refund-lifecycle',
   },
   {
     id: 'checkout-dataflow',

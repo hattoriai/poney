@@ -175,7 +175,11 @@ The lifecycle of one thing.
 
 `id`, `name`, `summary`, optional `description`, optional `subject` (the data type whose lifecycle this is), optional `owner` (the entity that owns the lifecycle), optional `enumeration` (an entity of kind `enumeration` whose literals are its states, when the code keeps the state in one), `states` (at least two), `transitions` (at least one).
 
-**State:** `id`, `kind` (`initial`, `state`, `final`), `name`, optional `description`, `entryActions` (default `[]`), `outcome` (`success`, `failure`, `neutral`; default `neutral`).
+**State:** `id`, `kind` (`initial`, `state`, `final`, `choice`), `name`, optional `description`, optional `parent` (the composite state it is inside), `entryActions` and `exitActions` (default `[]`), `outcome` (`success`, `failure`, `neutral`; default `neutral`).
+
+**Composite states.** A state of kind `state` that other states name as their `parent` is a *composite state* (UML): while the machine is in one of the states inside it, it is also in the composite state. A composite state MAY have its own `initial` state, where a transition into the composite state continues, and its own `final` states. A transition MAY start or end at a composite state: one that leaves it leaves whichever state inside is current. A reader draws a composite state as a frame around the states inside it.
+
+**Choice.** A state of kind `choice` is UML's choice pseudostate: the machine does not stay in it. The guards of the transitions out of it pick the next state, and one of them MAY be `else`. Those transitions usually have no event: their `event` MAY be empty.
 
 **Transition:** `id`, `from`, `to`, `event` (what happens), optional `guard` (what must be true), `actions` (what is done, in order; default `[]`), optional `description`, optional `triggeredBy` (the entity that raises the event).
 
@@ -346,7 +350,7 @@ These rules apply after the shape check. Each one is an error unless marked as a
 | R6 | A data relation's `from` and `to` are data types, and `via`, when present, is a field of one of them. A data flow's `source` and `target` are entities, its `data` entries are data types, and `via` is a relationship. |
 | R7 | An interaction's participants are entities. A message's `from` and `to` are participants of its interaction; its `relationship` and `data` exist. |
 | R8 | An activity has exactly one `initial` node; flows connect nodes of the same activity; `performedBy` is an entity. |
-| R9 | A state machine has exactly one `initial` state; transitions connect states of the same machine; `subject` is a data type; `owner` and `triggeredBy` are entities. |
+| R9 | A state machine has exactly one `initial` state at its top level, and at most one inside each composite state; a state's `parent` is a state of kind `state` of the same machine, and no state is inside itself; a `choice` has at least one transition out; transitions connect states of the same machine; `subject` is a data type; `owner` and `triggeredBy` are entities. |
 | R10 | A use case's `actors`, `supporting` and `realizedBy` are entities; `behaviors` are behaviors; `includes` are use cases. |
 | R11 | Every identifier a view references exists. Groups and layers list only entities that are in the view; a map's `passThrough` names entities. `collapsed` lists entities or groups of the view; in a map, each entity in `collapsed` contains another entity of the view. `sequence`, `activity`, `state` and `timeline` views reference a behavior of the matching kind. A `class` view's `entities` and `relationships` exist, and each class in its `members` is in the view and has the attributes and operations it names. A view's `scope` is an entity. |
 | R12 | `project.defaultView`, when present, names a view. |
@@ -377,6 +381,7 @@ A valid document can still read badly. Readers MAY report these warnings, each w
 | `no-source` | In a tour: a scene has no code, no proof file, and none of what it is about has `sourceRefs`. |
 | `thin-story`, `empty-scene` | The story is a fragment, or a scene has neither a view nor code. |
 | `long-name`, `long-label` | Names, labels or events too long to sit on a diagram. |
+| `choice-without-guard` | A transition out of a `choice` has no `guard`. |
 
 ### 9.4 Error paths
 
@@ -436,6 +441,7 @@ A document names the version of the format it was written for in `poneyVersion`.
 | — | Rules R17 and R18 |
 | — | Fragment kinds `break` and `critical` |
 | — | Entity kind `enumeration`, an entity's `literals`, a state machine's `enumeration` |
+| — | State kind `choice`; a state's `parent` (composite states) and `exitActions` |
 
 **0.1.0 → 0.2.0** (the names that follow the industry's terms):
 

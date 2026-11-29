@@ -277,8 +277,30 @@ export function checkReferences(doc: PoneyDocument): ValidationIssue[] {
       if (b.enumeration && entities.has(b.enumeration) && entities.get(b.enumeration)?.kind !== 'enumeration')
         report(`${path}.enumeration`, `"${b.enumeration}" is not an enumeration`, 'Name an entity of kind "enumeration", or remove "enumeration".')
       const states = index(b.states, `${path}.states`)
-      if (b.states.filter((s) => s.kind === 'initial').length !== 1)
-        report(`${path}.states`, 'A state machine needs exactly one initial state')
+      // One initial state at the top level, and at most one inside each composite state.
+      if (b.states.filter((s) => s.kind === 'initial' && !(s.parent && states.has(s.parent))).length !== 1)
+        report(`${path}.states`, 'A state machine needs exactly one initial state at its top level')
+      b.states.forEach((s, j) => {
+        const at = `${path}.states.${j}`
+        if (s.parent === undefined) return
+        const p = states.get(s.parent)
+        if (!p) return report(`${at}.parent`, `Unknown state "${s.parent}"`, didYouMean(s.parent, states.keys(), 'state'))
+        if (p.kind !== 'state') return report(`${at}.parent`, `"${s.parent}" is ${p.kind === 'initial' ? 'an' : 'a'} ${p.kind} state`, 'Only a state of kind "state" can hold other states.')
+        const seen = new Set<string>()
+        for (let q: string | undefined = s.parent; q && !seen.has(q); q = states.get(q)?.parent) {
+          if (q === s.id) {
+            report(`${at}.parent`, `"${s.id}" is inside itself`, 'Remove one "parent" so the states form a tree.')
+            break
+          }
+          seen.add(q)
+        }
+        if (s.kind === 'initial' && b.states.filter((x) => x.kind === 'initial' && x.parent === s.parent).length > 1)
+          report(`${at}`, `"${s.parent}" has more than one initial state`, 'Keep one initial state inside each composite state.')
+      })
+      b.states.forEach((s, j) => {
+        if (s.kind === 'choice' && !b.transitions.some((t) => t.from === s.id))
+          report(`${path}.states.${j}`, `The choice "${s.id}" has no transition out`, 'Add a transition from it for each guard.')
+      })
       b.transitions.forEach((t, j) => {
         if (!states.has(t.from)) report(`${path}.transitions.${j}.from`, `Unknown state "${t.from}"`, didYouMean(t.from, states.keys(), 'state'))
         if (!states.has(t.to)) report(`${path}.transitions.${j}.to`, `Unknown state "${t.to}"`, didYouMean(t.to, states.keys(), 'state'))

@@ -3,7 +3,7 @@
 import { useMemo } from '../../runtime'
 import { LUCIDE } from '../../icons'
 import type { ViewOf } from '@hattoriai/poney-core'
-import type { StateScene } from '@hattoriai/poney-layout'
+import { STATE, stateActionLines, type StateScene } from '@hattoriai/poney-layout'
 import { EdgeLine } from '../shared/Edge'
 import { Rings } from '../shared/EntityNode'
 import { LegendShape } from '../shared/Legend'
@@ -40,60 +40,91 @@ function Renderer({ scene }: { scene: StateScene; view: View }) {
 
   const isSel = (kind: 'state' | 'transition', id: string) => selection?.kind === kind && selection.behavior === behavior && selection.id === id
 
-  return (
-    <g>
-      {scene.transitions.map((t) => {
-        const hot = focus?.trans.has(t.id) || isSel('transition', t.id)
-        const color = hot ? 'var(--poney-accent)' : 'var(--poney-ink-3)'
-        return (
-          <g key={t.id} {...bind({ kind: 'transition', behavior, id: t.id }, `Transition: ${t.event}${t.guard ? `, when ${t.guard}` : ''}`)} className={`poney-el ${focus && !hot ? 'poney-dim' : ''}`}>
-            <EdgeLine points={t.points} style={{ color, width: hot ? 1.9 : 1.3, head: 'arrow' }} />
-            {t.label && (
-              <g transform={`translate(${t.label.x} ${t.label.y})`}>
-                <rect width={t.label.w} height={t.label.h} rx={7} fill="var(--poney-paper-raised)" stroke={hot ? 'var(--poney-accent)' : 'var(--poney-rule-strong)'} />
-                <text x={t.label.w / 2} y={15} textAnchor="middle" fontSize={11.5} fontWeight={650} fill={hot ? 'var(--poney-accent)' : 'var(--poney-ink)'}>
-                  {t.event}
-                </text>
-                {t.guard && (
-                  <text x={t.label.w / 2} y={28} textAnchor="middle" fontSize={10.5} fill="var(--poney-ink-3)">
-                    [{t.guard}]
-                  </text>
-                )}
-              </g>
-            )}
-          </g>
-        )
-      })}
-      {scene.states.map((s) => {
-        const dim = focus && !focus.states.has(s.id)
-        const selected = isSel('state', s.id)
-        const ref = { kind: 'state', behavior, id: s.id } as const
-        const stroke = s.outcome === 'success' ? 'var(--poney-success)' : s.outcome === 'failure' ? 'var(--poney-failure)' : 'var(--poney-rule-strong)'
-        if (s.kind === 'initial')
-          return (
-            <g key={s.id} transform={`translate(${s.x} ${s.y})`} {...bind(ref, 'Start')} className={`poney-el ${dim ? 'poney-dim' : ''}`}>
-              <circle cx={s.w / 2} cy={s.h / 2} r={s.w / 2} fill="var(--poney-ink)" />
-              <Rings w={s.w} h={s.h} rx={s.w / 2} selected={selected} />
-            </g>
-          )
-        return (
-          <g key={s.id} transform={`translate(${s.x} ${s.y})`} {...bind(ref, `State ${s.name}${s.kind === 'final' ? ', final' : ''}`)} className={`poney-el ${dim ? 'poney-dim' : ''}`}>
-            <rect className="poney-body" width={s.w} height={s.h} rx={16} fill="var(--poney-paper-raised)" stroke={stroke} strokeWidth={s.outcome === 'neutral' ? 1.1 : 1.5} />
-            {s.kind === 'final' && <rect x={4} y={4} width={s.w - 8} height={s.h - 8} rx={12} fill="none" stroke={stroke} strokeWidth={1.1} />}
-            {s.outcome !== 'neutral' && <circle cx={18} cy={s.entryActions.length ? 22 : s.h / 2} r={4} fill={stroke} />}
-            <text x={s.w / 2} y={s.entryActions.length ? 27 : s.h / 2 + 5} textAnchor="middle" fontSize={14} fontWeight={650} fill="var(--poney-ink)">
-              {s.name}
-            </text>
-            {s.entryActions.length > 0 && (
-              <text x={s.w / 2} y={46} textAnchor="middle" fontSize={11} fill="var(--poney-ink-3)">
-                On entry: {s.entryActions[0]}
-                {s.entryActions.length > 1 ? ` +${s.entryActions.length - 1}` : ''}
+  const drawTransition = (t: StateScene['transitions'][number]) => {
+    const hot = focus?.trans.has(t.id) || isSel('transition', t.id)
+    const color = hot ? 'var(--poney-accent)' : 'var(--poney-ink-3)'
+    return (
+      <g key={t.id} {...bind({ kind: 'transition', behavior, id: t.id }, `Transition: ${t.event || 'choice'}${t.guard ? `, when ${t.guard}` : ''}`)} className={`poney-el ${focus && !hot ? 'poney-dim' : ''}`}>
+        <EdgeLine points={t.points} style={{ color, width: hot ? 1.9 : 1.3, head: 'arrow' }} />
+        {t.label && (
+          <g transform={`translate(${t.label.x} ${t.label.y})`}>
+            <rect width={t.label.w} height={t.label.h} rx={7} fill="var(--poney-paper-raised)" stroke={hot ? 'var(--poney-accent)' : 'var(--poney-rule-strong)'} />
+            {t.event && (
+              <text x={t.label.w / 2} y={15} textAnchor="middle" fontSize={11.5} fontWeight={650} fill={hot ? 'var(--poney-accent)' : 'var(--poney-ink)'}>
+                {t.event}
               </text>
             )}
-            <Rings w={s.w} h={s.h} rx={16} selected={selected} />
+            {t.guard && (
+              <text x={t.label.w / 2} y={t.event ? 28 : 15} textAnchor="middle" fontSize={t.event ? 10.5 : 11.5} fontWeight={t.event ? undefined : 650} fill={t.event ? 'var(--poney-ink-3)' : hot ? 'var(--poney-accent)' : 'var(--poney-ink)'}>
+                [{t.guard}]
+              </text>
+            )}
           </g>
-        )
-      })}
+        )}
+      </g>
+    )
+  }
+
+  const drawState = (s: StateScene['states'][number]) => {
+    const dim = focus && !focus.states.has(s.id)
+    const selected = isSel('state', s.id)
+    const ref = { kind: 'state', behavior, id: s.id } as const
+    const stroke = s.outcome === 'success' ? 'var(--poney-success)' : s.outcome === 'failure' ? 'var(--poney-failure)' : 'var(--poney-rule-strong)'
+    if (s.kind === 'initial')
+      return (
+        <g key={s.id} transform={`translate(${s.x} ${s.y})`} {...bind(ref, 'Start')} className={`poney-el ${dim ? 'poney-dim' : ''}`}>
+          <circle cx={s.w / 2} cy={s.h / 2} r={s.w / 2} fill="var(--poney-ink)" />
+          <Rings w={s.w} h={s.h} rx={s.w / 2} selected={selected} />
+        </g>
+      )
+    if (s.kind === 'choice')
+      return (
+        <g key={s.id} transform={`translate(${s.x} ${s.y})`} {...bind(ref, `Choice ${s.name}`)} className={`poney-el ${dim ? 'poney-dim' : ''}`}>
+          <path d={`M ${s.w / 2} 0 L ${s.w} ${s.h / 2} L ${s.w / 2} ${s.h} L 0 ${s.h / 2} Z`} fill="var(--poney-paper-raised)" stroke="var(--poney-ink-2)" strokeWidth={1.3} />
+          <Rings w={s.w} h={s.h} rx={4} selected={selected} />
+        </g>
+      )
+    const lines = stateActionLines(s)
+    if (s.composite)
+      return (
+        <g key={s.id} transform={`translate(${s.x} ${s.y})`} {...bind(ref, `State ${s.name}, with states inside`)} className={`poney-el ${dim ? 'poney-dim' : ''}`}>
+          <rect className="poney-body" width={s.w} height={s.h} rx={18} fill="var(--poney-paper)" stroke={stroke} strokeWidth={s.outcome === 'neutral' ? 1.1 : 1.5} />
+          <text x={20} y={26} fontSize={14} fontWeight={650} fill="var(--poney-ink)">
+            {s.name}
+          </text>
+          {lines.map((l, i) => (
+            <text key={i} x={20} y={26 + (i + 1) * STATE.actionLine} fontSize={11} fill="var(--poney-ink-3)">
+              {l}
+            </text>
+          ))}
+          <line x1={0} x2={s.w} y1={STATE.header - 4 + lines.length * STATE.actionLine} y2={STATE.header - 4 + lines.length * STATE.actionLine} stroke="var(--poney-rule)" />
+          <Rings w={s.w} h={s.h} rx={18} selected={selected} />
+        </g>
+      )
+    return (
+      <g key={s.id} transform={`translate(${s.x} ${s.y})`} {...bind(ref, `State ${s.name}${s.kind === 'final' ? ', final' : ''}`)} className={`poney-el ${dim ? 'poney-dim' : ''}`}>
+        <rect className="poney-body" width={s.w} height={s.h} rx={16} fill="var(--poney-paper-raised)" stroke={stroke} strokeWidth={s.outcome === 'neutral' ? 1.1 : 1.5} />
+        {s.kind === 'final' && <rect x={4} y={4} width={s.w - 8} height={s.h - 8} rx={12} fill="none" stroke={stroke} strokeWidth={1.1} />}
+        {s.outcome !== 'neutral' && <circle cx={18} cy={lines.length ? 22 : s.h / 2} r={4} fill={stroke} />}
+        <text x={s.w / 2} y={lines.length ? 27 : s.h / 2 + 5} textAnchor="middle" fontSize={14} fontWeight={650} fill="var(--poney-ink)">
+          {s.name}
+        </text>
+        {lines.map((l, i) => (
+          <text key={i} x={s.w / 2} y={46 + i * STATE.actionLine} textAnchor="middle" fontSize={11} fill="var(--poney-ink-3)">
+            {l}
+          </text>
+        ))}
+        <Rings w={s.w} h={s.h} rx={16} selected={selected} />
+      </g>
+    )
+  }
+
+  // Composite states are frames behind the lines that run inside them.
+  return (
+    <g>
+      {scene.states.filter((s) => s.composite).map(drawState)}
+      {scene.transitions.map(drawTransition)}
+      {scene.states.filter((s) => !s.composite).map(drawState)}
     </g>
   )
 }
@@ -105,6 +136,13 @@ function Legend() {
       <LegendShape shape="pill" tone="slate" label="A state it can be in" />
       <LegendShape shape="pill" tone="success" label="A good outcome" />
       <LegendShape shape="pill" tone="failure" label="A failed or stopped outcome" />
+      <div className="poney-legend-row">
+        <svg width="22" height="16" aria-hidden>
+          <path d="M 11 1 L 20 8 L 11 15 L 2 8 Z" fill="none" stroke="var(--poney-ink-3)" />
+        </svg>
+        Choice: the conditions pick the next state
+      </div>
+      <p className="poney-legend-note">A state drawn around others holds them: while it is in one of them, it is also in the outer state.</p>
       <div className="poney-legend-row">
         <svg width="22" height="16" aria-hidden>
           <rect x="1" y="2" width="20" height="12" rx="5" fill="none" stroke="var(--poney-ink-3)" />

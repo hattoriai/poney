@@ -4082,6 +4082,7 @@
             "kind": "initial",
             "name": "Start",
             "entryActions": [],
+            "exitActions": [],
             "outcome": "neutral"
           },
           {
@@ -4093,6 +4094,18 @@
               "Snapshot cart lines",
               "Calculate totals"
             ],
+            "exitActions": [],
+            "outcome": "neutral"
+          },
+          {
+            "id": "s-paying",
+            "kind": "state",
+            "name": "Paying",
+            "description": "Stock is held while the customer pays. The order leaves this state paid or cancelled.",
+            "entryActions": [],
+            "exitActions": [
+              "Stop the 30-minute timer"
+            ],
             "outcome": "neutral"
           },
           {
@@ -4100,9 +4113,11 @@
             "kind": "state",
             "name": "Awaiting payment",
             "description": "Stock is held. Waiting for the payment provider.",
+            "parent": "s-paying",
             "entryActions": [
               "Request authorization"
             ],
+            "exitActions": [],
             "outcome": "neutral"
           },
           {
@@ -4110,9 +4125,11 @@
             "kind": "state",
             "name": "Payment failed",
             "description": "The last attempt was declined. The customer may retry.",
+            "parent": "s-paying",
             "entryActions": [
               "Record decline reason"
             ],
+            "exitActions": [],
             "outcome": "failure"
           },
           {
@@ -4123,6 +4140,7 @@
             "entryActions": [
               "Publish OrderConfirmed"
             ],
+            "exitActions": [],
             "outcome": "success"
           },
           {
@@ -4131,6 +4149,7 @@
             "name": "Processing",
             "description": "The warehouse is picking and packing.",
             "entryActions": [],
+            "exitActions": [],
             "outcome": "neutral"
           },
           {
@@ -4142,6 +4161,7 @@
               "Capture payment",
               "Send shipping email"
             ],
+            "exitActions": [],
             "outcome": "neutral"
           },
           {
@@ -4150,6 +4170,7 @@
             "name": "Delivered",
             "description": "The carrier confirmed delivery.",
             "entryActions": [],
+            "exitActions": [],
             "outcome": "success"
           },
           {
@@ -4160,6 +4181,7 @@
             "entryActions": [
               "Release reservations"
             ],
+            "exitActions": [],
             "outcome": "failure"
           }
         ],
@@ -4281,6 +4303,138 @@
             "actions": [
               "Send delivery email"
             ]
+          }
+        ]
+      },
+      {
+        "kind": "state-machine",
+        "id": "refund-lifecycle",
+        "name": "Refund lifecycle",
+        "summary": "From a refund request to money back, or a refusal.",
+        "description": "Small refunds go through at once; larger ones wait for an operator.",
+        "owner": "payment-service",
+        "states": [
+          {
+            "id": "rf-start",
+            "kind": "initial",
+            "name": "Start",
+            "entryActions": [],
+            "exitActions": [],
+            "outcome": "neutral"
+          },
+          {
+            "id": "rf-requested",
+            "kind": "state",
+            "name": "Requested",
+            "entryActions": [
+              "Record the reason"
+            ],
+            "exitActions": [],
+            "outcome": "neutral"
+          },
+          {
+            "id": "rf-limit",
+            "kind": "choice",
+            "name": "Within the limit?",
+            "entryActions": [],
+            "exitActions": [],
+            "outcome": "neutral"
+          },
+          {
+            "id": "rf-review",
+            "kind": "state",
+            "name": "Under review",
+            "description": "An operator checks the order and the reason.",
+            "entryActions": [],
+            "exitActions": [],
+            "outcome": "neutral"
+          },
+          {
+            "id": "rf-approved",
+            "kind": "state",
+            "name": "Approved",
+            "entryActions": [
+              "Send the refund to Paystream"
+            ],
+            "exitActions": [],
+            "outcome": "neutral"
+          },
+          {
+            "id": "rf-refunded",
+            "kind": "final",
+            "name": "Refunded",
+            "entryActions": [
+              "Email the customer"
+            ],
+            "exitActions": [],
+            "outcome": "success"
+          },
+          {
+            "id": "rf-rejected",
+            "kind": "final",
+            "name": "Rejected",
+            "entryActions": [
+              "Email the reason"
+            ],
+            "exitActions": [],
+            "outcome": "failure"
+          }
+        ],
+        "transitions": [
+          {
+            "id": "rf-t-ask",
+            "from": "rf-start",
+            "to": "rf-requested",
+            "event": "Refund asked",
+            "actions": [],
+            "triggeredBy": "store-operator"
+          },
+          {
+            "id": "rf-t-check",
+            "from": "rf-requested",
+            "to": "rf-limit",
+            "event": "Order checked",
+            "actions": []
+          },
+          {
+            "id": "rf-t-auto",
+            "from": "rf-limit",
+            "to": "rf-approved",
+            "event": "",
+            "guard": "up to $50",
+            "actions": []
+          },
+          {
+            "id": "rf-t-manual",
+            "from": "rf-limit",
+            "to": "rf-review",
+            "event": "",
+            "guard": "else",
+            "actions": []
+          },
+          {
+            "id": "rf-t-approve",
+            "from": "rf-review",
+            "to": "rf-approved",
+            "event": "Operator approves",
+            "actions": [],
+            "triggeredBy": "store-operator"
+          },
+          {
+            "id": "rf-t-reject",
+            "from": "rf-review",
+            "to": "rf-rejected",
+            "event": "Operator rejects",
+            "actions": [],
+            "triggeredBy": "store-operator"
+          },
+          {
+            "id": "rf-t-done",
+            "from": "rf-approved",
+            "to": "rf-refunded",
+            "event": "Paystream confirms",
+            "actions": [],
+            "triggeredBy": "paystream"
           }
         ]
       },
@@ -4616,7 +4770,9 @@
           "back-office",
           "payment-service"
         ],
-        "behaviors": [],
+        "behaviors": [
+          "refund-lifecycle"
+        ],
         "includes": [],
         "ext": {}
       }
@@ -4946,6 +5102,18 @@
       "ext": {},
       "type": "state",
       "stateMachine": "order-lifecycle"
+    },
+    {
+      "id": "refund-lifecycle",
+      "title": "Refund lifecycle",
+      "description": "How a refund is approved: at once when it is small, by an operator when it is not.",
+      "category": "behavior",
+      "positions": {},
+      "notes": [],
+      "legend": [],
+      "ext": {},
+      "type": "state",
+      "stateMachine": "refund-lifecycle"
     },
     {
       "id": "checkout-dataflow",

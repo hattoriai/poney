@@ -91,6 +91,26 @@
       ]
     },
     {
+      "file": "valid/state-machine-composite.poney",
+      "valid": true,
+      "rule": "\u00a75.6.3",
+      "description": "A composite state with its own initial state and exit actions, a choice whose transitions have only guards, and transitions into and out of the composite state."
+    },
+    {
+      "file": "invalid/state-machine-composite-errors.poney",
+      "valid": false,
+      "rule": "R9",
+      "description": "Two initial states inside one composite state, a containment cycle, a state inside a final state, and a choice with no transition out.",
+      "errorPaths": [
+        "model.behaviors.0.states.2",
+        "model.behaviors.0.states.8",
+        "model.behaviors.0.states.9.parent",
+        "model.behaviors.0.states.10.parent",
+        "model.behaviors.0.states.11.parent",
+        "model.behaviors.0.states.12"
+      ]
+    },
+    {
       "file": "invalid/unknown-required-extension.poney",
       "valid": false,
       "rule": "\u00a78.4",
