@@ -14,6 +14,7 @@ Every package in this repository has the same version. The format has its own ve
 - A workspace with several folders needs no file. Poney keeps it until you choose **Save as…**, named after its folders. A folder opened alone becomes such a workspace when you add a second folder, and keeps its conversation and agent session.
 - Adding a folder opens none of its documents.
 - The folder browser takes a typed or pasted path (`~` is the home folder).
+- The folder browser has a filter: type to narrow the list by name, then press Enter to open the first match.
 - The suggested requests in the agent panel and on an empty document put their text in the message box. They no longer send it on a click.
 - A tab that reloads, or a local server that restarts, opens the workspace again.
 - **Expand** on a walkthrough diagram makes the same diagram bigger. The groups you opened, the zoom and an edit in progress stay. Before, it opened a new copy with all groups closed. The button then restores the diagram.
