@@ -1,0 +1,91 @@
+{
+  "poneyVersion": "0.4.0",
+  "project": {
+    "id": "tiny",
+    "name": "Tiny",
+    "description": "The smallest useful document."
+  },
+  "model": {
+    "entities": [
+      {
+        "id": "user",
+        "kind": "person",
+        "name": "User",
+        "summary": "Uses the app."
+      },
+      {
+        "id": "app",
+        "kind": "web-app",
+        "name": "App",
+        "summary": "The app people use."
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "name": "API",
+        "summary": "Answers the app."
+      }
+    ],
+    "relationships": [
+      {
+        "id": "r-user-app",
+        "kind": "uses",
+        "source": "user",
+        "target": "app",
+        "label": "Uses"
+      },
+      {
+        "id": "r-app-api",
+        "kind": "calls",
+        "source": "app",
+        "target": "api",
+        "label": "Fetches data from",
+        "protocol": "HTTPS"
+      }
+    ]
+  },
+  "views": [
+    {
+      "id": "main",
+      "type": "architecture",
+      "title": "Main",
+      "description": "Everything.",
+      "category": "overview",
+      "entities": [
+        "user",
+        "app",
+        "api"
+      ]
+    }
+  ],
+  "presentation": {
+    "kinds": {},
+    "relationships": {}
+  },
+  "walkthroughs": [
+    {
+      "id": "d",
+      "kind": "design",
+      "title": "A small app with an API",
+      "summary": "A web app and the API it calls.",
+      "source": {
+        "kind": "Request"
+      },
+      "story": {
+        "text": "People use a web app. The app reads and writes through an API."
+      },
+      "scenes": [
+        {
+          "id": "s1",
+          "title": "The call",
+          "text": "The app calls the API for everything it shows.",
+          "view": "main",
+          "focus": [
+            "entity:app",
+            "entity:api"
+          ]
+        }
+      ]
+    }
+  ]
+}

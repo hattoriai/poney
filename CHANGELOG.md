@@ -2,6 +2,15 @@
 
 Every package in this repository has the same version. The format has its own version, in `poneyVersion` (see [spec/SPEC.md](spec/SPEC.md)).
 
+## Unreleased
+
+### Designs (format 0.4.0)
+
+- A third kind of walkthrough, `design`, explains a change before its code exists, for a person to approve. It uses the same views, marks, scenes and verdict as a change. Its code is excerpts only, and its `proof` lists the tests it plans. With `source.base`, it changes the system at that commit, with before and after. Without it, it describes a new system and has no marks.
+- A design can list the `options` it considered and did not choose, each with why and an optional view.
+- A change can name the design it builds, in `source.design`.
+- Rule R14 covers designs. A 0.3.0 document opens as 0.4.0 with nothing else changed.
+
 ## 0.6.0
 
 ### Figures and timelines (format 0.3.0)

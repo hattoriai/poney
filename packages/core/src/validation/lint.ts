@@ -124,9 +124,20 @@ function lintWalkthrough(w: Walkthrough, path: string, idx: ModelIndex, warn: (p
   }
 
   const tour = w.kind === 'tour'
+  // A design with no base is a new system: like a tour, it has nothing to mark.
+  const unmarked = tour || (w.kind === 'design' && !w.source?.base)
   if (w.story.text.length < LIMITS.storyText)
-    warn(`${path}.story.text`, 'thin-story', 'The story is very short', tour ? 'Say what the code is for and who uses it, in two or three plain sentences.' : 'Say what changes for a person, in two or three plain sentences: who notices, and how.')
-  if (!tour && w.marks.length === 0) warn(`${path}.marks`, 'no-marks', 'Nothing is marked new, changed or removed', 'Mark the elements the change adds, changes or removes, so the diagrams can show the change.')
+    warn(
+      `${path}.story.text`,
+      'thin-story',
+      'The story is very short',
+      tour
+        ? 'Say what the code is for and who uses it, in two or three plain sentences.'
+        : w.kind === 'design'
+          ? 'Say what the design is for and what it changes for a person, in two or three plain sentences.'
+          : 'Say what changes for a person, in two or three plain sentences: who notices, and how.',
+    )
+  if (!unmarked && w.marks.length === 0) warn(`${path}.marks`, 'no-marks', 'Nothing is marked new, changed or removed', 'Mark the elements the change adds, changes or removes, so the diagrams can show the change.')
 
   const shownSomewhere = new Set<string>()
   const views = [w.overview, ...w.scenes.map((s) => s.view)].map((id) => (id ? idx.views.get(id) : undefined)).filter((v): v is View => !!v)
@@ -188,6 +199,7 @@ function lintWalkthrough(w: Walkthrough, path: string, idx: ModelIndex, warn: (p
       if (!sourced) warn(sp, 'no-source', `Scene "${s.id}" does not say where the code is`, 'Show an excerpt in "code", or give the focused entities "sourceRefs", so the reader can open the code.')
       return
     }
+    if (unmarked) return
     const marked = w.marks.some((m) => shows(view, m.ref))
     if (!marked && s.code.length === 0) warn(sp, 'no-change-shown', `Scene "${s.id}" shows nothing that the change touches`, 'Mark what changed in this view, or explain why the reader needs this scene.')
   })

@@ -1,0 +1,170 @@
+{
+  "poneyVersion": "0.4.0",
+  "project": {
+    "id": "tiny",
+    "name": "Tiny",
+    "description": "The smallest useful document."
+  },
+  "model": {
+    "entities": [
+      {
+        "id": "user",
+        "kind": "person",
+        "name": "User",
+        "summary": "Uses the app."
+      },
+      {
+        "id": "app",
+        "kind": "web-app",
+        "name": "App",
+        "summary": "The app people use."
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "name": "API",
+        "summary": "Answers the app."
+      }
+    ],
+    "relationships": [
+      {
+        "id": "r-user-app",
+        "kind": "uses",
+        "source": "user",
+        "target": "app",
+        "label": "Uses"
+      },
+      {
+        "id": "r-app-api",
+        "kind": "calls",
+        "source": "app",
+        "target": "api",
+        "label": "Fetches data from",
+        "protocol": "HTTPS"
+      }
+    ]
+  },
+  "views": [
+    {
+      "id": "main",
+      "type": "architecture",
+      "title": "Main",
+      "description": "Everything.",
+      "category": "overview",
+      "entities": [
+        "user",
+        "app",
+        "api"
+      ]
+    }
+  ],
+  "presentation": {
+    "kinds": {},
+    "relationships": {}
+  },
+  "walkthroughs": [
+    {
+      "id": "d",
+      "kind": "design",
+      "title": "Fetch data from an API",
+      "summary": "The app will fetch its data from a new API.",
+      "source": {
+        "kind": "Request",
+        "base": "4b1d2e9"
+      },
+      "story": {
+        "text": "Today the app keeps its data in the browser. It will fetch it from an API.",
+        "before": "Data in the browser.",
+        "after": "Data from an API."
+      },
+      "verdict": {
+        "risk": "routine",
+        "facts": [
+          {
+            "label": "New parts",
+            "value": "The API."
+          }
+        ],
+        "findings": []
+      },
+      "marks": [
+        {
+          "ref": "entity:api",
+          "state": "new"
+        },
+        {
+          "ref": "entity:app",
+          "state": "changed"
+        }
+      ],
+      "options": [
+        {
+          "title": "Keep the data in the browser",
+          "text": "No server to run, but the data is lost with the browser.",
+          "view": "main"
+        }
+      ],
+      "scenes": [
+        {
+          "id": "s1",
+          "title": "The call",
+          "text": "The app will call the API.",
+          "view": "main",
+          "focus": [
+            "entity:app",
+            "entity:api"
+          ],
+          "proof": [
+            {
+              "text": "The app shows the data the API returns",
+              "missing": true
+            }
+          ],
+          "questions": [
+            "Does the API need sign-in?"
+          ],
+          "code": [
+            {
+              "path": "src/app.ts",
+              "start": 10,
+              "text": "const data = load()\nrender(data)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c",
+      "kind": "change",
+      "title": "Add an API",
+      "summary": "The app now fetches data.",
+      "source": {
+        "kind": "Pull request",
+        "design": "d"
+      },
+      "story": {
+        "text": "The app now fetches its data from an API, as the design said.",
+        "before": "Data in the browser.",
+        "after": "Data from an API."
+      },
+      "marks": [
+        {
+          "ref": "entity:api",
+          "state": "new"
+        }
+      ],
+      "scenes": [
+        {
+          "id": "s1",
+          "title": "The call",
+          "text": "The app calls the API.",
+          "view": "main",
+          "focus": [
+            "entity:app",
+            "entity:api"
+          ]
+        }
+      ]
+    }
+  ]
+}

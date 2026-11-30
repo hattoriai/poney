@@ -1,5 +1,5 @@
 {
-  "poneyVersion": "0.3.0",
+  "poneyVersion": "0.4.0",
   "project": {
     "id": "kestrel-commerce",
     "name": "Kestrel Commerce",
@@ -6182,6 +6182,7 @@
           "state": "new"
         }
       ],
+      "options": [],
       "removed": {
         "entities": [],
         "relationships": [],
@@ -7002,6 +7003,7 @@
         ]
       },
       "marks": [],
+      "options": [],
       "removed": {
         "entities": [],
         "relationships": [],

@@ -20,7 +20,7 @@ You write the content as one JSON document (a `.poney` file). You never write co
 ## The document
 
 ```
-poneyVersion   "0.3.0"
+poneyVersion   "0.4.0"
 project          { id, name, description }
 model            what the walkthrough talks about — only that
   entities       parts of the system: { id, kind, name, summary, parent?, technology?, sourceRefs? }

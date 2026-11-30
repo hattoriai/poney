@@ -7,7 +7,7 @@ import { Walkthrough } from './walkthrough'
 import type { InlineView } from './views'
 import { DEFAULT_PRESENTATION } from '../defaults'
 
-export const PONEY_VERSION = '0.3.0'
+export const PONEY_VERSION = '0.4.0'
 
 /** A repository that has code of the system: the document's own, or another one. */
 export const Repository = object({

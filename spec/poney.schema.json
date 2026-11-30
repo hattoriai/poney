@@ -6,7 +6,7 @@
       "properties": {
         "poneyVersion": {
           "type": "string",
-          "const": "0.3.0"
+          "const": "0.4.0"
         },
         "project": {
           "type": "object",
@@ -1371,7 +1371,8 @@
                 "type": "string",
                 "enum": [
                   "change",
-                  "tour"
+                  "tour",
+                  "design"
                 ]
               },
               "title": {
@@ -1399,6 +1400,9 @@
                     "type": "string"
                   },
                   "base": {
+                    "type": "string"
+                  },
+                  "design": {
                     "type": "string"
                   },
                   "author": {
@@ -1538,6 +1542,34 @@
                   "required": [
                     "ref",
                     "state"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "options": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "view": {
+                      "allOf": [
+                        {
+                          "$ref": "#/definitions/__schema0"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "text"
                   ],
                   "additionalProperties": false
                 }
@@ -3935,7 +3967,7 @@
     }
   },
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "urn:poney:schema:0.3.0",
-  "title": "Poney document 0.3.0",
+  "$id": "urn:poney:schema:0.4.0",
+  "title": "Poney document 0.4.0",
   "description": "Shape of a Poney document. Shape only: identifier references, extension rules and the other checks in SPEC.md section 9 are not expressible in JSON Schema and must be applied by the reader."
 }

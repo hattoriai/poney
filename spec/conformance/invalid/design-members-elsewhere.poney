@@ -1,0 +1,130 @@
+{
+  "poneyVersion": "0.4.0",
+  "project": {
+    "id": "tiny",
+    "name": "Tiny",
+    "description": "The smallest useful document."
+  },
+  "model": {
+    "entities": [
+      {
+        "id": "user",
+        "kind": "person",
+        "name": "User",
+        "summary": "Uses the app."
+      },
+      {
+        "id": "app",
+        "kind": "web-app",
+        "name": "App",
+        "summary": "The app people use."
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "name": "API",
+        "summary": "Answers the app."
+      }
+    ],
+    "relationships": [
+      {
+        "id": "r-user-app",
+        "kind": "uses",
+        "source": "user",
+        "target": "app",
+        "label": "Uses"
+      },
+      {
+        "id": "r-app-api",
+        "kind": "calls",
+        "source": "app",
+        "target": "api",
+        "label": "Fetches data from",
+        "protocol": "HTTPS"
+      }
+    ]
+  },
+  "views": [
+    {
+      "id": "main",
+      "type": "architecture",
+      "title": "Main",
+      "description": "Everything.",
+      "category": "overview",
+      "entities": [
+        "user",
+        "app",
+        "api"
+      ]
+    }
+  ],
+  "presentation": {
+    "kinds": {},
+    "relationships": {}
+  },
+  "walkthroughs": [
+    {
+      "id": "t",
+      "kind": "tour",
+      "title": "The app",
+      "summary": "How the app works.",
+      "source": {
+        "kind": "Repository",
+        "design": "w"
+      },
+      "story": {
+        "text": "The app shows data to people."
+      },
+      "options": [
+        {
+          "title": "Another way",
+          "text": "Not chosen."
+        }
+      ],
+      "scenes": [
+        {
+          "id": "s1",
+          "title": "The call",
+          "text": "The app calls the API.",
+          "view": "main",
+          "focus": [
+            "entity:app",
+            "entity:api"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "w",
+      "title": "Add an API",
+      "summary": "The app now fetches data.",
+      "source": {
+        "kind": "Pull request",
+        "design": "t"
+      },
+      "story": {
+        "text": "The app now fetches data from an API.",
+        "before": "a",
+        "after": "b"
+      },
+      "marks": [
+        {
+          "ref": "entity:api",
+          "state": "new"
+        }
+      ],
+      "scenes": [
+        {
+          "id": "s1",
+          "title": "The call",
+          "text": "The app will call the API.",
+          "view": "main",
+          "focus": [
+            "entity:app",
+            "entity:api"
+          ]
+        }
+      ]
+    }
+  ]
+}

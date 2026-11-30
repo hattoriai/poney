@@ -615,11 +615,36 @@ function checkWalkthroughs(doc: PoneyDocument, report: (path: string, message: s
         return report(at, `"${key}" is not a ref`, 'Write refs as "entity:<id>", "relationship:<id>", "state:<machine>:<id>", "transition:<machine>:<id>", "message:<interaction>:<id>" or "dataType:<id>#<field>".')
       if (!idx.exists(ref) && !removed.has(refKey(ref))) report(at, `Nothing in the model matches "${key}"`, didYouMean(key, allRefKeys(idx, removed), 'element'))
     }
-    if (w.kind === 'change')
+    // R14: what each kind of walkthrough has.
+    const newSystem = w.kind === 'design' && !w.source?.base
+    if (w.kind === 'change' || (w.kind === 'design' && !newSystem))
       for (const side of ['before', 'after'] as const)
-        if (!w.story[side]) report(`${path}.story.${side}`, `A change walkthrough needs "story.${side}"`, `Say in one line how it is ${side} the change, or set "kind": "tour" for a tour of code as it is.`)
+        if (!w.story[side])
+          report(
+            `${path}.story.${side}`,
+            `A ${w.kind} walkthrough needs "story.${side}"`,
+            w.kind === 'change' ? `Say in one line how it is ${side} the change, or set "kind": "tour" for a tour of code as it is.` : `Say in one line how the system is ${side} the design.`,
+          )
     if (w.kind === 'tour')
       w.marks.forEach((_, j) => report(`${path}.marks.${j}`, 'A tour has no marks', 'A tour shows code as it is. Remove the marks, or set "kind": "change".'))
+    if (newSystem) {
+      const hint = 'A design with no "source.base" is a new system, where everything is new. To change a system that exists, give the commit it starts from in "source.base".'
+      w.marks.forEach((_, j) => report(`${path}.marks.${j}`, 'A design of a new system has no marks', hint))
+      ;(['entities', 'relationships', 'transitions'] as const).forEach((k) => w.removed[k].forEach((_, j) => report(`${path}.removed.${k}.${j}`, 'A design of a new system removes nothing', hint)))
+    }
+    if (w.kind !== 'design') w.options.forEach((_, j) => report(`${path}.options.${j}`, `A ${w.kind} has no options`, 'Options are what a design considered and did not choose. Set "kind": "design", or remove them.'))
+    w.options.forEach((o, j) => {
+      if (o.view && !views.has(o.view)) report(`${path}.options.${j}.view`, `Unknown view "${o.view}"`)
+    })
+    if (w.source?.design !== undefined) {
+      const design = w.source.design
+      if (w.kind !== 'change') report(`${path}.source.design`, `A ${w.kind} does not build a design`, 'Only a change names the design it builds.')
+      else if (!design.includes('#')) {
+        const target = doc.walkthroughs.find((x) => x.id === design)
+        if (!target) report(`${path}.source.design`, `Unknown walkthrough "${design}"`, 'Name a design in this document by its id, or one in another document as "<file>#<id>".')
+        else if (target.kind !== 'design') report(`${path}.source.design`, `"${design}" is a ${target.kind}, not a design`)
+      }
+    }
     if (w.overview && !views.has(w.overview)) report(`${path}.overview`, `Unknown view "${w.overview}"`)
     w.marks.forEach((m, j) => {
       known(m.ref, `${path}.marks.${j}.ref`)
@@ -628,11 +653,16 @@ function checkWalkthroughs(doc: PoneyDocument, report: (path: string, message: s
         report(`${path}.marks.${j}.state`, m.state === 'removed' ? `"${m.ref}" is marked removed but is not in "removed"` : `"${m.ref}" is in "removed" but marked ${m.state}`)
     })
     w.scenes.forEach((s, j) => {
-      if (w.kind === 'tour')
+      if (w.kind !== 'change')
         s.code.forEach((c, k) =>
           c.hunks.forEach((h, hi) =>
             h.lines.forEach((l, li) => {
-              if (l.kind !== 'ctx') report(`${path}.scenes.${j}.code.${k}.hunks.${hi}.lines.${li}.kind`, `A tour shows code as it is, but this line is "${l.kind}"`, 'Show an excerpt with "start" and "text", or use "ctx" lines.')
+              if (l.kind !== 'ctx')
+                report(
+                  `${path}.scenes.${j}.code.${k}.hunks.${hi}.lines.${li}.kind`,
+                  w.kind === 'tour' ? `A tour shows code as it is, but this line is "${l.kind}"` : `A design has no diff yet, but this line is "${l.kind}"`,
+                  'Show an excerpt with "start" and "text", or use "ctx" lines.',
+                )
             }),
           ),
         )

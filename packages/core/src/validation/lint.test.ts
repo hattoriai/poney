@@ -68,6 +68,55 @@ describe('tours', () => {
   })
 })
 
+describe('designs', () => {
+  const withWalk = (w: unknown) => ({ ...clone(commerce), walkthroughs: [w] })
+  /** The payment retry change, as a design: no code yet, the tests to come. */
+  const design = (base?: string) => {
+    const w = clone(commerce.walkthroughs!.find((x) => x.id === 'payment-retry')!) as Record<string, any>
+    w.kind = 'design'
+    w.source = { kind: 'Request', ...(base ? { base } : {}) }
+    for (const s of w.scenes) {
+      s.code = []
+      s.proof = (s.proof ?? []).map((p: Record<string, unknown>) => ({ text: p.text, missing: true }))
+    }
+    return w
+  }
+  /** With no marks and nothing removed, as a design of a new system has. */
+  const unmarked = (w: Record<string, any>) => {
+    const gone = (ref: string) => w.removed.transitions.some((t: { transition: { id: string } }) => ref.endsWith(`:${t.transition.id}`))
+    for (const s of w.scenes) {
+      s.focus = s.focus.filter((f: string) => !gone(f))
+      s.callouts = s.callouts.filter((c: { target: string }) => !gone(c.target))
+    }
+    w.marks = []
+    w.removed = {}
+    return w
+  }
+
+  it('reads a design of a change like a change', () => {
+    const r = checkDocument(withWalk(design('3f9a2c1')), { extensions: [ownership] })
+    expect(r.errors).toEqual([])
+    expect(r.warnings.filter((w) => w.path.startsWith('walkthroughs')).map((w) => w.code)).toEqual([])
+    expect(checkDocument(withWalk(unmarked(design('3f9a2c1'))), { extensions: [ownership] }).warnings.map((w) => w.code)).toContain('no-marks')
+  })
+
+  it('asks for no marks in a design of a new system', () => {
+    const r = checkDocument(withWalk(unmarked(design())), { extensions: [ownership] })
+    expect(r.errors).toEqual([])
+    expect(r.warnings.map((x) => x.code)).not.toContain('no-marks')
+    expect(r.warnings.map((x) => x.code)).not.toContain('no-change-shown')
+  })
+
+  it('refuses marks in a design of a new system, and a diff in any design', () => {
+    const w = design()
+    w.scenes[2].code = [{ path: 'a.go', hunks: [{ lines: [{ kind: 'del', old: 1, text: 'x' }] }] }]
+    const messages = checkDocument(withWalk(w), { extensions: [ownership] }).errors.map((e) => e.message)
+    expect(messages).toContain('A design of a new system has no marks')
+    expect(messages).toContain('A design of a new system removes nothing')
+    expect(messages).toContain('A design has no diff yet, but this line is "del"')
+  })
+})
+
 describe('emphasis', () => {
   const tour = () => clone(commerce.walkthroughs!.find((w) => w.id === 'kestrel-tour')!) as Record<string, any>
   const run = (w: unknown) => checkDocument({ ...clone(commerce), walkthroughs: [w] }, { extensions: [ownership] })

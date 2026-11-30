@@ -27,6 +27,18 @@
       "description": "A walkthrough with a mark, a focused scene and a callout."
     },
     {
+      "file": "valid/design.poney",
+      "valid": true,
+      "rule": "\u00a75.8, R14",
+      "description": "A design that changes a system: a base, before and after, marks, an option, planned proof and an excerpt; and the change that builds it, which names it in source.design."
+    },
+    {
+      "file": "valid/design-new-system.poney",
+      "valid": true,
+      "rule": "\u00a75.8, R14",
+      "description": "A design of a new system: no base, so no marks and no before and after."
+    },
+    {
       "file": "invalid/duplicate-entity-id.poney",
       "valid": false,
       "rule": "R1",
@@ -144,6 +156,37 @@
       "description": "A callout must point at an element that exists.",
       "errorPaths": [
         "walkthroughs.0.scenes.0.callouts.0.target"
+      ]
+    },
+    {
+      "file": "invalid/design-new-system-with-marks.poney",
+      "valid": false,
+      "rule": "R14",
+      "description": "A design with no base is a new system: it has no marks.",
+      "errorPaths": [
+        "walkthroughs.0.marks.0"
+      ]
+    },
+    {
+      "file": "invalid/design-with-diff.poney",
+      "valid": false,
+      "rule": "R14",
+      "description": "A design with a base needs before and after, and its code has no diff yet.",
+      "errorPaths": [
+        "walkthroughs.0.story.before",
+        "walkthroughs.0.story.after",
+        "walkthroughs.0.scenes.0.code.0.hunks.0.lines.0.kind"
+      ]
+    },
+    {
+      "file": "invalid/design-members-elsewhere.poney",
+      "valid": false,
+      "rule": "R14",
+      "description": "Only a design has options; only a change names a design, and the walkthrough it names is a design.",
+      "errorPaths": [
+        "walkthroughs.0.options.0",
+        "walkthroughs.0.source.design",
+        "walkthroughs.1.source.design"
       ]
     },
     {

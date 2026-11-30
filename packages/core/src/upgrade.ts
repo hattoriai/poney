@@ -17,6 +17,9 @@
  *
  * 0.2.0 → 0.3.0: class diagrams (UML). Only new members and kinds: a 0.2.0
  * document is a valid 0.3.0 document with a new version.
+ *
+ * 0.3.0 → 0.4.0: design walkthroughs. Only new members and a new walkthrough
+ * kind: a 0.3.0 document is a valid 0.4.0 document with a new version.
  */
 
 type Json = Record<string, unknown>
@@ -32,13 +35,18 @@ const CARDINALITY: Record<string, string> = { one: 'exactly-one', many: 'zero-or
 /** The document in the current version: the same object when it is current already, else an upgraded copy. */
 export function upgradeDocument(input: unknown): unknown {
   if (!isObject(input)) return input
-  if (input.poneyVersion === '0.1.0') return to030(to020(input))
-  if (input.poneyVersion === '0.2.0') return to030(input)
+  if (input.poneyVersion === '0.1.0') return to040(to030(to020(input)))
+  if (input.poneyVersion === '0.2.0') return to040(to030(input))
+  if (input.poneyVersion === '0.3.0') return to040(input)
   return input
 }
 
 function to030(input: Json): Json {
   return { ...input, poneyVersion: '0.3.0' }
+}
+
+function to040(input: Json): Json {
+  return { ...input, poneyVersion: '0.4.0' }
 }
 
 function to020(input: Json): Json {
