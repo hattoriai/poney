@@ -27,6 +27,13 @@ Every package in this repository has the same version. The format has its own ve
 - In a map or deployment view that goes down, a frame no longer has empty space at its bottom, and is wide enough for its name. A composite state is wide enough for its name and actions too.
 - A state machine reads from its start: a composite state's initial state is drawn above the states inside it, and a loop between two states puts the one listed first above.
 
+### Security
+
+- The packages use Zod 4 (4.6.7 or later), which fixes GHSA-mrhx-c7xc-m3w5: a very large collection could use all the memory during validation. An extension's schemas (facets and view data) must now be Zod 4 schemas. Documents parse to the same data as before.
+- A missing member is now `Missing member "name"`. Other shape errors use Zod 4's text.
+- `documentJsonSchema()` in `@hattoriai/poney-core` gives the JSON Schema of a document. `spec/poney.schema.json` comes from it. It accepts and rejects the same documents as before; its shared parts have generated names.
+- The Studio uses Tiptap 3.35.1, which fixes GHSA-cp6q-959q-f8rh (text with a `__proto__` key could add attributes that run code) and GHSA-j95f-988m-3j2f.
+
 ### Poney Studio
 
 - **Open inside** goes from a box to the views of its inside: the views whose `scope` is that box. It is in the box's right-click menu, and the inspector lists the same views under **Inside**.

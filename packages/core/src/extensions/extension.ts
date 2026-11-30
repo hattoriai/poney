@@ -98,7 +98,7 @@ export function readFacet<E extends PoneyExtension, T extends FacetTarget>(
   const raw = element?.ext?.[extension.name]
   if (!schema || raw === undefined) return undefined
   const parsed = schema.safeParse(raw)
-  return parsed.success ? parsed.data : undefined
+  return parsed.success ? (parsed.data as never) : undefined
 }
 
 /** Reads the data of an extension view, parsed by its schema. */
@@ -109,5 +109,5 @@ export function readViewData<E extends PoneyExtension, K extends keyof NonNullab
 ): z.infer<NonNullable<E['views']>[K]['schema']> | undefined {
   if (view.type !== 'extension' || view.extension !== `${extension.name}/${viewType}`) return undefined
   const parsed = extension.views?.[viewType]?.schema.safeParse(view.data)
-  return parsed?.success ? parsed.data : undefined
+  return parsed?.success ? (parsed.data as never) : undefined
 }

@@ -56,11 +56,11 @@ const DocumentShape = object({
   poneyVersion: z.literal(PONEY_VERSION),
   project: Project,
   extensions: z.array(ExtensionUse).default([]),
-  model: SemanticModel.default({}),
+  model: SemanticModel.prefault({}),
   views: z.array(View).default([]),
   /** Stories that explain one change each (section 5.8). */
   walkthroughs: z.array(Walkthrough).default([]),
-  presentation: Presentation.default(DEFAULT_PRESENTATION),
+  presentation: Presentation.prefault(DEFAULT_PRESENTATION),
 })
 
 export const PoneyDocument = DocumentShape.transform((doc) => {

@@ -187,7 +187,7 @@ export const Walkthrough = object({
       relationships: z.array(Relationship).default([]),
       transitions: z.array(object({ stateMachine: Id, transition: Transition })).default([]),
     })
-    .default({}),
+    .prefault({}),
   scenes: z.array(Scene).min(1),
 })
 export type WalkthroughInput = z.input<typeof Walkthrough>

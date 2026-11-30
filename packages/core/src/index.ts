@@ -6,6 +6,7 @@
  * spec/poney.schema.json instead.
  */
 export * from './schema/document'
+export * from './schema/json-schema'
 export * from './validation/validate'
 export * from './model/refs'
 export * from './model/query'
