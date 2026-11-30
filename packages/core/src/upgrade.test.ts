@@ -41,7 +41,7 @@ describe('upgrading a 0.1.0 document', () => {
     const r = validateDocument(old())
     expect(r.issues.filter((i) => i.severity === 'error')).toEqual([])
     const d = r.document!
-    expect(d.poneyVersion).toBe('0.3.0')
+    expect(d.poneyVersion).toBe('0.4.0')
     expect(d.model.entities.map((e) => e.kind)).toEqual(['person', 'component', 'message-broker'])
     expect([d.model.dataRelations[0].fromCardinality, d.model.dataRelations[0].toCardinality]).toEqual(['zero-or-many', 'exactly-one'])
     expect(d.model.useCases.map((u) => u.id)).toEqual(['buy'])
@@ -60,7 +60,7 @@ describe('upgrading a 0.1.0 document', () => {
   })
 
   it('leaves a current document as it is, and rejects old names in it', () => {
-    const current = { ...old(), poneyVersion: '0.3.0' }
+    const current = { ...old(), poneyVersion: '0.4.0' }
     expect(upgradeDocument(current)).toBe(current)
     const r = validateDocument(current)
     expect(r.ok).toBe(false)
@@ -75,13 +75,13 @@ describe('upgrading a 0.1.0 document', () => {
   })
 })
 
-describe('upgrading a 0.2.0 document', () => {
-  it('opens it as 0.3.0 with nothing else changed, and keeps the input as it was', () => {
-    const input = { poneyVersion: '0.2.0', project: { id: 'shop', name: 'Shop', description: '' }, model: { entities: [{ id: 'orders', kind: 'component', name: 'Orders', summary: '' }], relationships: [] } }
+describe.each(['0.2.0', '0.3.0'])('upgrading a %s document', (version) => {
+  it('opens it as 0.4.0 with nothing else changed, and keeps the input as it was', () => {
+    const input = { poneyVersion: version, project: { id: 'shop', name: 'Shop', description: '' }, model: { entities: [{ id: 'orders', kind: 'component', name: 'Orders', summary: '' }], relationships: [] } }
     const up = upgradeDocument(input) as typeof input
-    expect(up.poneyVersion).toBe('0.3.0')
+    expect(up.poneyVersion).toBe('0.4.0')
     expect(up.model).toBe(input.model)
-    expect(input.poneyVersion).toBe('0.2.0')
+    expect(input.poneyVersion).toBe(version)
     expect(validateDocument(input).ok).toBe(true)
   })
 })

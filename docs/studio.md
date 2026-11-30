@@ -14,6 +14,8 @@ Open a `.poney` file, drop it onto the page, or paste its contents. Recent docum
 
 **Try the example** opens Kestrel Commerce, a sample online store. Pick “A first walk through Kestrel” for a tour or “Let customers retry a declined card” to review a change. To link directly to the example, add `?example=kestrel` to the Studio URL.
 
+**Try a design** opens a design for Kestrel: “Pay with a gift card”, before its code exists (`?example=gift-cards`).
+
 ## Reading a walkthrough
 
 - In the change walkthrough, switch the overview map between **Before**, **Change** and **After** to see where the new retry worker fits.
@@ -26,6 +28,8 @@ Open a `.poney` file, drop it onto the page, or paste its contents. Recent docum
   <source media="(prefers-color-scheme: dark)" srcset="../media/change-sequence-dark.png">
   <img alt="The order service checks whether a customer can try another card. The sequence diagram shows both outcomes, including the 410 Gone response when time runs out." src="../media/change-sequence-light.png">
 </picture>
+
+A **design** reads the same way, before its code exists. Its assessment says how risky it is to build, **Options considered** lists what the agent did not choose and why, and each scene lists the tests to write. Write your decision under each question: the agent reads it and revises the design. A design of a new system has no Before and After: everything in it is new.
 
 Some scenes include a path you can play one step at a time, with the diagram following along. Effects can highlight a slow or failing request, and badges can show details such as response times. Studio respects your reduced-motion setting. In a PNG, the steps are labelled in order.
 

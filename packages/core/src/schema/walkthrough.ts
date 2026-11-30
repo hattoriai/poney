@@ -5,7 +5,8 @@ import { InlineView } from './views'
 import { Tone } from './presentation'
 
 /**
- * Walkthroughs — a story that explains one change, or a tour of a codebase.
+ * Walkthroughs — a story that explains one change, a tour of a codebase, or
+ * a design for code that does not exist yet.
  *
  * A walkthrough reads like a guided tour: what changes for a person, a
  * verdict, then scenes in reading order. Each scene points the camera at part
@@ -135,8 +136,11 @@ export type SceneInput = z.input<typeof Scene>
 /**
  * A "change" walkthrough explains one change: marks, before and after.
  * A "tour" explains code as it is, to someone new to it: no marks, no modes.
+ * A "design" explains a change before its code exists, for a person to
+ * approve: marks, before and after when it changes a system (`source.base`),
+ * no marks when it describes a new one.
  */
-export const WalkthroughKind = z.enum(['change', 'tour'])
+export const WalkthroughKind = z.enum(['change', 'tour', 'design'])
 export type WalkthroughKind = z.infer<typeof WalkthroughKind>
 
 export const Walkthrough = object({
@@ -153,15 +157,17 @@ export const Walkthrough = object({
       url: z.string().optional(),
       /** The repository, so paths can be tied to a version. */
       repository: z.string().optional(),
-      /** The commit the change starts from. */
+      /** The commit the change (or the design) starts from. */
       base: z.string().optional(),
+      /** Of a change: the design it builds, as the id of a walkthrough in this document, or "<file>#<id>". */
+      design: z.string().optional(),
       author: z.string().optional(),
       files: z.number().int().nonnegative().optional(),
       added: z.number().int().nonnegative().optional(),
       removed: z.number().int().nonnegative().optional(),
     })
     .optional(),
-  /** What changes for a person (a change), or what the code is for and who uses it (a tour). A change also gives `before` and `after`. */
+  /** What changes for a person (a change or a design), or what the code is for and who uses it (a tour). A change, and a design with a base, also give `before` and `after`. */
   story: object({ text: z.string(), before: z.string().optional(), after: z.string().optional() }),
   /** The view shown next to the story, before and after: an id, or a view written here. */
   overview: z.union([Id, InlineView]).optional(),
@@ -177,6 +183,8 @@ export const Walkthrough = object({
     })
     .optional(),
   marks: z.array(Mark).default([]),
+  /** Of a design: the options it considered and did not choose, each with why, and a view when a picture helps. */
+  options: z.array(object({ title: z.string().min(1), text: z.string(), view: Id.optional() })).default([]),
   /**
    * Elements the change removes. The model describes the system after the
    * change, so removed elements live here, to be drawn as they were.

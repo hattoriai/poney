@@ -1,15 +1,16 @@
 # Writing a Poney walkthrough
 
-A walkthrough explains software to a person, in scenes they read in order. There are two kinds:
+A walkthrough explains software to a person, in scenes they read in order. There are three kinds:
 
 - A **change** (`"kind": "change"`, the default) explains **one change** to a person who did not make it: a reviewer, a teammate, the owner of the product. They should understand what changes for people, how the system now behaves, and where to look closely — in a few minutes, without reading the whole diff.
 - A **tour** (`"kind": "tour"`) teaches **a codebase as it is** to a person who is new to it. They should understand what it is for, how its parts fit, how one request moves through it, and where to start reading — and then ask you questions.
+- A **design** (`"kind": "design"`) proposes **a change, or a new system, before its code exists**, to the person who asked for it. They should understand what it will do, what it adds and changes, and what they must decide — and then approve it or ask for changes.
 
 You write the content as one JSON document (a `.poney` file). You never write coordinates, sizes or colours: Poney lays out and draws every diagram. Your job is to choose **what to show** and **what to say**.
 
 ## The loop
 
-1. Read the code: for a change, the diff, the files around it and the tests; for a tour, the entry points, the main modules and the tests. When you meet a language, read its guide first (see "Guides for each language" at the end).
+1. Read the code: for a change, the diff, the files around it and the tests; for a tour, the entry points, the main modules and the tests; for a design, the code the request touches, and the Poney documents the repository has. When you meet a language, read its guide first (see "Guides for each language" at the end).
 2. Write the document (shape below; the part for your kind and a full example follow this guide).
 3. **Copy code, do not retype it.** `poney excerpt <repo> <path> <from>-<to>` (or the `poney_excerpt` tool) prints a code block with `start` and `text`, copied from the file.
 4. **Check** it against the code: `poney check file.poney --git <repo>@<rev>`, or the `poney_check` tool with `repo` and `rev`. `rev` is a commit, a range `<base>..<head>`, or `working` for the files on disk. Besides the format, this proves that every line of code you show is where you say it is, that every test you cite exists, and that every path in `sourceRefs` exists. Fix every error — the hints say where the right line or file is. Read every warning: each one names a reason the walkthrough reads badly, and how to fix it.
@@ -20,7 +21,7 @@ You write the content as one JSON document (a `.poney` file). You never write co
 ## The document
 
 ```
-poneyVersion   "0.3.0"
+poneyVersion   "0.4.0"
 project          { id, name, description }
 model            what the walkthrough talks about — only that
   entities       parts of the system: { id, kind, name, summary, parent?, technology?, sourceRefs? }
@@ -67,14 +68,14 @@ Ids are lowercase: letters, digits, `-`, `_`, `.`. Keep them short and readable:
 
 ```
 id, kind, title, summary
-source     { kind, ref?, repository?, base?, head?, url?, author?, files?, added?, removed? }
+source     { kind, ref?, repository?, base?, head?, url?, author?, design?, files?, added?, removed? }
 story      { text, before?, after? }
 overview   a view: the picture next to the story
 verdict    { risk: look|routine, facts: [{ label, value }], findings: [{ text, severity: risk|note, scene? }] }
 scenes     in reading order
 ```
 
-A change also has `marks` and `removed`; see the part for your kind.
+A change, and a design of a change, also have `marks` and `removed`; a design has `options`. See the part for your kind.
 
 ### Text
 

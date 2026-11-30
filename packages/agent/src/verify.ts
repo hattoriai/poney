@@ -1,8 +1,8 @@
 /**
  * Proof against the real code. In a change, the code a walkthrough shows must
- * be in the diff, with the line numbers it gives. In a tour, every excerpt
- * must be in the file at those lines. Cited tests and source references must
- * exist. The format cannot know the repository; these checks run when the
+ * be in the diff, with the line numbers it gives. In a tour or a design, every
+ * excerpt must be in the file at those lines. Cited tests and source
+ * references must exist, except where a design says the code will be. The format cannot know the repository; these checks run when the
  * reader gives one (a git repository and revision, or a diff file).
  */
 import { execFileSync } from 'node:child_process'
@@ -175,11 +175,11 @@ function excerptIssues(block: CodeBlock, at: string, source: FileSource, code: s
   return out.length > 3 ? [...out.slice(0, 3), { ...out[3], message: `${out.length - 3} more lines of "${block.path}" do not match`, hint: 'Copy the excerpt again from the file, with its first line number as "start".' }] : out
 }
 
-/** In a tour, every excerpt is checked against the file as it is, in its repository. */
+/** In a tour or a design, every excerpt is checked against the file as it is, in its repository. */
 export function verifyExcerpts(doc: PoneyDocument, sources: FileSource | Sources): ValidationIssue[] {
   const all = asSources(sources)
   return doc.walkthroughs.flatMap((w, wi) =>
-    w.kind !== 'tour'
+    w.kind === 'change'
       ? []
       : w.scenes.flatMap((s, si) =>
           s.code.flatMap((block, ci) => {
@@ -203,7 +203,7 @@ export function verifyCode(doc: PoneyDocument, diffText: string, sources?: FileS
   const error = (path: string, message: string, hint?: string) => issues.push({ path, message, severity: 'error', code: 'code-not-in-diff', ...(hint ? { hint } : {}) })
   const find = (path: string) => files.get(path) ?? [...files.entries()].find(([p]) => p.endsWith(`/${path}`) || path.endsWith(`/${p}`))?.[1]
   doc.walkthroughs.forEach((w, wi) =>
-    w.kind === 'tour' ? undefined : w.scenes.forEach((s, si) =>
+    w.kind !== 'change' ? undefined : w.scenes.forEach((s, si) =>
       s.code.forEach((block, ci) => {
         const at = `walkthroughs.${wi}.scenes.${si}.code.${ci}`
         const excerpt = block.hunks.every((h) => h.lines.every((l) => l.kind === 'ctx'))
@@ -241,10 +241,22 @@ export function verifyCode(doc: PoneyDocument, diffText: string, sources?: FileS
   return issues
 }
 
+/**
+ * The entities whose code a design plans: those it marks new, or every entity
+ * when it designs a new system. Their source references say where the code
+ * will be, so a check does not look for them.
+ */
+export function plannedEntities(doc: PoneyDocument): Set<string> {
+  const designs = doc.walkthroughs.filter((w) => w.kind === 'design')
+  if (designs.some((w) => !w.source?.base)) return new Set(doc.model.entities.map((e) => e.id))
+  return new Set(designs.flatMap((w) => w.marks.filter((m) => m.state === 'new' && m.ref.startsWith('entity:')).map((m) => m.ref.slice('entity:'.length))))
+}
+
 /** Cited test files must exist and contain the named test. Source references on entities must point at real files and symbols. */
 export function verifySources(doc: PoneyDocument, sources: FileSource | Sources): ValidationIssue[] {
   const all = asSources(sources)
   const idx = indexOf(doc)
+  const planned = plannedEntities(doc)
   const issues: ValidationIssue[] = []
   const looksLikePath = (p: string) => !/\s/.test(p) && /[/.]/.test(p)
   doc.walkthroughs.forEach((w, wi) =>
@@ -262,7 +274,7 @@ export function verifySources(doc: PoneyDocument, sources: FileSource | Sources)
     ),
   )
   doc.model.entities.forEach((e, ei) =>
-    e.sourceRefs.forEach((r, ri) => {
+    planned.has(e.id) ? undefined : e.sourceRefs.forEach((r, ri) => {
       if (!looksLikePath(r.path)) return
       const at = `model.entities.${ei}.sourceRefs.${ri}`
       const source = all.get(r.repository ?? idx.repositoryOf(e.id))

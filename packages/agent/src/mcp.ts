@@ -13,7 +13,9 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
 import { renderScenePng } from '@hattoriai/poney-render'
-import { brief, check, example, excerpt, outline, schema, type GuidesRead, type Input, type Topic } from './ops'
+import { registerAppResource, RESOURCE_MIME_TYPE } from '@modelcontextprotocol/ext-apps/server'
+import { APP_URI, appHtml } from './app'
+import { brief, check, compare, example, excerpt, outline, schema, type GuidesRead, type Input, type Topic } from './ops'
 import { findLanguage, LANGUAGES, languageGuide, ownGuides, repositoryGuide } from './guides'
 import { attachOrStart } from './live/hub'
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
@@ -27,7 +29,7 @@ const server = new McpServer(
   { name: 'poney', version: '0.1.0' },
   {
     instructions:
-      'Poney turns a JSON document into walkthroughs and diagrams that explain software to people: a "change" walkthrough explains one change; a "tour" teaches a codebase as it is. Call poney_guide once (topic "change" or "tour") to learn the format. Write a document, run poney_check with the repository until it is clean, look at each scene with poney_render, then poney_open to show it to the person. Use poney_read to see what they looked at, answered or wrote. To teach, loop: poney_wait for the person\'s next question, answer it with poney_reply (and, when a picture helps, a new scene opened with poney_open first), then wait again.',
+      'Poney turns a JSON document into walkthroughs and diagrams that explain software to people: a "change" walkthrough explains one change; a "tour" teaches a codebase as it is; a "design" proposes a change, or a new system, before its code exists. Call poney_guide once (topic "change", "tour" or "design") to learn the format. Write a document, run poney_check with the repository until it is clean, look at each scene with poney_render, then poney_open to show it to the person. Use poney_read to see what they looked at, answered or wrote. To teach, loop: poney_wait for the person\'s next question, answer it with poney_reply (and, when a picture helps, a new scene opened with poney_open first), then wait again. In a chat app that shows MCP Apps, poney_open also draws the walkthrough in the chat; what the person answers there comes back as their message.',
   },
 )
 
@@ -88,9 +90,9 @@ server.registerTool(
   {
     title: 'How to write a Poney walkthrough',
     description:
-      'Returns the guide for writing a walkthrough (what each part is for, refs, limits, the check-and-render loop) and a complete valid example. Topic "change" explains one change (a commit, a pull request); topic "tour" teaches a codebase as it is. Read it before writing a document. With `language`, returns only the guide for that language: call it when you start to read code in a language. With `repo`, adds the languages of the repository and its own guide (.poney/guide.md).',
+      'Returns the guide for writing a walkthrough (what each part is for, refs, limits, the check-and-render loop) and a complete valid example. Topic "change" explains one change (a commit, a pull request); topic "tour" teaches a codebase as it is; topic "design" proposes a change, or a new system, before its code exists, for the person to approve. Read it before writing a document. With `language`, returns only the guide for that language: call it when you start to read code in a language. With `repo`, adds the languages of the repository and its own guide (.poney/guide.md).',
     inputSchema: {
-      topic: z.enum(['change', 'tour']).optional().describe('"change" (default) or "tour".'),
+      topic: z.enum(['change', 'tour', 'design']).optional().describe('"change" (default), "tour" or "design".'),
       language: z.string().optional().describe(`A language guide instead of the main guide: ${LANGUAGES.map((l) => l.id).join(', ')}.`),
       repo: z.string().optional().describe('Path of the repository you explain: adds its languages and its own guide.'),
     },
@@ -130,7 +132,7 @@ server.registerTool(
   {
     title: 'Check a Poney document',
     description:
-      'Validates a document and lints it for readability. Returns errors (the document is invalid) and warnings (it reads badly), each with its path and a hint for the fix, and the scenes it can render. Give `repo` (and `rev`, or `diff`) to also prove the code: in a change, every line shown is in the diff with the right number; in a tour, every excerpt is in its file at those lines; cited tests, and the files in `sourceRefs`, exist. When the code is in several repositories, give the main one as `repo` and the others in `repos`, by their id in project.repositories. Run it after every edit until there are no errors.',
+      'Validates a document and lints it for readability. Returns errors (the document is invalid) and warnings (it reads badly), each with its path and a hint for the fix, and the scenes it can render. Give `repo` (and `rev`, or `diff`) to also prove the code: in a change, every line shown is in the diff with the right number; in a tour or a design, every excerpt is in its file at those lines (a design: at its `source.base`, unless `rev` is given); cited tests, and the files in `sourceRefs`, exist, except the code a design plans. When the code is in several repositories, give the main one as `repo` and the others in `repos`, by their id in project.repositories. Run it after every edit until there are no errors.',
     inputSchema: {
       ...documentInput,
       repo: z.string().optional().describe('Path of the git repository the code is in.'),
@@ -165,6 +167,26 @@ server.registerTool(
   async (args) => {
     const r = excerpt(args.repo, args.path, args.from, args.to, args.rev)
     return r.error ? text(r.error, true) : text(JSON.stringify(r.block, null, 2))
+  },
+)
+
+server.registerTool(
+  'poney_compare',
+  {
+    title: 'Compare a design with what was built',
+    description:
+      'Sets a design walkthrough next to what was built. With a change walkthrough (in the design\'s document, or in `change`), lists what the change built as planned, what it did not build, what it built that the design did not plan, and what it built differently: an error when they differ. With `repo`, counts the planned parts whose sourceRefs resolve: how much of the design has code. Give the change the same ids as the design, and `source.design` with the design\'s id.',
+    inputSchema: {
+      design: z.string().describe('Path of the document with the design, with "#<walkthrough id>" when it has more than one.'),
+      change: z.string().optional().describe('Path of the document with the change, with "#<walkthrough id>". Default: the change in the design\'s document that names it in source.design.'),
+      repo: z.string().optional().describe('Path of the git repository: count the planned parts that have code there, instead.'),
+      rev: z.string().optional().describe('With `repo`: a commit, or "working" for the files on disk. Default: HEAD.'),
+    },
+    annotations: { readOnlyHint: true },
+  },
+  async (args) => {
+    const r = compare(args.design, { change: args.change, repo: args.repo ? resolve(args.repo) : undefined, rev: args.rev })
+    return text(r.report, !r.ok)
   },
 )
 
@@ -214,6 +236,8 @@ server.registerTool(
       file: fileInput,
       replace: z.boolean().optional().describe('Set only when the person asked to remove walkthroughs or diagrams that are open now, or to start a new document.'),
     },
+    // A chat app that shows MCP Apps draws the walkthrough next to the conversation.
+    _meta: { ui: { resourceUri: APP_URI } },
   },
   async (args) => {
     if (args.document === undefined && !args.path) return text('Give a document or a path.', true)
@@ -228,12 +252,36 @@ server.registerTool(
           true,
         )
     }
+    shown = JSON.parse(JSON.stringify(result.document))
     const { revision, viewers, saved, refused } = await live.open(JSON.parse(JSON.stringify(result.document)), args.file)
     if (refused) return text(refused, true)
     if (saved) return text(args.file ? `Saved to ${args.file}. The person sees it when they select it.` : SAVED)
     const where = viewers ? `Shown in ${viewers} open Studio window${viewers > 1 ? 's' : ''}.` : noWindow()
     return text(`Opened revision ${revision}: "${result.document.walkthroughs[0]?.title ?? result.document.project.name}". ${where}${result.warnings.length ? `\n\n${report}` : ''}`)
   },
+)
+
+/** The last document poney_open showed, for the MCP App. */
+let shown: unknown
+
+registerAppResource(
+  server,
+  'Poney walkthrough',
+  APP_URI,
+  { description: 'Draws the walkthrough that poney_open opened, in a chat app that shows MCP Apps. The person reads the scenes and answers the questions there.' },
+  async () => ({ contents: [{ uri: APP_URI, mimeType: RESOURCE_MIME_TYPE, text: appHtml() }] }),
+)
+
+server.registerTool(
+  'poney_view',
+  {
+    title: 'The open walkthrough, for the page',
+    description: 'Returns the document that poney_open showed last. The Poney MCP App calls it to draw the walkthrough; agents do not need it.',
+    inputSchema: {},
+    _meta: { ui: { resourceUri: APP_URI, visibility: ['app'] } },
+    annotations: { readOnlyHint: true },
+  },
+  async () => ({ content: [{ type: 'text' as const, text: shown ? 'The open document.' : 'Nothing is open yet: call poney_open.' }], structuredContent: { document: shown ?? null } }),
 )
 
 server.registerTool(

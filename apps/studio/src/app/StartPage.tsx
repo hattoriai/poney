@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { BookOpen, ClipboardPaste, FileText, FileUp, Folder, FolderGit2, Folders, Moon, PanelLeft, Plus, Sun, Trash2, X } from 'lucide-react'
+import { BookOpen, ClipboardPaste, FileText, FileUp, Folder, FolderGit2, Folders, Moon, PanelLeft, PencilRuler, Plus, Sun, Trash2, X } from 'lucide-react'
 import * as RT from '@radix-ui/react-tooltip'
 import { useStudio } from '@/features/store'
 import { detectFormat, importText, isTyping } from '@/features/io'
@@ -76,10 +76,10 @@ export function StartPage() {
   }, [])
 
   const readFile = async (f: File) => open(await f.text(), 'imported', `“${f.name}”`)
-  const example = async () => {
+  const example = async (which: 'kestrel' | 'gift-cards' = 'kestrel') => {
     setLoading(true)
     try {
-      await openExample()
+      await openExample(which)
     } catch (e) {
       setProblem({ title: 'The example did not open', lines: [e instanceof Error ? e.message : String(e)] })
     } finally {
@@ -277,6 +277,13 @@ export function StartPage() {
                 <span>
                   <span className="block text-[15.5px] font-semibold">{loading ? 'Opening the example…' : 'Try the example'}</span>
                   <span className="mt-0.5 block text-[13.5px] text-ink-3">Kestrel Commerce, an online store: a walkthrough of one change, and a tour of the code.</span>
+                </span>
+              </button>
+              <button type="button" className={row} onClick={() => void example('gift-cards')} disabled={loading}>
+                <PencilRuler size={19} className="mt-0.5 shrink-0 text-ink-2" />
+                <span>
+                  <span className="block text-[15.5px] font-semibold">Try a design</span>
+                  <span className="mt-0.5 block text-[13.5px] text-ink-3">Gift cards for Kestrel Commerce: a design to approve, before its code exists.</span>
                 </span>
               </button>
             </div>

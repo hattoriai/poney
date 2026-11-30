@@ -1,0 +1,114 @@
+{
+  "poneyVersion": "0.4.0",
+  "project": {
+    "id": "tiny",
+    "name": "Tiny",
+    "description": "The smallest useful document."
+  },
+  "model": {
+    "entities": [
+      {
+        "id": "user",
+        "kind": "person",
+        "name": "User",
+        "summary": "Uses the app."
+      },
+      {
+        "id": "app",
+        "kind": "web-app",
+        "name": "App",
+        "summary": "The app people use."
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "name": "API",
+        "summary": "Answers the app."
+      }
+    ],
+    "relationships": [
+      {
+        "id": "r-user-app",
+        "kind": "uses",
+        "source": "user",
+        "target": "app",
+        "label": "Uses"
+      },
+      {
+        "id": "r-app-api",
+        "kind": "calls",
+        "source": "app",
+        "target": "api",
+        "label": "Fetches data from",
+        "protocol": "HTTPS"
+      }
+    ]
+  },
+  "views": [
+    {
+      "id": "main",
+      "type": "architecture",
+      "title": "Main",
+      "description": "Everything.",
+      "category": "overview",
+      "entities": [
+        "user",
+        "app",
+        "api"
+      ]
+    }
+  ],
+  "presentation": {
+    "kinds": {},
+    "relationships": {}
+  },
+  "walkthroughs": [
+    {
+      "id": "d",
+      "kind": "design",
+      "title": "Fetch data from an API",
+      "summary": "The app will fetch its data from a new API.",
+      "source": {
+        "kind": "Request",
+        "base": "4b1d2e9"
+      },
+      "story": {
+        "text": "Today the app keeps its data in the browser. It will fetch it from an API."
+      },
+      "marks": [
+        {
+          "ref": "entity:api",
+          "state": "new"
+        }
+      ],
+      "scenes": [
+        {
+          "id": "s1",
+          "title": "The call",
+          "text": "The app will call the API.",
+          "view": "main",
+          "focus": [
+            "entity:app",
+            "entity:api"
+          ],
+          "code": [
+            {
+              "path": "src/app.ts",
+              "hunks": [
+                {
+                  "lines": [
+                    {
+                      "kind": "add",
+                      "new": 10,
+                      "text": "const data = await api.get()"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

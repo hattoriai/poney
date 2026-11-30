@@ -1,5 +1,5 @@
 {
-  "poneyVersion": "0.3.0",
+  "poneyVersion": "0.4.0",
   "project": { "id": "chat", "name": "Chat", "description": "A Phoenix chat app with rooms that live in processes." },
   "extensions": [{ "name": "supervision", "version": "0.1.0" }],
   "model": {

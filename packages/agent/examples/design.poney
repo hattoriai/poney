@@ -1,0 +1,591 @@
+{
+  "poneyVersion": "0.4.0",
+  "project": {
+    "id": "acme-notes",
+    "name": "Acme Notes",
+    "description": "A note-taking web app."
+  },
+  "model": {
+    "entities": [
+      {
+        "id": "user",
+        "kind": "person",
+        "name": "User",
+        "summary": "Writes and keeps notes."
+      },
+      {
+        "id": "web",
+        "kind": "web-app",
+        "name": "Web app",
+        "summary": "Where people write their notes.",
+        "technology": "React",
+        "sourceRefs": [
+          {
+            "path": "web/src"
+          }
+        ]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "name": "Notes API",
+        "summary": "Saves, lists and deletes notes.",
+        "technology": "Node.js",
+        "sourceRefs": [
+          {
+            "path": "api/src/notes/routes.ts",
+            "symbol": "deleteNote"
+          }
+        ]
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "name": "Notes DB",
+        "summary": "Every note.",
+        "technology": "PostgreSQL 16"
+      },
+      {
+        "id": "purge",
+        "kind": "service",
+        "name": "Trash purge job",
+        "summary": "Deletes notes that stayed in the trash for 30 days.",
+        "technology": "Node.js cron job",
+        "sourceRefs": [
+          {
+            "path": "api/src/jobs/purge-trash.ts",
+            "symbol": "purgeTrash"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "id": "r-user-web",
+        "kind": "uses",
+        "source": "user",
+        "target": "web",
+        "label": "Writes notes in"
+      },
+      {
+        "id": "r-web-api",
+        "kind": "calls",
+        "source": "web",
+        "target": "api",
+        "label": "Saves and lists notes",
+        "protocol": "HTTPS"
+      },
+      {
+        "id": "r-api-db",
+        "kind": "reads-writes",
+        "source": "api",
+        "target": "db",
+        "label": "Reads and writes notes"
+      },
+      {
+        "id": "r-purge-db",
+        "kind": "reads-writes",
+        "source": "purge",
+        "target": "db",
+        "label": "Deletes old trash"
+      }
+    ],
+    "dataTypes": [
+      {
+        "id": "notes",
+        "kind": "table",
+        "name": "notes",
+        "summary": "One row per note.",
+        "storedIn": "db",
+        "ownedBy": "api",
+        "fields": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "primaryKey": true
+          },
+          {
+            "name": "owner_id",
+            "type": "uuid"
+          },
+          {
+            "name": "title",
+            "type": "text"
+          },
+          {
+            "name": "body",
+            "type": "text"
+          },
+          {
+            "name": "updated_at",
+            "type": "timestamptz"
+          },
+          {
+            "name": "deleted_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "description": "When the note went to the trash. Empty for a note in use."
+          }
+        ]
+      }
+    ],
+    "behaviors": [
+      {
+        "kind": "state-machine",
+        "id": "note",
+        "name": "Note",
+        "summary": "A note from creation to deletion.",
+        "owner": "api",
+        "states": [
+          {
+            "id": "start",
+            "kind": "initial",
+            "name": "Start"
+          },
+          {
+            "id": "active",
+            "kind": "state",
+            "name": "In use"
+          },
+          {
+            "id": "trash",
+            "kind": "state",
+            "name": "In the trash",
+            "description": "Hidden from the list. Can come back for 30 days."
+          },
+          {
+            "id": "gone",
+            "kind": "final",
+            "name": "Deleted",
+            "outcome": "failure"
+          }
+        ],
+        "transitions": [
+          {
+            "id": "t-create",
+            "from": "start",
+            "to": "active",
+            "event": "Created",
+            "triggeredBy": "user"
+          },
+          {
+            "id": "t-trash",
+            "from": "active",
+            "to": "trash",
+            "event": "Deleted",
+            "triggeredBy": "user",
+            "actions": [
+              "Set deleted_at"
+            ]
+          },
+          {
+            "id": "t-restore",
+            "from": "trash",
+            "to": "active",
+            "event": "Restored",
+            "triggeredBy": "user",
+            "actions": [
+              "Clear deleted_at"
+            ]
+          },
+          {
+            "id": "t-purge",
+            "from": "trash",
+            "to": "gone",
+            "event": "Purged",
+            "guard": "in the trash for 30 days",
+            "triggeredBy": "purge"
+          }
+        ]
+      },
+      {
+        "kind": "interaction",
+        "id": "restore",
+        "name": "Restore a note",
+        "summary": "From the trash back to the list.",
+        "participants": [
+          "user",
+          "web",
+          "api",
+          "db"
+        ],
+        "steps": [
+          {
+            "type": "message",
+            "id": "m1",
+            "kind": "call",
+            "from": "user",
+            "to": "web",
+            "label": "Open the trash"
+          },
+          {
+            "type": "message",
+            "id": "m2",
+            "kind": "call",
+            "from": "web",
+            "to": "api",
+            "label": "GET /notes?trash=true",
+            "relationship": "r-web-api"
+          },
+          {
+            "type": "message",
+            "id": "m3",
+            "kind": "call",
+            "from": "api",
+            "to": "db",
+            "label": "Notes with deleted_at set",
+            "relationship": "r-api-db"
+          },
+          {
+            "type": "message",
+            "id": "m4",
+            "kind": "return",
+            "from": "api",
+            "to": "web",
+            "label": "Notes in the trash"
+          },
+          {
+            "type": "message",
+            "id": "m5",
+            "kind": "call",
+            "from": "user",
+            "to": "web",
+            "label": "Restore \"Shopping list\""
+          },
+          {
+            "type": "message",
+            "id": "m6",
+            "kind": "call",
+            "from": "web",
+            "to": "api",
+            "label": "POST /notes/:id/restore",
+            "relationship": "r-web-api"
+          },
+          {
+            "type": "message",
+            "id": "m7",
+            "kind": "call",
+            "from": "api",
+            "to": "db",
+            "label": "Clear deleted_at",
+            "relationship": "r-api-db"
+          },
+          {
+            "type": "message",
+            "id": "m8",
+            "kind": "return",
+            "from": "api",
+            "to": "web",
+            "label": "200 with the note"
+          }
+        ]
+      }
+    ]
+  },
+  "walkthroughs": [
+    {
+      "id": "trash",
+      "kind": "design",
+      "title": "Get a deleted note back for 30 days",
+      "summary": "Delete moves a note to a trash. People can restore it for 30 days; then a daily job deletes it.",
+      "source": {
+        "kind": "Request",
+        "base": "a1b2c3d",
+        "author": "Design agent"
+      },
+      "story": {
+        "text": "Today, **Delete** removes a note at once, and support cannot get it back. People ask for it every week.\n\nWith this design, Delete moves the note to a trash. People can restore it from there for 30 days. A daily job deletes what stayed longer. Sharing and search do not change: a note in the trash is hidden from both.",
+        "before": "Delete removes the note at once, for good.",
+        "after": "Delete moves the note to a trash for 30 days."
+      },
+      "overview": {
+        "type": "map",
+        "entities": [
+          "user",
+          "web",
+          "api",
+          "db",
+          "purge"
+        ]
+      },
+      "verdict": {
+        "risk": "routine",
+        "facts": [
+          {
+            "label": "New parts",
+            "value": "The trash purge job."
+          },
+          {
+            "label": "Changed parts",
+            "value": "Notes API (delete, list, restore), web app (the trash page)."
+          },
+          {
+            "label": "Data",
+            "value": "One new column, notes.deleted_at. No data moves."
+          },
+          {
+            "label": "Other systems",
+            "value": "None."
+          },
+          {
+            "label": "To decide",
+            "value": "2 questions."
+          }
+        ],
+        "findings": [
+          {
+            "text": "Every query that lists notes must leave out the trash. A query that forgets shows deleted notes again.",
+            "severity": "risk",
+            "scene": "states"
+          }
+        ]
+      },
+      "marks": [
+        {
+          "ref": "entity:purge",
+          "state": "new"
+        },
+        {
+          "ref": "relationship:r-purge-db",
+          "state": "new"
+        },
+        {
+          "ref": "entity:api",
+          "state": "changed",
+          "note": "Delete sets deleted_at; lists leave the trash out; a restore endpoint."
+        },
+        {
+          "ref": "entity:web",
+          "state": "changed",
+          "note": "A trash page."
+        },
+        {
+          "ref": "dataType:notes#deleted_at",
+          "state": "new"
+        },
+        {
+          "ref": "state:note:trash",
+          "state": "new"
+        },
+        {
+          "ref": "transition:note:t-trash",
+          "state": "new"
+        },
+        {
+          "ref": "transition:note:t-restore",
+          "state": "new"
+        },
+        {
+          "ref": "transition:note:t-purge",
+          "state": "new"
+        },
+        {
+          "ref": "transition:note:t-delete",
+          "state": "removed"
+        },
+        {
+          "ref": "message:restore:m1",
+          "state": "new"
+        },
+        {
+          "ref": "message:restore:m2",
+          "state": "new"
+        },
+        {
+          "ref": "message:restore:m3",
+          "state": "new"
+        },
+        {
+          "ref": "message:restore:m4",
+          "state": "new"
+        },
+        {
+          "ref": "message:restore:m5",
+          "state": "new"
+        },
+        {
+          "ref": "message:restore:m6",
+          "state": "new"
+        },
+        {
+          "ref": "message:restore:m7",
+          "state": "new"
+        },
+        {
+          "ref": "message:restore:m8",
+          "state": "new"
+        }
+      ],
+      "removed": {
+        "transitions": [
+          {
+            "stateMachine": "note",
+            "transition": {
+              "id": "t-delete",
+              "from": "active",
+              "to": "gone",
+              "event": "Deleted",
+              "triggeredBy": "user"
+            }
+          }
+        ]
+      },
+      "options": [
+        {
+          "title": "A separate trash table",
+          "text": "Delete moves the row to `deleted_notes`. Lists need no filter, but a restore copies the row back, and every new column must be added twice."
+        },
+        {
+          "title": "Undo for 10 seconds only",
+          "text": "A toast with **Undo** after a delete. No trash and no job, but it does not help someone who notices the next day, which is what people ask support for."
+        }
+      ],
+      "scenes": [
+        {
+          "id": "states",
+          "title": "Delete moves a note to the trash",
+          "text": "Today a deleted note is gone at once. With the design, it goes to the trash, where it is hidden but kept. The person can restore it; after 30 days the purge job deletes it for good.",
+          "risk": "look",
+          "view": {
+            "type": "state",
+            "stateMachine": "note"
+          },
+          "focus": [
+            "state:note:active",
+            "state:note:trash",
+            "state:note:gone",
+            "transition:note:t-trash",
+            "transition:note:t-restore",
+            "transition:note:t-purge",
+            "transition:note:t-delete"
+          ],
+          "callouts": [
+            {
+              "target": "transition:note:t-delete",
+              "text": "Removed: Delete no longer deletes at once."
+            },
+            {
+              "target": "state:note:trash",
+              "text": "New. Hidden from the list and from search."
+            },
+            {
+              "target": "transition:note:t-purge",
+              "text": "The only way a note is gone for good."
+            }
+          ],
+          "cases": [
+            {
+              "when": "The person deletes a note",
+              "then": "In the trash; gone from the list"
+            },
+            {
+              "when": "They restore it within 30 days",
+              "then": "Back in the list, as it was"
+            },
+            {
+              "when": "30 days pass",
+              "then": "The purge job deletes it"
+            }
+          ],
+          "proof": [
+            {
+              "text": "A deleted note is not in the list or in search",
+              "missing": true
+            },
+            {
+              "text": "A restored note comes back unchanged",
+              "missing": true
+            },
+            {
+              "text": "The job deletes only notes older than 30 days",
+              "missing": true
+            }
+          ],
+          "question": "Should a person be able to empty the trash at once, for a note they want gone now?",
+          "code": [
+            {
+              "path": "api/src/notes/routes.ts",
+              "title": "deleteNote, as it is",
+              "start": 41,
+              "text": "export async function deleteNote(req: Request) {\n  await db.query('DELETE FROM notes WHERE id = $1 AND owner_id = $2', [req.params.id, req.user.id])\n  return { status: 204 }\n}",
+              "notes": [
+                {
+                  "line": 42,
+                  "text": "This DELETE becomes an UPDATE that sets deleted_at."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "restore",
+          "title": "Restore is one call",
+          "text": "The trash page lists the notes with `deleted_at` set. Restore clears it, and the note is back in the list with its title, body and history.",
+          "view": {
+            "type": "sequence",
+            "interaction": "restore"
+          },
+          "focus": [
+            "message:restore:m2",
+            "message:restore:m6",
+            "message:restore:m7"
+          ],
+          "callouts": [
+            {
+              "target": "message:restore:m2",
+              "text": "The list endpoint with a filter: no new list code."
+            },
+            {
+              "target": "message:restore:m7",
+              "text": "Only the owner can restore, as only the owner can delete."
+            }
+          ]
+        },
+        {
+          "id": "data",
+          "title": "One column holds the trash",
+          "text": "A note is in the trash when `deleted_at` has a time. The purge job uses the same column to find what is older than 30 days. An index on it keeps the daily job fast.",
+          "view": {
+            "type": "erd",
+            "dataTypes": [
+              "notes"
+            ]
+          },
+          "focus": [
+            "dataType:notes#deleted_at"
+          ],
+          "callouts": [
+            {
+              "target": "dataType:notes#deleted_at",
+              "text": "New. Empty for a note in use."
+            }
+          ],
+          "question": "Is 30 days the right time? Some people may expect a year."
+        },
+        {
+          "id": "job",
+          "title": "A daily job empties the trash",
+          "text": "The purge job runs once a day and deletes the notes that stayed in the trash for 30 days. It runs next to the API and uses the same database.",
+          "view": {
+            "type": "map",
+            "entities": [
+              "api",
+              "db",
+              "purge"
+            ]
+          },
+          "focus": [
+            "entity:purge",
+            "relationship:r-purge-db"
+          ],
+          "callouts": [
+            {
+              "target": "entity:purge",
+              "text": "New. Once a day, in batches of 1,000."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

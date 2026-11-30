@@ -23,9 +23,10 @@ In another MCP client, use `poney-mcp` as the server command, or `npx` with the 
 
 | Tool | What it does |
 |---|---|
-| `poney_guide` | Returns the guide and a worked example for a change walkthrough (default) or a tour (`topic: "tour"`). With `language`, returns the guide for one language instead. With `repo`, adds the repository's languages and its own guide. |
+| `poney_guide` | Returns the guide and a worked example for a change walkthrough (default), a tour (`topic: "tour"`) or a design (`topic: "design"`). With `language`, returns the guide for one language instead. With `repo`, adds the repository's languages and its own guide. |
 | `poney_schema` | Returns the document’s JSON Schema for structured output. |
-| `poney_check` | Reports errors and warnings with hints. Pass `repo` to check excerpts, diffs, cited tests and `sourceRefs` against the code. Set `rev` to a commit, a range (`a..b`) or `working` for uncommitted changes. |
+| `poney_check` | Reports errors and warnings with hints. Pass `repo` to check excerpts, diffs, cited tests and `sourceRefs` against the code. Set `rev` to a commit, a range (`a..b`) or `working` for uncommitted changes. A design is checked at the commit it starts from, and the code it plans is not looked for. |
+| `poney_compare` | Sets a design next to what was built: a change walkthrough (what it built as planned, did not build, built without a plan, or built differently), or the code in a repository (how many planned parts have code). |
 | `poney_render` | Renders a scene or view as a PNG. Defaults to the document open in Studio. |
 | `poney_open` | Opens a document in Studio and updates connected windows. With `file`, writes to another document of the workspace, or starts a new one at that path. |
 | `poney_read` | Returns the reader’s current scene, selection, answers, notes and conversation, and the workspace's documents. Includes the document if the reader edited it. |
@@ -45,6 +46,8 @@ poney check lockout.poney                     # validate a document
 poney check tour.poney --git .                # check excerpts and references against the code
 poney check system.poney --git . --git billing=../billing   # code in two repositories, by their ids
 poney render lockout.poney --scene states     # export one scene as a PNG
+poney compare design.poney change.poney       # did the change do what the design planned?
+poney compare design.poney --git .            # how many planned parts have code
 poney render shop.poney --view architecture --format svg   # export a view as SVG
 poney schema                                  # print the JSON Schema
 poney excerpt . src/notes/save.ts 12-40       # copy lines 12–40 into a code block
@@ -57,6 +60,10 @@ poney studio                                  # start Studio locally
 
 `poney --help` lists every command. `poney <command> --help` shows the options of one command.
 
+## In a chat app
+
+In a chat app that shows [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview), `poney_open` also draws the walkthrough in the conversation, with the same drawing as Studio. The person taps through the scenes, switches between before and after, and answers the questions. Each answer comes back into the conversation as their message, so the agent reads it and revises. This works on a phone, with no Studio and no local page to open. In other chat apps, `poney_open` opens Studio as before.
+
 ## The live Studio
 
 Open the address returned by `poney_open`. Look for **Live** in Studio’s top bar to confirm the connection. The MCP server looks for Studio on port 5319 (or `PONEY_PORT`) and starts a local server if needed. Set `PONEY_HUB_URL` to connect to a specific server. The MCP server reads that server's token from `~/.poney/hubs/<port>.token`; set `PONEY_HUB_TOKEN` to give it yourself.
@@ -65,7 +72,11 @@ For a tour, call `poney_open`, then `poney_wait`. Answer each question with `pon
 
 ## What makes a good walkthrough
 
-Give each scene one thing to explain. Copy the relevant lines from the source file, and name the test that covers the case you describe. `poney brief` prints the [authoring guide](../packages/agent/brief.md) with instructions for a [change walkthrough](../packages/agent/brief-change.md) or a [tour](../packages/agent/brief-tour.md).
+Give each scene one thing to explain. Copy the relevant lines from the source file, and name the test that covers the case you describe. `poney brief` prints the [authoring guide](../packages/agent/brief.md) with instructions for a [change walkthrough](../packages/agent/brief-change.md), a [tour](../packages/agent/brief-tour.md) (`--tour`) or a [design](../packages/agent/brief-design.md) (`--design`).
+
+## Design before code
+
+Ask the agent for a design when you want to see a change, or a new system, before it is built. The agent reads the code, writes a `design` walkthrough and opens it in Studio. Answer its questions there, or ask for changes; it revises the design until you approve it. Then the agent builds it, writes a change walkthrough with `source.design`, and `poney compare` shows whether the code does what you approved. A tool that runs agents can do the same without Studio: it stops after the design, shows it to a person, and goes on when they approve.
 
 ## Guides for each language
 

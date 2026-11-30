@@ -128,10 +128,10 @@ function writeDocParam(id: string | null) {
   window.history.replaceState(window.history.state, '', url)
 }
 
-/** The sample project, loaded only when asked for. */
-export async function openExample() {
-  const { commerce } = await import('@hattoriai/poney-examples')
-  const result = validateDocument(commerce, { extensions: knownExtensions() })
+/** The sample project, or a design for it, loaded only when asked for. */
+export async function openExample(which: 'kestrel' | 'gift-cards' = 'kestrel') {
+  const { commerce, giftCards } = await import('@hattoriai/poney-examples')
+  const result = validateDocument(which === 'gift-cards' ? giftCards : commerce, { extensions: knownExtensions() })
   if (!result.ok || !result.document) throw new Error(`The example is invalid: ${result.issues[0]?.path} ${result.issues[0]?.message}`)
   useStudio.getState().loadDocument(result.document, 'example')
 }
