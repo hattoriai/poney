@@ -161,8 +161,8 @@ export function storyState(input: {
     callouts: new Map(keysOf(input.callouts).map((k, i) => [k, i + 1])),
     hot: input.hot ?? null,
     setHot: input.setHot ?? (() => {}),
-    // A tour marks nothing, so a picture with no focus names every line.
-    allLabels: input.walkthrough?.kind === 'tour' && keys.length === 0,
+    // A tour, and a design of a new system, mark nothing, so a picture with no focus names every line.
+    allLabels: (input.walkthrough?.kind === 'tour' || (input.walkthrough?.kind === 'design' && !input.walkthrough.source?.base)) && keys.length === 0,
     effects: group(input.effects),
     badges: group(input.badges),
     trace: input.trace?.length

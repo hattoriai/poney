@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, CircleAlert, Compass, FileCode2, FolderGit2, GitMerge, Info, Maximize2, MessageCircleQuestion, Minimize2, X } from 'lucide-react'
+import { Check, Circle, CircleAlert, Compass, FileCode2, FolderGit2, GitMerge, Info, Maximize2, MessageCircleQuestion, Minimize2, PencilRuler, X } from 'lucide-react'
 import { marksOf, parseRef, refKey, type Scene, type Walkthrough, plainText } from '@hattoriai/poney-core'
 import { OVERVIEW, useIndex, useStudio } from '@/features/store'
 import { revealRef } from '@/features/navigation'
@@ -178,11 +178,15 @@ function ExpandButton({ expanded, onClick }: { expanded: boolean; onClick(): voi
 export function WalkthroughPage({ walkthrough: w }: { walkthrough: Walkthrough }) {
   const idx = useIndex()
   const tour = w.kind === 'tour'
+  const design = w.kind === 'design'
+  /** A design with no base is a new system: like a tour, nothing is marked, so there is no before and after. */
+  const newSystem = design && !w.source?.base
+  const unmarked = tour || newSystem
   const marks = useMemo(() => marksOf(w), [w])
   /** Saves one text field of this walkthrough, through the document's undo history. */
   const edit = useCallback((path: (string | number)[], value: string) => useStudio.getState().dispatch({ type: 'walkthrough.setText', walkthroughId: w.id, path, value }), [w.id])
-  const [heroMode, setHeroMode] = useState<Mode>(tour ? 'after' : 'change')
-  const [sceneMode, setSceneMode] = useState<Mode>(tour ? 'after' : 'change')
+  const [heroMode, setHeroMode] = useState<Mode>(unmarked ? 'after' : 'change')
+  const [sceneMode, setSceneMode] = useState<Mode>(unmarked ? 'after' : 'change')
   const [hot, setHot] = useState<string | null>(null)
   const [active, setActive] = useState(0)
   const [expanded, setExpanded] = useState<'hero' | 'scene' | null>(null)
@@ -268,8 +272,11 @@ export function WalkthroughPage({ walkthrough: w }: { walkthrough: Walkthrough }
         {src && (
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-3">
             <span className="inline-flex items-center gap-1.5 font-medium text-ink-2">
-              {tour ? <FolderGit2 size={14} /> : <GitMerge size={14} />} {src.kind} {src.ref ?? (tour ? src.repository : undefined)}
+              {tour ? <FolderGit2 size={14} /> : design ? <PencilRuler size={14} /> : <GitMerge size={14} />} {src.kind} {src.ref ?? (tour ? src.repository : undefined)}
             </span>
+            {design && (
+              <span>{src.base ? <>from <code className="font-mono text-[12px] text-ink-2">{src.base.slice(0, 7)}</code></> : 'A new system'}</span>
+            )}
             {src.head && (
               <span>
                 head <code className="font-mono text-[12px] text-ink-2">{src.head.slice(0, 7)}</code>
@@ -281,7 +288,7 @@ export function WalkthroughPage({ walkthrough: w }: { walkthrough: Walkthrough }
                 <span className="text-new">+{src.added}</span> <span className="text-removed">−{src.removed ?? 0}</span>
               </span>
             )}
-            {src.author && <span>Walkthrough by {src.author.charAt(0).toLowerCase() + src.author.slice(1)}</span>}
+            {src.author && <span>{design ? 'Design' : 'Walkthrough'} by {src.author.charAt(0).toLowerCase() + src.author.slice(1)}</span>}
           </p>
         )}
         <EditableText as="h1" label="Title" value={w.title} onSave={(v) => edit(['title'], v)} className="mt-4 block max-w-[24ch] text-[34px] font-semibold leading-[1.08] tracking-[-0.025em] sm:text-[44px]" />
@@ -293,7 +300,7 @@ export function WalkthroughPage({ walkthrough: w }: { walkthrough: Walkthrough }
         <div className={`grid gap-x-12 gap-y-6 ${w.story.before || w.story.after ? 'lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]' : ''}`}>
           <div>
             <h2 id="story" className="text-[22px] font-semibold tracking-[-0.01em]">
-              {tour ? 'What this code is for' : 'What changes for a person'}
+              {tour ? 'What this code is for' : newSystem ? 'What it is for' : design ? 'What will change for a person' : 'What changes for a person'}
             </h2>
             <EditableText as="p" multiline label="Story" value={w.story.text} onSave={(v) => edit(['story', 'text'], v)} className="mt-4 block max-w-[66ch] text-[16.5px] leading-[1.7] text-ink-2" />
           </div>
@@ -315,10 +322,10 @@ export function WalkthroughPage({ walkthrough: w }: { walkthrough: Walkthrough }
           <ExpandableFigure expanded={expanded === 'hero'} onClose={collapse} title={overview.title} className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-rule bg-raised">
             <figcaption className="flex flex-wrap items-center gap-3 border-b border-rule px-4 py-3">
               <span className="text-[13px] font-semibold">{overview.title}</span>
-              <span className="hidden text-[12.5px] text-ink-3 md:inline">{tour ? 'Open a group to see what is inside it.' : 'Switch between before and after to see what moves.'}</span>
+              <span className="hidden text-[12.5px] text-ink-3 md:inline">{unmarked ? 'Open a group to see what is inside it.' : 'Switch between before and after to see what moves.'}</span>
               <span className="flex-1" />
-              {!tour && <Legend />}
-              {!tour && <ModeSwitch mode={heroMode} onChange={setHeroMode} />}
+              {!unmarked && <Legend />}
+              {!unmarked && <ModeSwitch mode={heroMode} onChange={setHeroMode} />}
               <DownloadImage target={{ walkthrough: w.id, scene: 'overview', mode: heroMode }} />
               <ExpandButton expanded={expanded === 'hero'} onClick={() => toggleExpanded('hero')} />
             </figcaption>
@@ -337,7 +344,7 @@ export function WalkthroughPage({ walkthrough: w }: { walkthrough: Walkthrough }
           <div className="rounded-2xl border border-rule bg-raised px-5 py-5 sm:px-6">
             <div className="flex items-center gap-3">
               <h2 id="verdict" className="text-[16px] font-semibold">
-                {tour ? 'At a glance' : 'Verdict'}
+                {tour ? 'At a glance' : design ? 'Assessment' : 'Verdict'}
               </h2>
               {(!tour || w.verdict.risk === 'look') && <RiskPill risk={w.verdict.risk} />}
             </div>
@@ -373,6 +380,31 @@ export function WalkthroughPage({ walkthrough: w }: { walkthrough: Walkthrough }
               </div>
             )}
           </div>
+        </section>
+      )}
+
+      {/* What the design did not choose */}
+      {design && w.options.length > 0 && (
+        <section aria-labelledby="options" className="mx-auto mt-10 max-w-[1320px] px-6 sm:px-10">
+          <h2 id="options" className="text-[16px] font-semibold">
+            Options considered
+          </h2>
+          <ul className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {w.options.map((o, i) => {
+              const view = o.view ? idx.views.get(o.view) : undefined
+              return (
+                <li key={i} className="rounded-xl border border-rule bg-raised px-4 py-3.5">
+                  <EditableText as="h3" label="Option" value={o.title} onSave={(v) => edit(['options', i, 'title'], v)} className="block text-[14.5px] font-semibold leading-snug" />
+                  <EditableText as="p" multiline label="Why not" value={o.text} onSave={(v) => edit(['options', i, 'text'], v)} className="mt-1.5 block text-[14px] leading-snug text-ink-2" />
+                  {view && (
+                    <button type="button" onClick={() => useStudio.getState().navigate(view.id)} className="mt-2 text-[12.5px] font-semibold text-poney hover:underline">
+                      See {view.title}
+                    </button>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
         </section>
       )}
 
@@ -441,6 +473,7 @@ export function WalkthroughPage({ walkthrough: w }: { walkthrough: Walkthrough }
               onNote={(n) => setNotes({ ...notes, [s.id]: n })}
               live={live}
               tour={tour}
+              design={design}
               traceStep={i === active ? traceStep : null}
               onTraceStep={(k) => (i === active ? stepTo(k) : goTo(i))}
             />
@@ -467,8 +500,8 @@ export function WalkthroughPage({ walkthrough: w }: { walkthrough: Walkthrough }
                   onStep={stepTo}
                 />
               )}
-              {!tour && <Legend />}
-              {!tour && <ModeSwitch mode={sceneMode} onChange={setSceneMode} />}
+              {!unmarked && <Legend />}
+              {!unmarked && <ModeSwitch mode={sceneMode} onChange={setSceneMode} />}
               {sceneView && <DownloadImage target={{ walkthrough: w.id, scene: scene.id, mode: sceneMode }} />}
               {sceneView && <ExpandButton expanded={expanded === 'scene'} onClick={() => toggleExpanded('scene')} />}
             </figcaption>
@@ -532,13 +565,15 @@ interface ArticleProps {
   live: boolean
   /** A tour: no change to judge; questions check understanding. */
   tour: boolean
+  /** A design: questions are decisions the reader writes; proof is the tests to write. */
+  design: boolean
   traceStep: number | null
   onTraceStep(k: number): void
   /** Saves a text field of the walkthrough, by its path. */
   edit(path: (string | number)[], value: string): void
 }
 
-function SceneArticle({ s, i, count, refCb, active, hot, setHot, keyOf, read, onRead, answers, onAnswer, note, onNote, live, tour, traceStep, onTraceStep, edit }: ArticleProps) {
+function SceneArticle({ s, i, count, refCb, active, hot, setHot, keyOf, read, onRead, answers, onAnswer, note, onNote, live, tour, design, traceStep, onTraceStep, edit }: ArticleProps) {
   const field = (...path: (string | number)[]) => (v: string) => edit(['scenes', i, ...path], v)
   const [writing, setWriting] = useState(!!note)
   return (
@@ -616,13 +651,13 @@ function SceneArticle({ s, i, count, refCb, active, hot, setHot, keyOf, read, on
 
       {s.proof.length > 0 && (
         <div className="mt-8">
-          <h4 className="text-[13px] font-semibold text-ink-3">{tour ? 'Tests that show it' : 'Proof'}</h4>
+          <h4 className="text-[13px] font-semibold text-ink-3">{tour ? 'Tests that show it' : design ? 'Tests to write' : 'Proof'}</h4>
           <ul className="mt-2 space-y-1.5">
             {s.proof.map((p, n) => (
               <li key={n} className="flex items-start gap-2.5 text-[13.5px] leading-snug">
-                {p.missing ? <CircleAlert size={15} className="mt-0.5 shrink-0 text-changed" /> : <Check size={15} strokeWidth={2.6} className="mt-0.5 shrink-0 text-new" />}
+                {design && p.missing ? <Circle size={13} className="mt-1 shrink-0 text-ink-3" /> : p.missing ? <CircleAlert size={15} className="mt-0.5 shrink-0 text-changed" /> : <Check size={15} strokeWidth={2.6} className="mt-0.5 shrink-0 text-new" />}
                 <span>
-                  <span className={p.missing ? 'text-changed' : ''}>{p.missing ? `No test yet: ${p.text.charAt(0).toLowerCase()}${p.text.slice(1)}` : p.text}</span>
+                  <span className={p.missing && !design ? 'text-changed' : ''}>{p.missing && !design ? `No test yet: ${p.text.charAt(0).toLowerCase()}${p.text.slice(1)}` : p.text}</span>
                   {(p.source || p.test) && (
                     <code className="block font-mono text-[11.5px] text-ink-3">
                       {[p.source, p.test].filter(Boolean).join(' › ')}
@@ -639,7 +674,7 @@ function SceneArticle({ s, i, count, refCb, active, hot, setHot, keyOf, read, on
         const key = qi === 0 && s.question ? s.id : `${s.id}#${qi}`
         const questionPath = qi === 0 && s.question ? field('question') : field('questions', s.question ? qi - 1 : qi)
         const given = answers[key]
-        if (tour) return <CheckQuestion key={key} question={q} answer={given ?? ''} onAnswer={(a) => onAnswer(key, a)} live={live} />
+        if (tour || design) return <CheckQuestion key={key} question={q} answer={given ?? ''} onAnswer={(a) => onAnswer(key, a)} live={live} decision={design} />
         return (
           <div key={key} className="mt-8 rounded-xl border border-changed/40 bg-changed-wash px-4 py-4">
             <p className="flex items-start gap-2.5 text-[14.5px] leading-snug">
@@ -707,14 +742,17 @@ function SceneArticle({ s, i, count, refCb, active, hot, setHot, keyOf, read, on
   )
 }
 
-/** A question in a tour checks understanding: the reader writes an answer, and the agent can read it. */
-function CheckQuestion({ question, answer, onAnswer, live }: { question: string; answer: string; onAnswer(a: string): void; live: boolean }) {
+/**
+ * A question the reader answers in words: in a tour, it checks understanding;
+ * in a design, it is a decision. The agent can read the answer.
+ */
+function CheckQuestion({ question, answer, onAnswer, live, decision = false }: { question: string; answer: string; onAnswer(a: string): void; live: boolean; decision?: boolean }) {
   const [draft, setDraft] = useState(answer)
   const saved = answer.trim() !== '' && draft === answer
   return (
-    <div className="mt-8 rounded-xl border border-rule bg-raised px-4 py-4">
+    <div className={`mt-8 rounded-xl border px-4 py-4 ${decision ? 'border-changed/40 bg-changed-wash' : 'border-rule bg-raised'}`}>
       <p className="flex items-start gap-2.5 text-[14.5px] font-medium leading-snug">
-        <MessageCircleQuestion size={17} className="mt-0.5 shrink-0 text-poney" />
+        <MessageCircleQuestion size={17} className={`mt-0.5 shrink-0 ${decision ? 'text-changed' : 'text-poney'}`} />
         {question}
       </p>
       <form
@@ -728,15 +766,15 @@ function CheckQuestion({ question, answer, onAnswer, live }: { question: string;
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           rows={2}
-          aria-label="Your answer"
-          placeholder="Your answer"
+          aria-label={decision ? 'Your decision' : 'Your answer'}
+          placeholder={decision ? 'Your decision' : 'Your answer'}
           className="w-full resize-y rounded-lg border border-rule bg-paper px-3 py-2 text-[14px] leading-snug outline-none placeholder:text-ink-4 focus:border-rule-strong"
         />
         <div className="mt-2 flex items-center gap-3">
           <button type="submit" disabled={!draft.trim() || saved} className="h-8 rounded-lg bg-ink px-3 text-[13px] font-semibold text-paper disabled:opacity-35">
             {saved ? 'Saved' : 'Save answer'}
           </button>
-          {saved && <span className="text-[12.5px] text-ink-3">{live ? 'The agent can read it. Ask it whether you are right.' : 'Kept in this browser.'}</span>}
+          {saved && <span className="text-[12.5px] text-ink-3">{!live ? 'Kept in this browser.' : decision ? 'The agent can read it. Ask it to revise the design.' : 'The agent can read it. Ask it whether you are right.'}</span>}
         </div>
       </form>
     </div>
