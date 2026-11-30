@@ -61,6 +61,22 @@ describe('validateDocument', () => {
     const result = validateDocument(doc)
     expect(result.ok).toBe(false)
   })
+
+  it('says how to fix a shape error', () => {
+    const doc = clone(commerce) as Record<string, any>
+    delete doc.project.name
+    doc.project.colour = 'red'
+    doc.model.entities[0].id = 'Not Valid'
+    doc.views[0].type = 'nope'
+    doc.views[1].layout = { direction: 'sideways' }
+    const issues = validateDocument(doc).issues
+    const at = (path: string) => issues.find((i) => i.path === path)
+    expect(at('project.name')).toMatchObject({ message: 'Missing member "name"', hint: 'Add "name".' })
+    expect(at('project.colour')).toMatchObject({ message: 'Unknown member "colour"' })
+    expect(at('model.entities.0.id')?.hint).toMatch(/^Ids are lowercase/)
+    expect(at('views.0.type')?.hint).toMatch(/^Use one of: architecture, map,/)
+    expect(at('views.1.layout.direction')?.hint).toBe('Use one of: right, down.')
+  })
 })
 
 describe('walkthroughs (R13)', () => {

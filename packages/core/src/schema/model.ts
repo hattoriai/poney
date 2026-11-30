@@ -252,7 +252,7 @@ export type Fragment = {
 }
 export type Step = Message | Fragment
 
-export const Fragment: z.ZodType<Fragment, z.ZodTypeDef, unknown> = z.lazy(() =>
+export const Fragment: z.ZodType<Fragment> = z.lazy(() =>
   object({
     type: z.literal('fragment'),
     id: Id,
@@ -261,7 +261,7 @@ export const Fragment: z.ZodType<Fragment, z.ZodTypeDef, unknown> = z.lazy(() =>
     branches: z.array(object({ guard: z.string(), steps: z.array(Step) })).min(1),
   }),
 )
-export const Step: z.ZodType<Step, z.ZodTypeDef, unknown> = z.lazy(() =>
+export const Step: z.ZodType<Step> = z.lazy(() =>
   z.union([Message, Fragment]),
 )
 

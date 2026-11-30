@@ -12,26 +12,26 @@
           "type": "object",
           "properties": {
             "id": {
-              "type": "string",
-              "pattern": "^[a-z0-9][a-z0-9-_.]*$"
+              "$ref": "#/definitions/__schema0"
             },
             "name": {
               "type": "string"
             },
             "description": {
-              "type": "string",
-              "default": ""
+              "default": "",
+              "type": "string"
             },
             "repository": {
               "type": "string"
             },
             "repositories": {
+              "default": [],
               "type": "array",
               "items": {
                 "type": "object",
                 "properties": {
                   "id": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema0"
                   },
                   "url": {
                     "type": "string"
@@ -44,11 +44,14 @@
                   "id"
                 ],
                 "additionalProperties": false
-              },
-              "default": []
+              }
             },
             "defaultView": {
-              "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+              "allOf": [
+                {
+                  "$ref": "#/definitions/__schema0"
+                }
+              ]
             }
           },
           "required": [
@@ -58,6 +61,7 @@
           "additionalProperties": false
         },
         "extensions": {
+          "default": [],
           "type": "array",
           "items": {
             "type": "object",
@@ -70,8 +74,8 @@
                 "type": "string"
               },
               "required": {
-                "type": "boolean",
-                "default": false
+                "default": false,
+                "type": "boolean"
               }
             },
             "required": [
@@ -79,297 +83,34 @@
               "version"
             ],
             "additionalProperties": false
-          },
-          "default": []
+          }
         },
         "model": {
+          "default": {},
           "type": "object",
           "properties": {
             "entities": {
+              "default": [],
               "type": "array",
               "items": {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                  },
-                  "kind": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "enum": [
-                          "person",
-                          "system",
-                          "web-app",
-                          "mobile-app",
-                          "desktop-app",
-                          "service",
-                          "gateway",
-                          "database",
-                          "cache",
-                          "message-broker",
-                          "external",
-                          "component",
-                          "interface",
-                          "library",
-                          "class",
-                          "enumeration",
-                          "deployment-node"
-                        ]
-                      },
-                      {
-                        "type": "string",
-                        "pattern": "^[a-z][a-z0-9-]*\\/[a-z][a-z0-9-]*$"
-                      }
-                    ]
-                  },
-                  "name": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "summary": {
-                    "type": "string"
-                  },
-                  "description": {
-                    "type": "string"
-                  },
-                  "parent": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                  },
-                  "repository": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                  },
-                  "technology": {
-                    "type": "string"
-                  },
-                  "tags": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "default": []
-                  },
-                  "sourceRefs": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "path": {
-                          "type": "string"
-                        },
-                        "line": {
-                          "type": "integer",
-                          "exclusiveMinimum": 0
-                        },
-                        "symbol": {
-                          "type": "string"
-                        },
-                        "repository": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "path"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "default": []
-                  },
-                  "abstract": {
-                    "type": "boolean"
-                  },
-                  "attributes": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "name": {
-                          "type": "string",
-                          "minLength": 1
-                        },
-                        "type": {
-                          "type": "string"
-                        },
-                        "visibility": {
-                          "type": "string",
-                          "enum": [
-                            "public",
-                            "protected",
-                            "private",
-                            "package"
-                          ]
-                        },
-                        "static": {
-                          "type": "boolean"
-                        }
-                      },
-                      "required": [
-                        "name"
-                      ],
-                      "additionalProperties": false
-                    }
-                  },
-                  "operations": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "name": {
-                          "type": "string",
-                          "minLength": 1
-                        },
-                        "parameters": {
-                          "type": "string"
-                        },
-                        "returns": {
-                          "type": "string"
-                        },
-                        "visibility": {
-                          "$ref": "#/definitions/PoneyDocument/properties/model/properties/entities/items/properties/attributes/items/properties/visibility"
-                        },
-                        "static": {
-                          "type": "boolean"
-                        },
-                        "abstract": {
-                          "type": "boolean"
-                        }
-                      },
-                      "required": [
-                        "name"
-                      ],
-                      "additionalProperties": false
-                    }
-                  },
-                  "literals": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "minLength": 1
-                    }
-                  },
-                  "metadata": {
-                    "type": "object",
-                    "additionalProperties": {
-                      "type": [
-                        "string",
-                        "number",
-                        "boolean"
-                      ]
-                    },
-                    "default": {}
-                  },
-                  "ext": {
-                    "type": "object",
-                    "additionalProperties": {},
-                    "default": {}
-                  }
-                },
-                "required": [
-                  "id",
-                  "kind",
-                  "name",
-                  "summary"
-                ],
-                "additionalProperties": false
-              },
-              "default": []
+                "$ref": "#/definitions/__schema1"
+              }
             },
             "relationships": {
+              "default": [],
               "type": "array",
               "items": {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                  },
-                  "kind": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "enum": [
-                          "uses",
-                          "calls",
-                          "reads",
-                          "writes",
-                          "reads-writes",
-                          "publishes",
-                          "subscribes",
-                          "depends-on",
-                          "implements",
-                          "extends",
-                          "association",
-                          "aggregation",
-                          "composition",
-                          "deployed-on"
-                        ]
-                      },
-                      {
-                        "$ref": "#/definitions/PoneyDocument/properties/model/properties/entities/items/properties/kind/anyOf/1"
-                      }
-                    ]
-                  },
-                  "source": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                  },
-                  "target": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                  },
-                  "label": {
-                    "type": "string"
-                  },
-                  "description": {
-                    "type": "string"
-                  },
-                  "protocol": {
-                    "type": "string"
-                  },
-                  "data": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                    },
-                    "default": []
-                  },
-                  "multiplicity": {
-                    "type": "object",
-                    "properties": {
-                      "source": {
-                        "type": "string",
-                        "pattern": "^(\\d+|\\*)(\\.\\.(\\d+|\\*))?$"
-                      },
-                      "target": {
-                        "$ref": "#/definitions/PoneyDocument/properties/model/properties/relationships/items/properties/multiplicity/properties/source"
-                      }
-                    },
-                    "additionalProperties": false
-                  },
-                  "metadata": {
-                    "$ref": "#/definitions/PoneyDocument/properties/model/properties/entities/items/properties/metadata",
-                    "default": {}
-                  },
-                  "ext": {
-                    "$ref": "#/definitions/PoneyDocument/properties/model/properties/entities/items/properties/ext",
-                    "default": {}
-                  }
-                },
-                "required": [
-                  "id",
-                  "kind",
-                  "source",
-                  "target",
-                  "label"
-                ],
-                "additionalProperties": false
-              },
-              "default": []
+                "$ref": "#/definitions/__schema7"
+              }
             },
             "dataTypes": {
+              "default": [],
               "type": "array",
               "items": {
                 "type": "object",
                 "properties": {
                   "id": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema0"
                   },
                   "kind": {
                     "type": "string",
@@ -390,6 +131,7 @@
                     "type": "string"
                   },
                   "fields": {
+                    "default": [],
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -404,22 +146,22 @@
                           "type": "string"
                         },
                         "primaryKey": {
-                          "type": "boolean",
-                          "default": false
+                          "default": false,
+                          "type": "boolean"
                         },
                         "nullable": {
-                          "type": "boolean",
-                          "default": false
+                          "default": false,
+                          "type": "boolean"
                         },
                         "unique": {
-                          "type": "boolean",
-                          "default": false
+                          "default": false,
+                          "type": "boolean"
                         },
                         "references": {
                           "type": "object",
                           "properties": {
                             "dataType": {
-                              "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                              "$ref": "#/definitions/__schema0"
                             },
                             "field": {
                               "type": "string"
@@ -437,25 +179,36 @@
                         "type"
                       ],
                       "additionalProperties": false
-                    },
-                    "default": []
+                    }
                   },
                   "ownedBy": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "allOf": [
+                      {
+                        "$ref": "#/definitions/__schema0"
+                      }
+                    ]
                   },
                   "storedIn": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "allOf": [
+                      {
+                        "$ref": "#/definitions/__schema0"
+                      }
+                    ]
                   },
                   "sourceRefs": {
+                    "default": [],
                     "type": "array",
                     "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/model/properties/entities/items/properties/sourceRefs/items"
-                    },
-                    "default": []
+                      "$ref": "#/definitions/__schema3"
+                    }
                   },
                   "ext": {
-                    "$ref": "#/definitions/PoneyDocument/properties/model/properties/entities/items/properties/ext",
-                    "default": {}
+                    "default": {},
+                    "allOf": [
+                      {
+                        "$ref": "#/definitions/__schema6"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -465,34 +218,28 @@
                   "summary"
                 ],
                 "additionalProperties": false
-              },
-              "default": []
+              }
             },
             "dataRelations": {
+              "default": [],
               "type": "array",
               "items": {
                 "type": "object",
                 "properties": {
                   "id": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema0"
                   },
                   "from": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema0"
                   },
                   "to": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema0"
                   },
                   "fromCardinality": {
-                    "type": "string",
-                    "enum": [
-                      "exactly-one",
-                      "zero-or-one",
-                      "one-or-many",
-                      "zero-or-many"
-                    ]
+                    "$ref": "#/definitions/__schema9"
                   },
                   "toCardinality": {
-                    "$ref": "#/definitions/PoneyDocument/properties/model/properties/dataRelations/items/properties/fromCardinality"
+                    "$ref": "#/definitions/__schema9"
                   },
                   "label": {
                     "type": "string"
@@ -501,8 +248,8 @@
                     "type": "string"
                   },
                   "logical": {
-                    "type": "boolean",
-                    "default": false
+                    "default": false,
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -514,29 +261,29 @@
                   "label"
                 ],
                 "additionalProperties": false
-              },
-              "default": []
+              }
             },
             "dataFlows": {
+              "default": [],
               "type": "array",
               "items": {
                 "type": "object",
                 "properties": {
                   "id": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema0"
                   },
                   "source": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema0"
                   },
                   "target": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema0"
                   },
                   "data": {
+                    "minItems": 1,
                     "type": "array",
                     "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                    },
-                    "minItems": 1
+                      "$ref": "#/definitions/__schema0"
+                    }
                   },
                   "label": {
                     "type": "string"
@@ -545,7 +292,11 @@
                     "type": "string"
                   },
                   "via": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "allOf": [
+                      {
+                        "$ref": "#/definitions/__schema0"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -556,13 +307,13 @@
                   "label"
                 ],
                 "additionalProperties": false
-              },
-              "default": []
+              }
             },
             "behaviors": {
+              "default": [],
               "type": "array",
               "items": {
-                "anyOf": [
+                "oneOf": [
                   {
                     "type": "object",
                     "properties": {
@@ -571,7 +322,7 @@
                         "const": "interaction"
                       },
                       "id": {
-                        "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                        "$ref": "#/definitions/__schema0"
                       },
                       "name": {
                         "type": "string"
@@ -583,128 +334,18 @@
                         "type": "string"
                       },
                       "participants": {
+                        "minItems": 2,
                         "type": "array",
                         "items": {
-                          "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                        },
-                        "minItems": 2
+                          "$ref": "#/definitions/__schema0"
+                        }
                       },
                       "steps": {
+                        "minItems": 1,
                         "type": "array",
                         "items": {
-                          "anyOf": [
-                            {
-                              "type": "object",
-                              "properties": {
-                                "type": {
-                                  "type": "string",
-                                  "const": "message"
-                                },
-                                "id": {
-                                  "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                                },
-                                "kind": {
-                                  "type": "string",
-                                  "enum": [
-                                    "call",
-                                    "return",
-                                    "async",
-                                    "self"
-                                  ]
-                                },
-                                "from": {
-                                  "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                                },
-                                "to": {
-                                  "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                                },
-                                "label": {
-                                  "type": "string"
-                                },
-                                "description": {
-                                  "type": "string"
-                                },
-                                "relationship": {
-                                  "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                                },
-                                "data": {
-                                  "type": "array",
-                                  "items": {
-                                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                                  },
-                                  "default": []
-                                }
-                              },
-                              "required": [
-                                "type",
-                                "id",
-                                "kind",
-                                "from",
-                                "to",
-                                "label"
-                              ],
-                              "additionalProperties": false
-                            },
-                            {
-                              "type": "object",
-                              "properties": {
-                                "type": {
-                                  "type": "string",
-                                  "const": "fragment"
-                                },
-                                "id": {
-                                  "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                                },
-                                "kind": {
-                                  "type": "string",
-                                  "enum": [
-                                    "alt",
-                                    "opt",
-                                    "loop",
-                                    "par",
-                                    "break",
-                                    "critical"
-                                  ]
-                                },
-                                "label": {
-                                  "type": "string"
-                                },
-                                "branches": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "object",
-                                    "properties": {
-                                      "guard": {
-                                        "type": "string"
-                                      },
-                                      "steps": {
-                                        "type": "array",
-                                        "items": {
-                                          "$ref": "#/definitions/PoneyDocument/properties/model/properties/behaviors/items/anyOf/0/properties/steps/items"
-                                        }
-                                      }
-                                    },
-                                    "required": [
-                                      "guard",
-                                      "steps"
-                                    ],
-                                    "additionalProperties": false
-                                  },
-                                  "minItems": 1
-                                }
-                              },
-                              "required": [
-                                "type",
-                                "id",
-                                "kind",
-                                "label",
-                                "branches"
-                              ],
-                              "additionalProperties": false
-                            }
-                          ]
-                        },
-                        "minItems": 1
+                          "$ref": "#/definitions/__schema10"
+                        }
                       }
                     },
                     "required": [
@@ -725,7 +366,7 @@
                         "const": "activity"
                       },
                       "id": {
-                        "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                        "$ref": "#/definitions/__schema0"
                       },
                       "name": {
                         "type": "string"
@@ -737,77 +378,18 @@
                         "type": "string"
                       },
                       "nodes": {
+                        "minItems": 2,
                         "type": "array",
                         "items": {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                            },
-                            "kind": {
-                              "type": "string",
-                              "enum": [
-                                "initial",
-                                "final",
-                                "action",
-                                "decision",
-                                "merge",
-                                "fork",
-                                "join"
-                              ]
-                            },
-                            "label": {
-                              "type": "string"
-                            },
-                            "description": {
-                              "type": "string"
-                            },
-                            "performedBy": {
-                              "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                            },
-                            "outcome": {
-                              "type": "string",
-                              "enum": [
-                                "success",
-                                "failure"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "kind",
-                            "label"
-                          ],
-                          "additionalProperties": false
-                        },
-                        "minItems": 2
+                          "$ref": "#/definitions/__schema12"
+                        }
                       },
                       "flows": {
+                        "minItems": 1,
                         "type": "array",
                         "items": {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                            },
-                            "from": {
-                              "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                            },
-                            "to": {
-                              "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                            },
-                            "guard": {
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "from",
-                            "to"
-                          ],
-                          "additionalProperties": false
-                        },
-                        "minItems": 1
+                          "$ref": "#/definitions/__schema13"
+                        }
                       }
                     },
                     "required": [
@@ -828,7 +410,7 @@
                         "const": "state-machine"
                       },
                       "id": {
-                        "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                        "$ref": "#/definitions/__schema0"
                       },
                       "name": {
                         "type": "string"
@@ -840,116 +422,39 @@
                         "type": "string"
                       },
                       "subject": {
-                        "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                        "allOf": [
+                          {
+                            "$ref": "#/definitions/__schema0"
+                          }
+                        ]
                       },
                       "owner": {
-                        "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                        "allOf": [
+                          {
+                            "$ref": "#/definitions/__schema0"
+                          }
+                        ]
                       },
                       "enumeration": {
-                        "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                        "allOf": [
+                          {
+                            "$ref": "#/definitions/__schema0"
+                          }
+                        ]
                       },
                       "states": {
+                        "minItems": 2,
                         "type": "array",
                         "items": {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                            },
-                            "kind": {
-                              "type": "string",
-                              "enum": [
-                                "initial",
-                                "state",
-                                "final",
-                                "choice"
-                              ]
-                            },
-                            "name": {
-                              "type": "string"
-                            },
-                            "description": {
-                              "type": "string"
-                            },
-                            "parent": {
-                              "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                            },
-                            "entryActions": {
-                              "type": "array",
-                              "items": {
-                                "type": "string"
-                              },
-                              "default": []
-                            },
-                            "exitActions": {
-                              "type": "array",
-                              "items": {
-                                "type": "string"
-                              },
-                              "default": []
-                            },
-                            "outcome": {
-                              "type": "string",
-                              "enum": [
-                                "success",
-                                "failure",
-                                "neutral"
-                              ],
-                              "default": "neutral"
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "kind",
-                            "name"
-                          ],
-                          "additionalProperties": false
-                        },
-                        "minItems": 2
+                          "$ref": "#/definitions/__schema14"
+                        }
                       },
                       "transitions": {
+                        "minItems": 1,
                         "type": "array",
                         "items": {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                            },
-                            "from": {
-                              "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                            },
-                            "to": {
-                              "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                            },
-                            "event": {
-                              "type": "string"
-                            },
-                            "guard": {
-                              "type": "string"
-                            },
-                            "actions": {
-                              "type": "array",
-                              "items": {
-                                "type": "string"
-                              },
-                              "default": []
-                            },
-                            "description": {
-                              "type": "string"
-                            },
-                            "triggeredBy": {
-                              "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "from",
-                            "to",
-                            "event"
-                          ],
-                          "additionalProperties": false
-                        },
-                        "minItems": 1
+                          "$ref": "#/definitions/__schema15"
+                        }
                       }
                     },
                     "required": [
@@ -970,7 +475,7 @@
                         "const": "timeline"
                       },
                       "id": {
-                        "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                        "$ref": "#/definitions/__schema0"
                       },
                       "name": {
                         "type": "string"
@@ -985,14 +490,15 @@
                         "type": "string"
                       },
                       "scale": {
+                        "default": "linear",
                         "type": "string",
                         "enum": [
                           "linear",
                           "ordinal"
-                        ],
-                        "default": "linear"
+                        ]
                       },
                       "ticks": {
+                        "default": [],
                         "type": "array",
                         "items": {
                           "type": "object",
@@ -1010,88 +516,14 @@
                             "label"
                           ],
                           "additionalProperties": false
-                        },
-                        "default": []
+                        }
                       },
                       "items": {
+                        "minItems": 1,
                         "type": "array",
                         "items": {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                            },
-                            "label": {
-                              "type": "string",
-                              "minLength": 1
-                            },
-                            "start": {
-                              "type": "number"
-                            },
-                            "end": {
-                              "type": "number"
-                            },
-                            "ongoing": {
-                              "type": "boolean"
-                            },
-                            "events": {
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "at": {
-                                    "type": "number"
-                                  },
-                                  "label": {
-                                    "type": "string",
-                                    "minLength": 1
-                                  },
-                                  "state": {
-                                    "type": "string",
-                                    "enum": [
-                                      "new",
-                                      "changed",
-                                      "removed"
-                                    ]
-                                  },
-                                  "walkthrough": {
-                                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                                  },
-                                  "scene": {
-                                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                                  }
-                                },
-                                "required": [
-                                  "at"
-                                ],
-                                "additionalProperties": false
-                              },
-                              "default": []
-                            },
-                            "parent": {
-                              "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                            },
-                            "source": {
-                              "type": "string"
-                            },
-                            "entity": {
-                              "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                            },
-                            "milestone": {
-                              "type": "string"
-                            },
-                            "description": {
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "label",
-                            "start"
-                          ],
-                          "additionalProperties": false
-                        },
-                        "minItems": 1
+                          "$ref": "#/definitions/__schema16"
+                        }
                       }
                     },
                     "required": [
@@ -1104,16 +536,16 @@
                     "additionalProperties": false
                   }
                 ]
-              },
-              "default": []
+              }
             },
             "useCases": {
+              "default": [],
               "type": "array",
               "items": {
                 "type": "object",
                 "properties": {
                   "id": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema0"
                   },
                   "name": {
                     "type": "string"
@@ -1125,43 +557,47 @@
                     "type": "string"
                   },
                   "actors": {
+                    "minItems": 1,
                     "type": "array",
                     "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                    },
-                    "minItems": 1
+                      "$ref": "#/definitions/__schema0"
+                    }
                   },
                   "supporting": {
+                    "default": [],
                     "type": "array",
                     "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                    },
-                    "default": []
+                      "$ref": "#/definitions/__schema0"
+                    }
                   },
                   "realizedBy": {
+                    "default": [],
                     "type": "array",
                     "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                    },
-                    "default": []
+                      "$ref": "#/definitions/__schema0"
+                    }
                   },
                   "behaviors": {
+                    "default": [],
                     "type": "array",
                     "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                    },
-                    "default": []
+                      "$ref": "#/definitions/__schema0"
+                    }
                   },
                   "includes": {
+                    "default": [],
                     "type": "array",
                     "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                    },
-                    "default": []
+                      "$ref": "#/definitions/__schema0"
+                    }
                   },
                   "ext": {
-                    "$ref": "#/definitions/PoneyDocument/properties/model/properties/entities/items/properties/ext",
-                    "default": {}
+                    "default": {},
+                    "allOf": [
+                      {
+                        "$ref": "#/definitions/__schema6"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -1172,175 +608,63 @@
                   "actors"
                 ],
                 "additionalProperties": false
-              },
-              "default": []
+              }
             }
           },
-          "additionalProperties": false,
-          "default": {}
+          "additionalProperties": false
         },
         "views": {
+          "default": [],
           "type": "array",
           "items": {
-            "anyOf": [
+            "oneOf": [
               {
                 "type": "object",
                 "properties": {
                   "id": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema0"
                   },
                   "title": {
-                    "type": "string"
+                    "$ref": "#/definitions/__schema17"
                   },
                   "description": {
-                    "type": "string"
+                    "$ref": "#/definitions/__schema18"
                   },
                   "category": {
-                    "type": "string",
-                    "minLength": 1
+                    "$ref": "#/definitions/__schema19"
                   },
                   "positions": {
-                    "type": "object",
-                    "additionalProperties": {
-                      "type": "object",
-                      "properties": {
-                        "x": {
-                          "type": "number"
-                        },
-                        "y": {
-                          "type": "number"
-                        }
-                      },
-                      "required": [
-                        "x",
-                        "y"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "default": {}
+                    "$ref": "#/definitions/__schema20"
                   },
                   "scope": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema21"
                   },
                   "notes": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "minLength": 1
-                    },
-                    "default": []
+                    "$ref": "#/definitions/__schema22"
                   },
                   "legend": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "tone": {
-                          "anyOf": [
-                            {
-                              "type": "string",
-                              "enum": [
-                                "lapis",
-                                "malachite",
-                                "ochre",
-                                "umber",
-                                "tyrian",
-                                "slate",
-                                "accent",
-                                "verdigris"
-                              ]
-                            },
-                            {
-                              "type": "string",
-                              "pattern": "^#[0-9a-fA-F]{6}$"
-                            }
-                          ]
-                        },
-                        "label": {
-                          "type": "string",
-                          "minLength": 1
-                        }
-                      },
-                      "required": [
-                        "tone",
-                        "label"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "default": []
+                    "$ref": "#/definitions/__schema23"
                   },
                   "ext": {
-                    "$ref": "#/definitions/PoneyDocument/properties/model/properties/entities/items/properties/ext",
-                    "default": {}
+                    "$ref": "#/definitions/__schema25"
                   },
                   "type": {
-                    "type": "string",
-                    "const": "architecture"
+                    "$ref": "#/definitions/__schema26"
                   },
                   "entities": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                    },
-                    "minItems": 1
+                    "$ref": "#/definitions/__schema27"
                   },
                   "relationships": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                    }
+                    "$ref": "#/definitions/__schema28"
                   },
                   "groups": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                        },
-                        "label": {
-                          "type": "string"
-                        },
-                        "description": {
-                          "type": "string"
-                        },
-                        "members": {
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                          }
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "label",
-                        "members"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "default": []
+                    "$ref": "#/definitions/__schema29"
                   },
                   "collapsed": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                    },
-                    "default": []
+                    "$ref": "#/definitions/__schema31"
                   },
                   "layout": {
-                    "type": "object",
-                    "properties": {
-                      "direction": {
-                        "type": "string",
-                        "enum": [
-                          "right",
-                          "down"
-                        ],
-                        "default": "right"
-                      }
-                    },
-                    "additionalProperties": false,
-                    "default": {}
+                    "$ref": "#/definitions/__schema32"
                   }
                 },
                 "required": [
@@ -1357,142 +681,61 @@
                 "type": "object",
                 "properties": {
                   "id": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema0"
                   },
                   "title": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/title"
+                    "$ref": "#/definitions/__schema17"
                   },
                   "description": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/description"
+                    "$ref": "#/definitions/__schema18"
                   },
                   "category": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/category"
+                    "$ref": "#/definitions/__schema19"
                   },
                   "positions": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
+                    "$ref": "#/definitions/__schema20"
                   },
                   "scope": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                    "$ref": "#/definitions/__schema21"
                   },
                   "notes": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                    "$ref": "#/definitions/__schema22"
                   },
                   "legend": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
+                    "$ref": "#/definitions/__schema23"
                   },
                   "ext": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
+                    "$ref": "#/definitions/__schema25"
                   },
                   "type": {
-                    "type": "string",
-                    "const": "map"
+                    "$ref": "#/definitions/__schema34"
                   },
                   "entities": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                    },
-                    "minItems": 1
+                    "$ref": "#/definitions/__schema35"
                   },
                   "relationships": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                    }
+                    "$ref": "#/definitions/__schema36"
                   },
                   "passThrough": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                    },
-                    "default": []
+                    "$ref": "#/definitions/__schema37"
                   },
                   "collapsed": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                    },
-                    "default": []
+                    "$ref": "#/definitions/__schema38"
                   },
                   "lanes": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                        },
-                        "label": {
-                          "type": "string"
-                        },
-                        "description": {
-                          "type": "string"
-                        },
-                        "members": {
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                          }
-                        },
-                        "boundary": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "label",
-                        "members"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "default": []
+                    "$ref": "#/definitions/__schema39"
                   },
                   "groups": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/groups/items"
-                    },
-                    "default": []
+                    "$ref": "#/definitions/__schema40"
                   },
                   "steps": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                    },
-                    "default": []
+                    "$ref": "#/definitions/__schema41"
                   },
                   "details": {
-                    "type": "object",
-                    "additionalProperties": {
-                      "type": "array",
-                      "items": {
-                        "type": "string",
-                        "minLength": 1
-                      }
-                    },
-                    "propertyNames": {
-                      "pattern": "^[a-z0-9][a-z0-9-_.]*$"
-                    },
-                    "default": {}
+                    "$ref": "#/definitions/__schema42"
                   },
                   "layout": {
-                    "type": "object",
-                    "properties": {
-                      "direction": {
-                        "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/layout/properties/direction",
-                        "default": "right"
-                      },
-                      "lines": {
-                        "type": "string",
-                        "enum": [
-                          "curved",
-                          "orthogonal"
-                        ],
-                        "default": "curved"
-                      }
-                    },
-                    "additionalProperties": false,
-                    "default": {}
+                    "$ref": "#/definitions/__schema43"
                   }
                 },
                 "required": [
@@ -1509,38 +752,37 @@
                 "type": "object",
                 "properties": {
                   "id": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema0"
                   },
                   "title": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/title"
+                    "$ref": "#/definitions/__schema17"
                   },
                   "description": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/description"
+                    "$ref": "#/definitions/__schema18"
                   },
                   "category": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/category"
+                    "$ref": "#/definitions/__schema19"
                   },
                   "positions": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
+                    "$ref": "#/definitions/__schema20"
                   },
                   "scope": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                    "$ref": "#/definitions/__schema21"
                   },
                   "notes": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                    "$ref": "#/definitions/__schema22"
                   },
                   "legend": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
+                    "$ref": "#/definitions/__schema23"
                   },
                   "ext": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
+                    "$ref": "#/definitions/__schema25"
                   },
                   "type": {
-                    "type": "string",
-                    "const": "sequence"
+                    "$ref": "#/definitions/__schema44"
                   },
                   "interaction": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema0"
                   }
                 },
                 "required": [
@@ -1557,46 +799,40 @@
                 "type": "object",
                 "properties": {
                   "id": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema0"
                   },
                   "title": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/title"
+                    "$ref": "#/definitions/__schema17"
                   },
                   "description": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/description"
+                    "$ref": "#/definitions/__schema18"
                   },
                   "category": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/category"
+                    "$ref": "#/definitions/__schema19"
                   },
                   "positions": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
+                    "$ref": "#/definitions/__schema20"
                   },
                   "scope": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                    "$ref": "#/definitions/__schema21"
                   },
                   "notes": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                    "$ref": "#/definitions/__schema22"
                   },
                   "legend": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
+                    "$ref": "#/definitions/__schema23"
                   },
                   "ext": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
+                    "$ref": "#/definitions/__schema25"
                   },
                   "type": {
-                    "type": "string",
-                    "const": "dataflow"
+                    "$ref": "#/definitions/__schema45"
                   },
                   "flows": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                    },
-                    "minItems": 1
+                    "$ref": "#/definitions/__schema46"
                   },
                   "showControlFlow": {
-                    "type": "boolean",
-                    "default": true
+                    "$ref": "#/definitions/__schema47"
                   }
                 },
                 "required": [
@@ -1613,42 +849,40 @@
                 "type": "object",
                 "properties": {
                   "id": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema0"
                   },
                   "title": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/title"
+                    "$ref": "#/definitions/__schema17"
                   },
                   "description": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/description"
+                    "$ref": "#/definitions/__schema18"
                   },
                   "category": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/category"
+                    "$ref": "#/definitions/__schema19"
                   },
                   "positions": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
+                    "$ref": "#/definitions/__schema20"
                   },
                   "scope": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                    "$ref": "#/definitions/__schema21"
                   },
                   "notes": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                    "$ref": "#/definitions/__schema22"
                   },
                   "legend": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
+                    "$ref": "#/definitions/__schema23"
                   },
                   "ext": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
+                    "$ref": "#/definitions/__schema25"
                   },
                   "type": {
-                    "type": "string",
-                    "const": "activity"
+                    "$ref": "#/definitions/__schema48"
                   },
                   "activity": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema0"
                   },
                   "swimlanes": {
-                    "type": "boolean",
-                    "default": true
+                    "$ref": "#/definitions/__schema49"
                   }
                 },
                 "required": [
@@ -1665,51 +899,43 @@
                 "type": "object",
                 "properties": {
                   "id": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema0"
                   },
                   "title": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/title"
+                    "$ref": "#/definitions/__schema17"
                   },
                   "description": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/description"
+                    "$ref": "#/definitions/__schema18"
                   },
                   "category": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/category"
+                    "$ref": "#/definitions/__schema19"
                   },
                   "positions": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
+                    "$ref": "#/definitions/__schema20"
                   },
                   "scope": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                    "$ref": "#/definitions/__schema21"
                   },
                   "notes": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                    "$ref": "#/definitions/__schema22"
                   },
                   "legend": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
+                    "$ref": "#/definitions/__schema23"
                   },
                   "ext": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
+                    "$ref": "#/definitions/__schema25"
                   },
                   "type": {
-                    "type": "string",
-                    "const": "erd"
+                    "$ref": "#/definitions/__schema50"
                   },
                   "dataTypes": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                    },
-                    "minItems": 1
+                    "$ref": "#/definitions/__schema51"
                   },
                   "groupByStore": {
-                    "type": "boolean",
-                    "default": true
+                    "$ref": "#/definitions/__schema52"
                   },
                   "fieldLimit": {
-                    "type": "integer",
-                    "exclusiveMinimum": 0,
-                    "default": 6
+                    "$ref": "#/definitions/__schema53"
                   }
                 },
                 "required": [
@@ -1726,38 +952,37 @@
                 "type": "object",
                 "properties": {
                   "id": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema0"
                   },
                   "title": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/title"
+                    "$ref": "#/definitions/__schema17"
                   },
                   "description": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/description"
+                    "$ref": "#/definitions/__schema18"
                   },
                   "category": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/category"
+                    "$ref": "#/definitions/__schema19"
                   },
                   "positions": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
+                    "$ref": "#/definitions/__schema20"
                   },
                   "scope": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                    "$ref": "#/definitions/__schema21"
                   },
                   "notes": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                    "$ref": "#/definitions/__schema22"
                   },
                   "legend": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
+                    "$ref": "#/definitions/__schema23"
                   },
                   "ext": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
+                    "$ref": "#/definitions/__schema25"
                   },
                   "type": {
-                    "type": "string",
-                    "const": "state"
+                    "$ref": "#/definitions/__schema54"
                   },
                   "stateMachine": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema0"
                   }
                 },
                 "required": [
@@ -1774,42 +999,37 @@
                 "type": "object",
                 "properties": {
                   "id": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema0"
                   },
                   "title": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/title"
+                    "$ref": "#/definitions/__schema17"
                   },
                   "description": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/description"
+                    "$ref": "#/definitions/__schema18"
                   },
                   "category": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/category"
+                    "$ref": "#/definitions/__schema19"
                   },
                   "positions": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
+                    "$ref": "#/definitions/__schema20"
                   },
                   "scope": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                    "$ref": "#/definitions/__schema21"
                   },
                   "notes": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                    "$ref": "#/definitions/__schema22"
                   },
                   "legend": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
+                    "$ref": "#/definitions/__schema23"
                   },
                   "ext": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
+                    "$ref": "#/definitions/__schema25"
                   },
                   "type": {
-                    "type": "string",
-                    "const": "usecase"
+                    "$ref": "#/definitions/__schema55"
                   },
                   "useCases": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                    },
-                    "minItems": 1
+                    "$ref": "#/definitions/__schema56"
                   }
                 },
                 "required": [
@@ -1826,55 +1046,43 @@
                 "type": "object",
                 "properties": {
                   "id": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema0"
                   },
                   "title": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/title"
+                    "$ref": "#/definitions/__schema17"
                   },
                   "description": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/description"
+                    "$ref": "#/definitions/__schema18"
                   },
                   "category": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/category"
+                    "$ref": "#/definitions/__schema19"
                   },
                   "positions": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
+                    "$ref": "#/definitions/__schema20"
                   },
                   "scope": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                    "$ref": "#/definitions/__schema21"
                   },
                   "notes": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                    "$ref": "#/definitions/__schema22"
                   },
                   "legend": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
+                    "$ref": "#/definitions/__schema23"
                   },
                   "ext": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
+                    "$ref": "#/definitions/__schema25"
                   },
                   "type": {
-                    "type": "string",
-                    "const": "dependency"
+                    "$ref": "#/definitions/__schema57"
                   },
                   "entities": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                    },
-                    "minItems": 1
+                    "$ref": "#/definitions/__schema58"
                   },
                   "relationships": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                    }
+                    "$ref": "#/definitions/__schema59"
                   },
                   "layers": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/groups/items"
-                    },
-                    "minItems": 1
+                    "$ref": "#/definitions/__schema60"
                   }
                 },
                 "required": [
@@ -1892,66 +1100,46 @@
                 "type": "object",
                 "properties": {
                   "id": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema0"
                   },
                   "title": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/title"
+                    "$ref": "#/definitions/__schema17"
                   },
                   "description": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/description"
+                    "$ref": "#/definitions/__schema18"
                   },
                   "category": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/category"
+                    "$ref": "#/definitions/__schema19"
                   },
                   "positions": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
+                    "$ref": "#/definitions/__schema20"
                   },
                   "scope": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                    "$ref": "#/definitions/__schema21"
                   },
                   "notes": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                    "$ref": "#/definitions/__schema22"
                   },
                   "legend": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
+                    "$ref": "#/definitions/__schema23"
                   },
                   "ext": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
+                    "$ref": "#/definitions/__schema25"
                   },
                   "type": {
-                    "type": "string",
-                    "const": "class"
+                    "$ref": "#/definitions/__schema61"
                   },
                   "entities": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                    },
-                    "minItems": 1
+                    "$ref": "#/definitions/__schema62"
                   },
                   "relationships": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                    }
+                    "$ref": "#/definitions/__schema63"
                   },
                   "showMembers": {
-                    "type": "boolean",
-                    "default": true
+                    "$ref": "#/definitions/__schema64"
                   },
                   "members": {
-                    "type": "object",
-                    "additionalProperties": {
-                      "type": "array",
-                      "items": {
-                        "type": "string",
-                        "minLength": 1
-                      }
-                    },
-                    "propertyNames": {
-                      "pattern": "^[a-z0-9][a-z0-9-_.]*$"
-                    },
-                    "default": {}
+                    "$ref": "#/definitions/__schema65"
                   }
                 },
                 "required": [
@@ -1968,38 +1156,38 @@
                 "type": "object",
                 "properties": {
                   "id": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema0"
                   },
                   "title": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/title"
+                    "$ref": "#/definitions/__schema17"
                   },
                   "description": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/description"
+                    "$ref": "#/definitions/__schema18"
                   },
                   "category": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/category"
+                    "$ref": "#/definitions/__schema19"
                   },
                   "positions": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
+                    "$ref": "#/definitions/__schema20"
                   },
                   "scope": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                    "$ref": "#/definitions/__schema21"
                   },
                   "notes": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                    "$ref": "#/definitions/__schema22"
                   },
                   "legend": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
+                    "$ref": "#/definitions/__schema23"
                   },
                   "ext": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
+                    "$ref": "#/definitions/__schema25"
                   },
                   "type": {
                     "type": "string",
                     "const": "timeline"
                   },
                   "timeline": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema0"
                   },
                   "axis": {
                     "type": "string"
@@ -2019,80 +1207,84 @@
                 "type": "object",
                 "properties": {
                   "id": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema0"
                   },
                   "title": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/title"
+                    "$ref": "#/definitions/__schema17"
                   },
                   "description": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/description"
+                    "$ref": "#/definitions/__schema18"
                   },
                   "category": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/category"
+                    "$ref": "#/definitions/__schema19"
                   },
                   "positions": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
+                    "$ref": "#/definitions/__schema20"
                   },
                   "scope": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                    "$ref": "#/definitions/__schema21"
                   },
                   "notes": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                    "$ref": "#/definitions/__schema22"
                   },
                   "legend": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
+                    "$ref": "#/definitions/__schema23"
                   },
                   "ext": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
+                    "$ref": "#/definitions/__schema25"
                   },
                   "type": {
                     "type": "string",
                     "const": "deployment"
                   },
                   "nodes": {
+                    "minItems": 1,
                     "type": "array",
                     "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                    },
-                    "minItems": 1
+                      "$ref": "#/definitions/__schema0"
+                    }
                   },
                   "entities": {
                     "type": "array",
                     "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                      "$ref": "#/definitions/__schema0"
                     }
                   },
                   "relationships": {
                     "type": "array",
                     "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                      "$ref": "#/definitions/__schema0"
                     }
                   },
                   "collapsed": {
+                    "default": [],
                     "type": "array",
                     "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                    },
-                    "default": []
+                      "$ref": "#/definitions/__schema0"
+                    }
                   },
                   "layout": {
+                    "default": {},
                     "type": "object",
                     "properties": {
                       "direction": {
-                        "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/layout/properties/direction",
-                        "default": "right"
+                        "default": "right",
+                        "allOf": [
+                          {
+                            "$ref": "#/definitions/__schema33"
+                          }
+                        ]
                       },
                       "lines": {
+                        "default": "orthogonal",
                         "type": "string",
                         "enum": [
                           "curved",
                           "orthogonal"
-                        ],
-                        "default": "orthogonal"
+                        ]
                       }
                     },
-                    "additionalProperties": false,
-                    "default": {}
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -2109,31 +1301,31 @@
                 "type": "object",
                 "properties": {
                   "id": {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema0"
                   },
                   "title": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/title"
+                    "$ref": "#/definitions/__schema17"
                   },
                   "description": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/description"
+                    "$ref": "#/definitions/__schema18"
                   },
                   "category": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/category"
+                    "$ref": "#/definitions/__schema19"
                   },
                   "positions": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
+                    "$ref": "#/definitions/__schema20"
                   },
                   "scope": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
+                    "$ref": "#/definitions/__schema21"
                   },
                   "notes": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
+                    "$ref": "#/definitions/__schema22"
                   },
                   "legend": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
+                    "$ref": "#/definitions/__schema23"
                   },
                   "ext": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
+                    "$ref": "#/definitions/__schema25"
                   },
                   "type": {
                     "type": "string",
@@ -2144,11 +1336,11 @@
                     "pattern": "^[a-z][a-z0-9-]*\\/[a-z][a-z0-9-]*$"
                   },
                   "entities": {
+                    "default": [],
                     "type": "array",
                     "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                    },
-                    "default": []
+                      "$ref": "#/definitions/__schema0"
+                    }
                   },
                   "data": {}
                 },
@@ -2158,13 +1350,13 @@
                   "description",
                   "category",
                   "type",
-                  "extension"
+                  "extension",
+                  "data"
                 ],
                 "additionalProperties": false
               }
             ]
-          },
-          "default": []
+          }
         },
         "walkthroughs": {
           "type": "array",
@@ -2172,15 +1364,15 @@
             "type": "object",
             "properties": {
               "id": {
-                "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                "$ref": "#/definitions/__schema0"
               },
               "kind": {
+                "default": "change",
                 "type": "string",
                 "enum": [
                   "change",
                   "tour"
-                ],
-                "default": "change"
+                ]
               },
               "title": {
                 "type": "string"
@@ -2214,21 +1406,23 @@
                   },
                   "files": {
                     "type": "integer",
-                    "minimum": 0
+                    "minimum": 0,
+                    "maximum": 9007199254740991
                   },
                   "added": {
                     "type": "integer",
-                    "minimum": 0
+                    "minimum": 0,
+                    "maximum": 9007199254740991
                   },
                   "removed": {
                     "type": "integer",
-                    "minimum": 0
+                    "minimum": 0,
+                    "maximum": 9007199254740991
                   }
                 },
                 "required": [
                   "kind"
-                ],
-                "additionalProperties": false
+                ]
               },
               "story": {
                 "type": "object",
@@ -2251,507 +1445,10 @@
               "overview": {
                 "anyOf": [
                   {
-                    "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                    "$ref": "#/definitions/__schema0"
                   },
                   {
-                    "anyOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                          },
-                          "title": {
-                            "type": "string"
-                          },
-                          "description": {
-                            "type": "string",
-                            "default": ""
-                          },
-                          "category": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/category",
-                            "default": "walkthrough"
-                          },
-                          "positions": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
-                          },
-                          "scope": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
-                          },
-                          "notes": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
-                          },
-                          "legend": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
-                          },
-                          "ext": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
-                          },
-                          "type": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/1/properties/type"
-                          },
-                          "entities": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/1/properties/entities"
-                          },
-                          "relationships": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/1/properties/relationships"
-                          },
-                          "passThrough": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/1/properties/passThrough"
-                          },
-                          "collapsed": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/1/properties/collapsed"
-                          },
-                          "lanes": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/1/properties/lanes"
-                          },
-                          "groups": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/1/properties/groups"
-                          },
-                          "steps": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/1/properties/steps"
-                          },
-                          "details": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/1/properties/details"
-                          },
-                          "layout": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/1/properties/layout"
-                          }
-                        },
-                        "required": [
-                          "type",
-                          "entities"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/id"
-                          },
-                          "title": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/title"
-                          },
-                          "description": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/description"
-                          },
-                          "category": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/category"
-                          },
-                          "positions": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
-                          },
-                          "scope": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
-                          },
-                          "notes": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
-                          },
-                          "legend": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
-                          },
-                          "ext": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
-                          },
-                          "type": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/2/properties/type"
-                          },
-                          "interaction": {
-                            "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                          }
-                        },
-                        "required": [
-                          "type",
-                          "interaction"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/id"
-                          },
-                          "title": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/title"
-                          },
-                          "description": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/description"
-                          },
-                          "category": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/category"
-                          },
-                          "positions": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
-                          },
-                          "scope": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
-                          },
-                          "notes": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
-                          },
-                          "legend": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
-                          },
-                          "ext": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
-                          },
-                          "type": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/6/properties/type"
-                          },
-                          "stateMachine": {
-                            "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                          }
-                        },
-                        "required": [
-                          "type",
-                          "stateMachine"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/id"
-                          },
-                          "title": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/title"
-                          },
-                          "description": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/description"
-                          },
-                          "category": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/category"
-                          },
-                          "positions": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
-                          },
-                          "scope": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
-                          },
-                          "notes": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
-                          },
-                          "legend": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
-                          },
-                          "ext": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
-                          },
-                          "type": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/4/properties/type"
-                          },
-                          "activity": {
-                            "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                          },
-                          "swimlanes": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/4/properties/swimlanes"
-                          }
-                        },
-                        "required": [
-                          "type",
-                          "activity"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/id"
-                          },
-                          "title": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/title"
-                          },
-                          "description": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/description"
-                          },
-                          "category": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/category"
-                          },
-                          "positions": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
-                          },
-                          "scope": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
-                          },
-                          "notes": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
-                          },
-                          "legend": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
-                          },
-                          "ext": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
-                          },
-                          "type": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/type"
-                          },
-                          "entities": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/entities"
-                          },
-                          "relationships": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/relationships"
-                          },
-                          "groups": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/groups"
-                          },
-                          "collapsed": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/collapsed"
-                          },
-                          "layout": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/layout"
-                          }
-                        },
-                        "required": [
-                          "type",
-                          "entities"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/id"
-                          },
-                          "title": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/title"
-                          },
-                          "description": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/description"
-                          },
-                          "category": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/category"
-                          },
-                          "positions": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
-                          },
-                          "scope": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
-                          },
-                          "notes": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
-                          },
-                          "legend": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
-                          },
-                          "ext": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
-                          },
-                          "type": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/3/properties/type"
-                          },
-                          "flows": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/3/properties/flows"
-                          },
-                          "showControlFlow": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/3/properties/showControlFlow"
-                          }
-                        },
-                        "required": [
-                          "type",
-                          "flows"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/id"
-                          },
-                          "title": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/title"
-                          },
-                          "description": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/description"
-                          },
-                          "category": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/category"
-                          },
-                          "positions": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
-                          },
-                          "scope": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
-                          },
-                          "notes": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
-                          },
-                          "legend": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
-                          },
-                          "ext": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
-                          },
-                          "type": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/5/properties/type"
-                          },
-                          "dataTypes": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/5/properties/dataTypes"
-                          },
-                          "groupByStore": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/5/properties/groupByStore"
-                          },
-                          "fieldLimit": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/5/properties/fieldLimit"
-                          }
-                        },
-                        "required": [
-                          "type",
-                          "dataTypes"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/id"
-                          },
-                          "title": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/title"
-                          },
-                          "description": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/description"
-                          },
-                          "category": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/category"
-                          },
-                          "positions": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
-                          },
-                          "scope": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
-                          },
-                          "notes": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
-                          },
-                          "legend": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
-                          },
-                          "ext": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
-                          },
-                          "type": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/7/properties/type"
-                          },
-                          "useCases": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/7/properties/useCases"
-                          }
-                        },
-                        "required": [
-                          "type",
-                          "useCases"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/id"
-                          },
-                          "title": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/title"
-                          },
-                          "description": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/description"
-                          },
-                          "category": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/category"
-                          },
-                          "positions": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
-                          },
-                          "scope": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
-                          },
-                          "notes": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
-                          },
-                          "legend": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
-                          },
-                          "ext": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
-                          },
-                          "type": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/8/properties/type"
-                          },
-                          "entities": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/8/properties/entities"
-                          },
-                          "relationships": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/8/properties/relationships"
-                          },
-                          "layers": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/8/properties/layers"
-                          }
-                        },
-                        "required": [
-                          "type",
-                          "entities",
-                          "layers"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/id"
-                          },
-                          "title": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/title"
-                          },
-                          "description": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/description"
-                          },
-                          "category": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1/anyOf/0/properties/category"
-                          },
-                          "positions": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/positions"
-                          },
-                          "scope": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/scope"
-                          },
-                          "notes": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/notes"
-                          },
-                          "legend": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend"
-                          },
-                          "ext": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/ext"
-                          },
-                          "type": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/9/properties/type"
-                          },
-                          "entities": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/9/properties/entities"
-                          },
-                          "relationships": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/9/properties/relationships"
-                          },
-                          "showMembers": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/9/properties/showMembers"
-                          },
-                          "members": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/9/properties/members"
-                          }
-                        },
-                        "required": [
-                          "type",
-                          "entities"
-                        ],
-                        "additionalProperties": false
-                      }
-                    ]
+                    "$ref": "#/definitions/__schema66"
                   }
                 ]
               },
@@ -2759,13 +1456,10 @@
                 "type": "object",
                 "properties": {
                   "risk": {
-                    "type": "string",
-                    "enum": [
-                      "look",
-                      "routine"
-                    ]
+                    "$ref": "#/definitions/__schema71"
                   },
                   "facts": {
+                    "default": [],
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -2782,10 +1476,10 @@
                         "value"
                       ],
                       "additionalProperties": false
-                    },
-                    "default": []
+                    }
                   },
                   "findings": {
+                    "default": [],
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -2794,38 +1488,40 @@
                           "type": "string"
                         },
                         "severity": {
+                          "default": "risk",
                           "type": "string",
                           "enum": [
                             "risk",
                             "note"
-                          ],
-                          "default": "risk"
+                          ]
                         },
                         "scene": {
-                          "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                          "allOf": [
+                            {
+                              "$ref": "#/definitions/__schema0"
+                            }
+                          ]
                         }
                       },
                       "required": [
                         "text"
                       ],
                       "additionalProperties": false
-                    },
-                    "default": []
+                    }
                   }
                 },
                 "required": [
                   "risk"
-                ],
-                "additionalProperties": false
+                ]
               },
               "marks": {
+                "default": [],
                 "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
                     "ref": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z]+:[a-z0-9][a-z0-9-_.:#]*$"
+                      "$ref": "#/definitions/__schema72"
                     },
                     "state": {
                       "type": "string",
@@ -2844,36 +1540,37 @@
                     "state"
                   ],
                   "additionalProperties": false
-                },
-                "default": []
+                }
               },
               "removed": {
+                "default": {},
                 "type": "object",
                 "properties": {
                   "entities": {
+                    "default": [],
                     "type": "array",
                     "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/model/properties/entities/items"
-                    },
-                    "default": []
+                      "$ref": "#/definitions/__schema1"
+                    }
                   },
                   "relationships": {
+                    "default": [],
                     "type": "array",
                     "items": {
-                      "$ref": "#/definitions/PoneyDocument/properties/model/properties/relationships/items"
-                    },
-                    "default": []
+                      "$ref": "#/definitions/__schema7"
+                    }
                   },
                   "transitions": {
+                    "default": [],
                     "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
                         "stateMachine": {
-                          "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
+                          "$ref": "#/definitions/__schema0"
                         },
                         "transition": {
-                          "$ref": "#/definitions/PoneyDocument/properties/model/properties/behaviors/items/anyOf/2/properties/transitions/items"
+                          "$ref": "#/definitions/__schema15"
                         }
                       },
                       "required": [
@@ -2881,312 +1578,16 @@
                         "transition"
                       ],
                       "additionalProperties": false
-                    },
-                    "default": []
+                    }
                   }
-                },
-                "additionalProperties": false,
-                "default": {}
+                }
               },
               "scenes": {
+                "minItems": 1,
                 "type": "array",
                 "items": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                    },
-                    "title": {
-                      "type": "string"
-                    },
-                    "text": {
-                      "type": "string"
-                    },
-                    "risk": {
-                      "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/verdict/properties/risk",
-                      "default": "routine"
-                    },
-                    "view": {
-                      "anyOf": [
-                        {
-                          "$ref": "#/definitions/PoneyDocument/properties/project/properties/id"
-                        },
-                        {
-                          "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/overview/anyOf/1"
-                        }
-                      ]
-                    },
-                    "focus": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/marks/items/properties/ref"
-                      },
-                      "default": []
-                    },
-                    "callouts": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "target": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/marks/items/properties/ref"
-                          },
-                          "text": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "target",
-                          "text"
-                        ],
-                        "additionalProperties": false
-                      },
-                      "default": []
-                    },
-                    "cases": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "when": {
-                            "type": "string"
-                          },
-                          "then": {
-                            "type": "string"
-                          },
-                          "note": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "when",
-                          "then"
-                        ],
-                        "additionalProperties": false
-                      },
-                      "default": []
-                    },
-                    "proof": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "text": {
-                            "type": "string"
-                          },
-                          "source": {
-                            "type": "string"
-                          },
-                          "test": {
-                            "type": "string"
-                          },
-                          "repository": {
-                            "type": "string"
-                          },
-                          "missing": {
-                            "type": "boolean",
-                            "default": false
-                          }
-                        },
-                        "required": [
-                          "text"
-                        ],
-                        "additionalProperties": false
-                      },
-                      "default": []
-                    },
-                    "question": {
-                      "type": "string"
-                    },
-                    "questions": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      },
-                      "default": []
-                    },
-                    "code": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "path": {
-                            "type": "string"
-                          },
-                          "repository": {
-                            "type": "string"
-                          },
-                          "title": {
-                            "type": "string"
-                          },
-                          "hunks": {
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "header": {
-                                  "type": "string"
-                                },
-                                "lines": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "object",
-                                    "properties": {
-                                      "kind": {
-                                        "type": "string",
-                                        "enum": [
-                                          "add",
-                                          "del",
-                                          "ctx"
-                                        ]
-                                      },
-                                      "old": {
-                                        "type": "integer",
-                                        "exclusiveMinimum": 0
-                                      },
-                                      "new": {
-                                        "type": "integer",
-                                        "exclusiveMinimum": 0
-                                      },
-                                      "text": {
-                                        "type": "string"
-                                      }
-                                    },
-                                    "required": [
-                                      "kind",
-                                      "text"
-                                    ],
-                                    "additionalProperties": false
-                                  },
-                                  "minItems": 1
-                                }
-                              },
-                              "required": [
-                                "lines"
-                              ],
-                              "additionalProperties": false
-                            },
-                            "minItems": 1
-                          },
-                          "start": {
-                            "type": "integer",
-                            "exclusiveMinimum": 0
-                          },
-                          "text": {
-                            "type": "string"
-                          },
-                          "notes": {
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "line": {
-                                  "type": "integer",
-                                  "exclusiveMinimum": 0
-                                },
-                                "text": {
-                                  "type": "string"
-                                }
-                              },
-                              "required": [
-                                "line",
-                                "text"
-                              ],
-                              "additionalProperties": false
-                            },
-                            "default": []
-                          }
-                        },
-                        "required": [
-                          "path"
-                        ],
-                        "additionalProperties": false
-                      },
-                      "default": []
-                    },
-                    "trace": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "ref": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/marks/items/properties/ref"
-                          },
-                          "caption": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "ref"
-                        ],
-                        "additionalProperties": false
-                      },
-                      "default": []
-                    },
-                    "effects": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "target": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/marks/items/properties/ref"
-                          },
-                          "as": {
-                            "type": "string",
-                            "enum": [
-                              "flow",
-                              "attention",
-                              "hot-path",
-                              "slow",
-                              "failing",
-                              "blocked"
-                            ]
-                          },
-                          "tone": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend/items/properties/tone"
-                          }
-                        },
-                        "required": [
-                          "target",
-                          "as"
-                        ],
-                        "additionalProperties": false
-                      },
-                      "default": []
-                    },
-                    "badges": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "target": {
-                            "$ref": "#/definitions/PoneyDocument/properties/walkthroughs/items/properties/marks/items/properties/ref"
-                          },
-                          "text": {
-                            "type": "string",
-                            "minLength": 1
-                          },
-                          "tone": {
-                            "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend/items/properties/tone"
-                          }
-                        },
-                        "required": [
-                          "target",
-                          "text"
-                        ],
-                        "additionalProperties": false
-                      },
-                      "default": []
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "title",
-                    "text"
-                  ],
-                  "additionalProperties": false
-                },
-                "minItems": 1
+                  "$ref": "#/definitions/__schema73"
+                }
               }
             },
             "required": [
@@ -3197,132 +1598,9 @@
               "scenes"
             ],
             "additionalProperties": false
-          },
-          "default": []
+          }
         },
         "presentation": {
-          "type": "object",
-          "properties": {
-            "kinds": {
-              "type": "object",
-              "additionalProperties": {
-                "type": "object",
-                "properties": {
-                  "shape": {
-                    "type": "string",
-                    "enum": [
-                      "card",
-                      "cylinder",
-                      "person",
-                      "stack",
-                      "frame",
-                      "chip"
-                    ]
-                  },
-                  "tone": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend/items/properties/tone"
-                  },
-                  "icon": {
-                    "type": "string"
-                  },
-                  "label": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "shape",
-                  "tone",
-                  "icon",
-                  "label"
-                ],
-                "additionalProperties": false
-              }
-            },
-            "relationships": {
-              "type": "object",
-              "additionalProperties": {
-                "type": "object",
-                "properties": {
-                  "pattern": {
-                    "type": "string",
-                    "enum": [
-                      "solid",
-                      "dashed",
-                      "dotted"
-                    ]
-                  },
-                  "head": {
-                    "type": "string",
-                    "enum": [
-                      "arrow",
-                      "open-arrow",
-                      "none",
-                      "triangle"
-                    ]
-                  }
-                },
-                "required": [
-                  "pattern",
-                  "head"
-                ],
-                "additionalProperties": false
-              }
-            },
-            "elements": {
-              "type": "object",
-              "additionalProperties": {
-                "type": "object",
-                "properties": {
-                  "tone": {
-                    "$ref": "#/definitions/PoneyDocument/properties/views/items/anyOf/0/properties/legend/items/properties/tone"
-                  },
-                  "icon": {
-                    "type": "string"
-                  },
-                  "width": {
-                    "type": "number",
-                    "exclusiveMinimum": 0
-                  },
-                  "height": {
-                    "type": "number",
-                    "exclusiveMinimum": 0
-                  },
-                  "emphasis": {
-                    "type": "boolean"
-                  },
-                  "badge": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "line": {
-                    "type": "string",
-                    "enum": [
-                      "solid",
-                      "dashed",
-                      "dotted"
-                    ]
-                  }
-                },
-                "additionalProperties": false
-              },
-              "default": {}
-            },
-            "views": {
-              "type": "object",
-              "additionalProperties": {
-                "type": "object",
-                "additionalProperties": {
-                  "$ref": "#/definitions/PoneyDocument/properties/presentation/properties/elements/additionalProperties"
-                }
-              },
-              "default": {}
-            }
-          },
-          "required": [
-            "kinds",
-            "relationships"
-          ],
-          "additionalProperties": false,
           "default": {
             "kinds": {
               "person": {
@@ -3488,13 +1766,2171 @@
             },
             "elements": {},
             "views": {}
-          }
+          },
+          "type": "object",
+          "properties": {
+            "kinds": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "shape": {
+                    "type": "string",
+                    "enum": [
+                      "card",
+                      "cylinder",
+                      "person",
+                      "stack",
+                      "frame",
+                      "chip"
+                    ]
+                  },
+                  "tone": {
+                    "$ref": "#/definitions/__schema24"
+                  },
+                  "icon": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "shape",
+                  "tone",
+                  "icon",
+                  "label"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "relationships": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "pattern": {
+                    "type": "string",
+                    "enum": [
+                      "solid",
+                      "dashed",
+                      "dotted"
+                    ]
+                  },
+                  "head": {
+                    "type": "string",
+                    "enum": [
+                      "arrow",
+                      "open-arrow",
+                      "none",
+                      "triangle"
+                    ]
+                  }
+                },
+                "required": [
+                  "pattern",
+                  "head"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "elements": {
+              "default": {},
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "$ref": "#/definitions/__schema83"
+              }
+            },
+            "views": {
+              "default": {},
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "$ref": "#/definitions/__schema83"
+                }
+              }
+            }
+          },
+          "required": [
+            "kinds",
+            "relationships"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
         "poneyVersion",
         "project"
       ],
+      "additionalProperties": false
+    },
+    "__schema0": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-_.]*$"
+    },
+    "__schema1": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/__schema0"
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "person",
+                "system",
+                "web-app",
+                "mobile-app",
+                "desktop-app",
+                "service",
+                "gateway",
+                "database",
+                "cache",
+                "message-broker",
+                "external",
+                "component",
+                "interface",
+                "library",
+                "class",
+                "enumeration",
+                "deployment-node"
+              ]
+            },
+            {
+              "$ref": "#/definitions/__schema2"
+            }
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "parent": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/__schema0"
+            }
+          ]
+        },
+        "repository": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/__schema0"
+            }
+          ]
+        },
+        "technology": {
+          "type": "string"
+        },
+        "tags": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sourceRefs": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/__schema3"
+          }
+        },
+        "abstract": {
+          "type": "boolean"
+        },
+        "attributes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "type": {
+                "type": "string"
+              },
+              "visibility": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/__schema4"
+                  }
+                ]
+              },
+              "static": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "parameters": {
+                "type": "string"
+              },
+              "returns": {
+                "type": "string"
+              },
+              "visibility": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/__schema4"
+                  }
+                ]
+              },
+              "static": {
+                "type": "boolean"
+              },
+              "abstract": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "literals": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "metadata": {
+          "default": {},
+          "allOf": [
+            {
+              "$ref": "#/definitions/__schema5"
+            }
+          ]
+        },
+        "ext": {
+          "default": {},
+          "allOf": [
+            {
+              "$ref": "#/definitions/__schema6"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "summary"
+      ],
+      "additionalProperties": false
+    },
+    "__schema2": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*\\/[a-z][a-z0-9-]*$"
+    },
+    "__schema3": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "symbol": {
+          "type": "string"
+        },
+        "repository": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "__schema4": {
+      "type": "string",
+      "enum": [
+        "public",
+        "protected",
+        "private",
+        "package"
+      ]
+    },
+    "__schema5": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean"
+        ]
+      }
+    },
+    "__schema6": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {}
+    },
+    "__schema7": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/__schema0"
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "uses",
+                "calls",
+                "reads",
+                "writes",
+                "reads-writes",
+                "publishes",
+                "subscribes",
+                "depends-on",
+                "implements",
+                "extends",
+                "association",
+                "aggregation",
+                "composition",
+                "deployed-on"
+              ]
+            },
+            {
+              "$ref": "#/definitions/__schema2"
+            }
+          ]
+        },
+        "source": {
+          "$ref": "#/definitions/__schema0"
+        },
+        "target": {
+          "$ref": "#/definitions/__schema0"
+        },
+        "label": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "protocol": {
+          "type": "string"
+        },
+        "data": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/__schema0"
+          }
+        },
+        "multiplicity": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/__schema8"
+                }
+              ]
+            },
+            "target": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/__schema8"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "metadata": {
+          "default": {},
+          "allOf": [
+            {
+              "$ref": "#/definitions/__schema5"
+            }
+          ]
+        },
+        "ext": {
+          "default": {},
+          "allOf": [
+            {
+              "$ref": "#/definitions/__schema6"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "source",
+        "target",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "__schema8": {
+      "type": "string",
+      "pattern": "^(\\d+|\\*)(\\.\\.(\\d+|\\*))?$"
+    },
+    "__schema9": {
+      "type": "string",
+      "enum": [
+        "exactly-one",
+        "zero-or-one",
+        "one-or-many",
+        "zero-or-many"
+      ]
+    },
+    "__schema10": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "message"
+            },
+            "id": {
+              "$ref": "#/definitions/__schema0"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "call",
+                "return",
+                "async",
+                "self"
+              ]
+            },
+            "from": {
+              "$ref": "#/definitions/__schema0"
+            },
+            "to": {
+              "$ref": "#/definitions/__schema0"
+            },
+            "label": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "relationship": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/__schema0"
+                }
+              ]
+            },
+            "data": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/__schema0"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "kind",
+            "from",
+            "to",
+            "label"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "fragment"
+            },
+            "id": {
+              "$ref": "#/definitions/__schema0"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "alt",
+                "opt",
+                "loop",
+                "par",
+                "break",
+                "critical"
+              ]
+            },
+            "label": {
+              "type": "string"
+            },
+            "branches": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/__schema11"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "kind",
+            "label",
+            "branches"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "__schema11": {
+      "type": "object",
+      "properties": {
+        "guard": {
+          "type": "string"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/__schema10"
+          }
+        }
+      },
+      "required": [
+        "guard",
+        "steps"
+      ],
+      "additionalProperties": false
+    },
+    "__schema12": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/__schema0"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "initial",
+            "final",
+            "action",
+            "decision",
+            "merge",
+            "fork",
+            "join"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "performedBy": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/__schema0"
+            }
+          ]
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "success",
+            "failure"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "__schema13": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/__schema0"
+        },
+        "from": {
+          "$ref": "#/definitions/__schema0"
+        },
+        "to": {
+          "$ref": "#/definitions/__schema0"
+        },
+        "guard": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "from",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "__schema14": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/__schema0"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "initial",
+            "state",
+            "final",
+            "choice"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "parent": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/__schema0"
+            }
+          ]
+        },
+        "entryActions": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "exitActions": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "outcome": {
+          "default": "neutral",
+          "type": "string",
+          "enum": [
+            "success",
+            "failure",
+            "neutral"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "__schema15": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/__schema0"
+        },
+        "from": {
+          "$ref": "#/definitions/__schema0"
+        },
+        "to": {
+          "$ref": "#/definitions/__schema0"
+        },
+        "event": {
+          "type": "string"
+        },
+        "guard": {
+          "type": "string"
+        },
+        "actions": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "description": {
+          "type": "string"
+        },
+        "triggeredBy": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/__schema0"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "from",
+        "to",
+        "event"
+      ],
+      "additionalProperties": false
+    },
+    "__schema16": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/__schema0"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "start": {
+          "type": "number"
+        },
+        "end": {
+          "type": "number"
+        },
+        "ongoing": {
+          "type": "boolean"
+        },
+        "events": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "number"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "new",
+                  "changed",
+                  "removed"
+                ]
+              },
+              "walkthrough": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/__schema0"
+                  }
+                ]
+              },
+              "scene": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/__schema0"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "at"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "parent": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/__schema0"
+            }
+          ]
+        },
+        "source": {
+          "type": "string"
+        },
+        "entity": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/__schema0"
+            }
+          ]
+        },
+        "milestone": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "start"
+      ],
+      "additionalProperties": false
+    },
+    "__schema17": {
+      "type": "string"
+    },
+    "__schema18": {
+      "type": "string"
+    },
+    "__schema19": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema20": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "__schema21": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/__schema0"
+        }
+      ]
+    },
+    "__schema22": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "__schema23": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tone": {
+            "$ref": "#/definitions/__schema24"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "tone",
+          "label"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "__schema24": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "lapis",
+            "malachite",
+            "ochre",
+            "umber",
+            "tyrian",
+            "slate",
+            "accent",
+            "verdigris"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        }
+      ]
+    },
+    "__schema25": {
+      "default": {},
+      "allOf": [
+        {
+          "$ref": "#/definitions/__schema6"
+        }
+      ]
+    },
+    "__schema26": {
+      "type": "string",
+      "const": "architecture"
+    },
+    "__schema27": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/__schema0"
+      }
+    },
+    "__schema28": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/__schema0"
+      }
+    },
+    "__schema29": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/__schema30"
+      }
+    },
+    "__schema30": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/__schema0"
+        },
+        "label": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/__schema0"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "members"
+      ],
+      "additionalProperties": false
+    },
+    "__schema31": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/__schema0"
+      }
+    },
+    "__schema32": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "direction": {
+          "default": "right",
+          "allOf": [
+            {
+              "$ref": "#/definitions/__schema33"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "__schema33": {
+      "type": "string",
+      "enum": [
+        "right",
+        "down"
+      ]
+    },
+    "__schema34": {
+      "type": "string",
+      "const": "map"
+    },
+    "__schema35": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/__schema0"
+      }
+    },
+    "__schema36": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/__schema0"
+      }
+    },
+    "__schema37": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/__schema0"
+      }
+    },
+    "__schema38": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/__schema0"
+      }
+    },
+    "__schema39": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/definitions/__schema0"
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/__schema0"
+            }
+          },
+          "boundary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "members"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "__schema40": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/__schema30"
+      }
+    },
+    "__schema41": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/__schema0"
+      }
+    },
+    "__schema42": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/definitions/__schema0"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "__schema43": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "direction": {
+          "default": "right",
+          "allOf": [
+            {
+              "$ref": "#/definitions/__schema33"
+            }
+          ]
+        },
+        "lines": {
+          "default": "curved",
+          "type": "string",
+          "enum": [
+            "curved",
+            "orthogonal"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "__schema44": {
+      "type": "string",
+      "const": "sequence"
+    },
+    "__schema45": {
+      "type": "string",
+      "const": "dataflow"
+    },
+    "__schema46": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/__schema0"
+      }
+    },
+    "__schema47": {
+      "default": true,
+      "type": "boolean"
+    },
+    "__schema48": {
+      "type": "string",
+      "const": "activity"
+    },
+    "__schema49": {
+      "default": true,
+      "type": "boolean"
+    },
+    "__schema50": {
+      "type": "string",
+      "const": "erd"
+    },
+    "__schema51": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/__schema0"
+      }
+    },
+    "__schema52": {
+      "default": true,
+      "type": "boolean"
+    },
+    "__schema53": {
+      "default": 6,
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "__schema54": {
+      "type": "string",
+      "const": "state"
+    },
+    "__schema55": {
+      "type": "string",
+      "const": "usecase"
+    },
+    "__schema56": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/__schema0"
+      }
+    },
+    "__schema57": {
+      "type": "string",
+      "const": "dependency"
+    },
+    "__schema58": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/__schema0"
+      }
+    },
+    "__schema59": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/__schema0"
+      }
+    },
+    "__schema60": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/__schema30"
+      }
+    },
+    "__schema61": {
+      "type": "string",
+      "const": "class"
+    },
+    "__schema62": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/__schema0"
+      }
+    },
+    "__schema63": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/__schema0"
+      }
+    },
+    "__schema64": {
+      "default": true,
+      "type": "boolean"
+    },
+    "__schema65": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/definitions/__schema0"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "__schema66": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/definitions/__schema67"
+            },
+            "title": {
+              "$ref": "#/definitions/__schema68"
+            },
+            "description": {
+              "$ref": "#/definitions/__schema69"
+            },
+            "category": {
+              "$ref": "#/definitions/__schema70"
+            },
+            "positions": {
+              "$ref": "#/definitions/__schema20"
+            },
+            "scope": {
+              "$ref": "#/definitions/__schema21"
+            },
+            "notes": {
+              "$ref": "#/definitions/__schema22"
+            },
+            "legend": {
+              "$ref": "#/definitions/__schema23"
+            },
+            "ext": {
+              "$ref": "#/definitions/__schema25"
+            },
+            "type": {
+              "$ref": "#/definitions/__schema34"
+            },
+            "entities": {
+              "$ref": "#/definitions/__schema35"
+            },
+            "relationships": {
+              "$ref": "#/definitions/__schema36"
+            },
+            "passThrough": {
+              "$ref": "#/definitions/__schema37"
+            },
+            "collapsed": {
+              "$ref": "#/definitions/__schema38"
+            },
+            "lanes": {
+              "$ref": "#/definitions/__schema39"
+            },
+            "groups": {
+              "$ref": "#/definitions/__schema40"
+            },
+            "steps": {
+              "$ref": "#/definitions/__schema41"
+            },
+            "details": {
+              "$ref": "#/definitions/__schema42"
+            },
+            "layout": {
+              "$ref": "#/definitions/__schema43"
+            }
+          },
+          "required": [
+            "type",
+            "entities"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/definitions/__schema67"
+            },
+            "title": {
+              "$ref": "#/definitions/__schema68"
+            },
+            "description": {
+              "$ref": "#/definitions/__schema69"
+            },
+            "category": {
+              "$ref": "#/definitions/__schema70"
+            },
+            "positions": {
+              "$ref": "#/definitions/__schema20"
+            },
+            "scope": {
+              "$ref": "#/definitions/__schema21"
+            },
+            "notes": {
+              "$ref": "#/definitions/__schema22"
+            },
+            "legend": {
+              "$ref": "#/definitions/__schema23"
+            },
+            "ext": {
+              "$ref": "#/definitions/__schema25"
+            },
+            "type": {
+              "$ref": "#/definitions/__schema44"
+            },
+            "interaction": {
+              "$ref": "#/definitions/__schema0"
+            }
+          },
+          "required": [
+            "type",
+            "interaction"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/definitions/__schema67"
+            },
+            "title": {
+              "$ref": "#/definitions/__schema68"
+            },
+            "description": {
+              "$ref": "#/definitions/__schema69"
+            },
+            "category": {
+              "$ref": "#/definitions/__schema70"
+            },
+            "positions": {
+              "$ref": "#/definitions/__schema20"
+            },
+            "scope": {
+              "$ref": "#/definitions/__schema21"
+            },
+            "notes": {
+              "$ref": "#/definitions/__schema22"
+            },
+            "legend": {
+              "$ref": "#/definitions/__schema23"
+            },
+            "ext": {
+              "$ref": "#/definitions/__schema25"
+            },
+            "type": {
+              "$ref": "#/definitions/__schema54"
+            },
+            "stateMachine": {
+              "$ref": "#/definitions/__schema0"
+            }
+          },
+          "required": [
+            "type",
+            "stateMachine"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/definitions/__schema67"
+            },
+            "title": {
+              "$ref": "#/definitions/__schema68"
+            },
+            "description": {
+              "$ref": "#/definitions/__schema69"
+            },
+            "category": {
+              "$ref": "#/definitions/__schema70"
+            },
+            "positions": {
+              "$ref": "#/definitions/__schema20"
+            },
+            "scope": {
+              "$ref": "#/definitions/__schema21"
+            },
+            "notes": {
+              "$ref": "#/definitions/__schema22"
+            },
+            "legend": {
+              "$ref": "#/definitions/__schema23"
+            },
+            "ext": {
+              "$ref": "#/definitions/__schema25"
+            },
+            "type": {
+              "$ref": "#/definitions/__schema48"
+            },
+            "activity": {
+              "$ref": "#/definitions/__schema0"
+            },
+            "swimlanes": {
+              "$ref": "#/definitions/__schema49"
+            }
+          },
+          "required": [
+            "type",
+            "activity"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/definitions/__schema67"
+            },
+            "title": {
+              "$ref": "#/definitions/__schema68"
+            },
+            "description": {
+              "$ref": "#/definitions/__schema69"
+            },
+            "category": {
+              "$ref": "#/definitions/__schema70"
+            },
+            "positions": {
+              "$ref": "#/definitions/__schema20"
+            },
+            "scope": {
+              "$ref": "#/definitions/__schema21"
+            },
+            "notes": {
+              "$ref": "#/definitions/__schema22"
+            },
+            "legend": {
+              "$ref": "#/definitions/__schema23"
+            },
+            "ext": {
+              "$ref": "#/definitions/__schema25"
+            },
+            "type": {
+              "$ref": "#/definitions/__schema26"
+            },
+            "entities": {
+              "$ref": "#/definitions/__schema27"
+            },
+            "relationships": {
+              "$ref": "#/definitions/__schema28"
+            },
+            "groups": {
+              "$ref": "#/definitions/__schema29"
+            },
+            "collapsed": {
+              "$ref": "#/definitions/__schema31"
+            },
+            "layout": {
+              "$ref": "#/definitions/__schema32"
+            }
+          },
+          "required": [
+            "type",
+            "entities"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/definitions/__schema67"
+            },
+            "title": {
+              "$ref": "#/definitions/__schema68"
+            },
+            "description": {
+              "$ref": "#/definitions/__schema69"
+            },
+            "category": {
+              "$ref": "#/definitions/__schema70"
+            },
+            "positions": {
+              "$ref": "#/definitions/__schema20"
+            },
+            "scope": {
+              "$ref": "#/definitions/__schema21"
+            },
+            "notes": {
+              "$ref": "#/definitions/__schema22"
+            },
+            "legend": {
+              "$ref": "#/definitions/__schema23"
+            },
+            "ext": {
+              "$ref": "#/definitions/__schema25"
+            },
+            "type": {
+              "$ref": "#/definitions/__schema45"
+            },
+            "flows": {
+              "$ref": "#/definitions/__schema46"
+            },
+            "showControlFlow": {
+              "$ref": "#/definitions/__schema47"
+            }
+          },
+          "required": [
+            "type",
+            "flows"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/definitions/__schema67"
+            },
+            "title": {
+              "$ref": "#/definitions/__schema68"
+            },
+            "description": {
+              "$ref": "#/definitions/__schema69"
+            },
+            "category": {
+              "$ref": "#/definitions/__schema70"
+            },
+            "positions": {
+              "$ref": "#/definitions/__schema20"
+            },
+            "scope": {
+              "$ref": "#/definitions/__schema21"
+            },
+            "notes": {
+              "$ref": "#/definitions/__schema22"
+            },
+            "legend": {
+              "$ref": "#/definitions/__schema23"
+            },
+            "ext": {
+              "$ref": "#/definitions/__schema25"
+            },
+            "type": {
+              "$ref": "#/definitions/__schema50"
+            },
+            "dataTypes": {
+              "$ref": "#/definitions/__schema51"
+            },
+            "groupByStore": {
+              "$ref": "#/definitions/__schema52"
+            },
+            "fieldLimit": {
+              "$ref": "#/definitions/__schema53"
+            }
+          },
+          "required": [
+            "type",
+            "dataTypes"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/definitions/__schema67"
+            },
+            "title": {
+              "$ref": "#/definitions/__schema68"
+            },
+            "description": {
+              "$ref": "#/definitions/__schema69"
+            },
+            "category": {
+              "$ref": "#/definitions/__schema70"
+            },
+            "positions": {
+              "$ref": "#/definitions/__schema20"
+            },
+            "scope": {
+              "$ref": "#/definitions/__schema21"
+            },
+            "notes": {
+              "$ref": "#/definitions/__schema22"
+            },
+            "legend": {
+              "$ref": "#/definitions/__schema23"
+            },
+            "ext": {
+              "$ref": "#/definitions/__schema25"
+            },
+            "type": {
+              "$ref": "#/definitions/__schema55"
+            },
+            "useCases": {
+              "$ref": "#/definitions/__schema56"
+            }
+          },
+          "required": [
+            "type",
+            "useCases"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/definitions/__schema67"
+            },
+            "title": {
+              "$ref": "#/definitions/__schema68"
+            },
+            "description": {
+              "$ref": "#/definitions/__schema69"
+            },
+            "category": {
+              "$ref": "#/definitions/__schema70"
+            },
+            "positions": {
+              "$ref": "#/definitions/__schema20"
+            },
+            "scope": {
+              "$ref": "#/definitions/__schema21"
+            },
+            "notes": {
+              "$ref": "#/definitions/__schema22"
+            },
+            "legend": {
+              "$ref": "#/definitions/__schema23"
+            },
+            "ext": {
+              "$ref": "#/definitions/__schema25"
+            },
+            "type": {
+              "$ref": "#/definitions/__schema57"
+            },
+            "entities": {
+              "$ref": "#/definitions/__schema58"
+            },
+            "relationships": {
+              "$ref": "#/definitions/__schema59"
+            },
+            "layers": {
+              "$ref": "#/definitions/__schema60"
+            }
+          },
+          "required": [
+            "type",
+            "entities",
+            "layers"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/definitions/__schema67"
+            },
+            "title": {
+              "$ref": "#/definitions/__schema68"
+            },
+            "description": {
+              "$ref": "#/definitions/__schema69"
+            },
+            "category": {
+              "$ref": "#/definitions/__schema70"
+            },
+            "positions": {
+              "$ref": "#/definitions/__schema20"
+            },
+            "scope": {
+              "$ref": "#/definitions/__schema21"
+            },
+            "notes": {
+              "$ref": "#/definitions/__schema22"
+            },
+            "legend": {
+              "$ref": "#/definitions/__schema23"
+            },
+            "ext": {
+              "$ref": "#/definitions/__schema25"
+            },
+            "type": {
+              "$ref": "#/definitions/__schema61"
+            },
+            "entities": {
+              "$ref": "#/definitions/__schema62"
+            },
+            "relationships": {
+              "$ref": "#/definitions/__schema63"
+            },
+            "showMembers": {
+              "$ref": "#/definitions/__schema64"
+            },
+            "members": {
+              "$ref": "#/definitions/__schema65"
+            }
+          },
+          "required": [
+            "type",
+            "entities"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "__schema67": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/__schema0"
+        }
+      ]
+    },
+    "__schema68": {
+      "type": "string"
+    },
+    "__schema69": {
+      "default": "",
+      "type": "string"
+    },
+    "__schema70": {
+      "default": "walkthrough",
+      "allOf": [
+        {
+          "$ref": "#/definitions/__schema19"
+        }
+      ]
+    },
+    "__schema71": {
+      "type": "string",
+      "enum": [
+        "look",
+        "routine"
+      ]
+    },
+    "__schema72": {
+      "type": "string",
+      "pattern": "^[a-zA-Z]+:[a-z0-9][a-z0-9-_.:#]*$"
+    },
+    "__schema73": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/__schema0"
+        },
+        "title": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "risk": {
+          "default": "routine",
+          "allOf": [
+            {
+              "$ref": "#/definitions/__schema71"
+            }
+          ]
+        },
+        "view": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/__schema0"
+            },
+            {
+              "$ref": "#/definitions/__schema66"
+            }
+          ]
+        },
+        "focus": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/__schema72"
+          }
+        },
+        "callouts": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "target": {
+                "$ref": "#/definitions/__schema72"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "target",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "cases": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "when": {
+                "type": "string"
+              },
+              "then": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "when",
+              "then"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "proof": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              },
+              "test": {
+                "type": "string"
+              },
+              "repository": {
+                "type": "string"
+              },
+              "missing": {
+                "default": false,
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "question": {
+          "type": "string"
+        },
+        "questions": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "code": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "$ref": "#/definitions/__schema74"
+              },
+              "repository": {
+                "$ref": "#/definitions/__schema75"
+              },
+              "title": {
+                "$ref": "#/definitions/__schema76"
+              },
+              "hunks": {
+                "$ref": "#/definitions/__schema77"
+              },
+              "start": {
+                "$ref": "#/definitions/__schema80"
+              },
+              "text": {
+                "$ref": "#/definitions/__schema81"
+              },
+              "notes": {
+                "$ref": "#/definitions/__schema82"
+              }
+            },
+            "required": [
+              "path"
+            ]
+          }
+        },
+        "trace": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "$ref": "#/definitions/__schema72"
+              },
+              "caption": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "ref"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "effects": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "target": {
+                "$ref": "#/definitions/__schema72"
+              },
+              "as": {
+                "type": "string",
+                "enum": [
+                  "flow",
+                  "attention",
+                  "hot-path",
+                  "slow",
+                  "failing",
+                  "blocked"
+                ]
+              },
+              "tone": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/__schema24"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "target",
+              "as"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "badges": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "target": {
+                "$ref": "#/definitions/__schema72"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              },
+              "tone": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/__schema24"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "target",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "__schema74": {
+      "type": "string"
+    },
+    "__schema75": {
+      "type": "string"
+    },
+    "__schema76": {
+      "type": "string"
+    },
+    "__schema77": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/__schema78"
+      }
+    },
+    "__schema78": {
+      "type": "object",
+      "properties": {
+        "header": {
+          "type": "string"
+        },
+        "lines": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/__schema79"
+          }
+        }
+      },
+      "required": [
+        "lines"
+      ],
+      "additionalProperties": false
+    },
+    "__schema79": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "add",
+            "del",
+            "ctx"
+          ]
+        },
+        "old": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "new": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "__schema80": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "__schema81": {
+      "type": "string"
+    },
+    "__schema82": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "line": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "line",
+          "text"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "__schema83": {
+      "type": "object",
+      "properties": {
+        "tone": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/__schema24"
+            }
+          ]
+        },
+        "icon": {
+          "type": "string"
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "emphasis": {
+          "type": "boolean"
+        },
+        "badge": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "string",
+          "enum": [
+            "solid",
+            "dashed",
+            "dotted"
+          ]
+        }
+      },
       "additionalProperties": false
     }
   },

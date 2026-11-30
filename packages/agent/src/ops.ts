@@ -3,8 +3,7 @@
  * it, render a scene, convert Mermaid. Both front ends stay thin.
  */
 import { readFileSync } from 'node:fs'
-import { zodToJsonSchema } from 'zod-to-json-schema'
-import { checkDocument, detectMermaid, formatCheck, fromMermaid, PoneyDocument, toJSON, type CheckResult } from '@hattoriai/poney-core'
+import { checkDocument, detectMermaid, documentJsonSchema, formatCheck, fromMermaid, toJSON, type CheckResult } from '@hattoriai/poney-core'
 import { ownership } from '@hattoriai/poney-ext-ownership'
 import { security } from '@hattoriai/poney-ext-security'
 import { supervision } from '@hattoriai/poney-ext-supervision'
@@ -39,8 +38,7 @@ export const example = (topic: Topic = 'change') => readFileSync(here(topic === 
 
 /** The JSON Schema of the authoring form: what an agent may write. */
 export function schema(): object {
-  // Cast: the MCP SDK brings its own copy of Zod, and TypeScript cannot compare the two copies.
-  return zodToJsonSchema(PoneyDocument as never, { name: 'PoneyDocument', target: 'jsonSchema7', $refStrategy: 'root', definitionPath: 'definitions' })
+  return documentJsonSchema()
 }
 
 export type Input = { document?: unknown; path?: string; text?: string }

@@ -73,7 +73,8 @@ export interface ValidateOptions {
  */
 export function validateDocument(input: unknown, options: ValidateOptions = {}): ValidationResult {
   // A document written for an earlier version of the format is upgraded first.
-  const parsed = PoneyDocument.safeParse(upgradeDocument(input))
+  // reportInput: a hint for a missing member needs the value Zod found.
+  const parsed = PoneyDocument.safeParse(upgradeDocument(input), { reportInput: true })
   if (!parsed.success) {
     return {
       ok: false,
@@ -98,16 +99,17 @@ function shapeIssues(issue: z.ZodIssue): ValidationIssue[] {
       severity: 'error' as const,
       hint: `Remove "${key}": this place has no such member.`,
     }))
-  return [{ path: issue.path.join('.'), message: issue.message, severity: 'error' as const, hint: shapeHint(issue) }]
+  const missing = issue.code === 'invalid_type' && issue.input === undefined
+  const message = missing ? `Missing member "${String(issue.path[issue.path.length - 1])}"` : issue.message
+  return [{ path: issue.path.join('.'), message, severity: 'error' as const, hint: shapeHint(issue) }]
 }
 
 /** A hint for a shape error, from what Zod knows. */
 function shapeHint(issue: z.ZodIssue): string | undefined {
-  const i = issue as z.ZodIssue & Record<string, unknown>
-  if (i.code === 'invalid_union_discriminator' && Array.isArray(i.options)) return `Use one of: ${(i.options as string[]).join(', ')}.`
-  if (i.code === 'invalid_enum_value' && Array.isArray(i.options)) return `Use one of: ${(i.options as string[]).join(', ')}.`
-  if (i.code === 'invalid_type' && i.received === 'undefined') return `Add "${i.path[i.path.length - 1]}".`
-  if (i.code === 'invalid_string' && /lowercase|ref/.test(i.message)) return 'Ids are lowercase letters, digits, "-", "_" and ".", e.g. "order-service".'
+  if (issue.code === 'invalid_union' && 'options' in issue && Array.isArray(issue.options)) return `Use one of: ${issue.options.join(', ')}.`
+  if (issue.code === 'invalid_value') return `Use one of: ${issue.values.join(', ')}.`
+  if (issue.code === 'invalid_type' && issue.input === undefined) return `Add "${String(issue.path[issue.path.length - 1])}".`
+  if (issue.code === 'invalid_format' && /lowercase|ref/.test(issue.message)) return 'Ids are lowercase letters, digits, "-", "_" and ".", e.g. "order-service".'
   return undefined
 }
 

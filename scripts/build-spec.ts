@@ -9,19 +9,13 @@
  */
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { zodToJsonSchema } from 'zod-to-json-schema'
-import { PoneyDocument, PONEY_VERSION, parseDocument, toJSON } from '@hattoriai/poney-core'
+import { documentJsonSchema, PONEY_VERSION, parseDocument, toJSON } from '@hattoriai/poney-core'
 import { commerce } from '@hattoriai/poney-examples'
 import { ownership } from '@hattoriai/poney-ext-ownership'
 
 const out = (path: string) => fileURLToPath(new URL(`../spec/${path}`, import.meta.url))
 
-const schema = zodToJsonSchema(PoneyDocument, {
-  name: 'PoneyDocument',
-  target: 'jsonSchema7',
-  $refStrategy: 'root',
-  definitionPath: 'definitions',
-})
+const schema = documentJsonSchema()
 const document = {
   ...schema,
   $id: `urn:poney:schema:${PONEY_VERSION}`,

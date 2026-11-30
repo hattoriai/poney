@@ -89,7 +89,7 @@ export const ArchitectureView = ViewBase.extend({
   groups: z.array(Group).default([]),
   /** Container entities shown closed; their children's edges are lifted to them. */
   collapsed: z.array(Id).default([]),
-  layout: object({ direction: Direction.default('right') }).default({}),
+  layout: object({ direction: Direction.default('right') }).prefault({}),
 })
 
 /**
@@ -128,7 +128,7 @@ export const MapView = ViewBase.extend({
     direction: Direction.default('right'),
     /** `curved`: soft curves, labels on hover. `orthogonal`: straight segments and right angles, every label shown. */
     lines: z.enum(['curved', 'orthogonal']).default('curved'),
-  }).default({}),
+  }).prefault({}),
 })
 
 export const SequenceView = ViewBase.extend({
@@ -212,7 +212,7 @@ export const DeploymentView = ViewBase.extend({
   layout: object({
     direction: Direction.default('right'),
     lines: z.enum(['curved', 'orthogonal']).default('orthogonal'),
-  }).default({}),
+  }).prefault({}),
 })
 
 /** A Gantt chart or a trace: a timeline behavior's items as bars along one axis. */
