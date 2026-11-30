@@ -6,6 +6,7 @@
 import type { LiveState } from './state'
 import type { DocumentFiles } from './files'
 import type { Message, Place } from './types'
+import type { Version } from './history'
 import type { HubRoute, LiveRead, Opened, Questions, RouteInput, RouteReply } from './protocol'
 import { hubAuthorization } from './token'
 
@@ -20,6 +21,10 @@ export interface LiveApi {
   /** `answeredInStudio`: an agent the Studio started takes the questions, so there is nothing to wait for. */
   waitForQuestions(timeoutMs: number): Promise<Questions>
   reply(text: string, extra?: Place & { inReplyTo?: number }): Promise<Message>
+  /** The versions of a document (a path; default: the shown one). */
+  versions(file?: string): Promise<{ file: string | null; versions: Version[] }>
+  /** A version of a document, by number or name; the latest without one. Undefined when there is none. */
+  version(ref?: string, file?: string): Promise<{ version: Version; document: unknown } | undefined>
 }
 
 /** The hub in this process. */
@@ -47,6 +52,13 @@ export class LocalLive implements LiveApi {
   }
   async reply(text: string, extra: Place & { inReplyTo?: number } = {}) {
     return this.state.reply(text, extra)
+  }
+  async versions(file?: string) {
+    const path = file ?? this.state.file ?? null
+    return { file: path, versions: path && this.files ? this.files.versions(path) : [] }
+  }
+  async version(ref?: string, file?: string) {
+    return this.files?.version(ref, file ?? this.state.file)
   }
 }
 
@@ -82,6 +94,17 @@ export class RemoteLive implements LiveApi {
   }
   reply(text: string, extra: Place & { inReplyTo?: number } = {}) {
     return this.call('POST /api/live/reply', { text, ...extra })
+  }
+  versions(file?: string) {
+    return this.call('GET /api/versions', file ? { file } : {})
+  }
+  async version(ref?: string, file?: string) {
+    try {
+      return await this.call('GET /api/versions/read', { ...(ref ? { version: ref } : {}), ...(file ? { file } : {}) })
+    } catch (e) {
+      if (e instanceof Error && / 404: /.test(e.message)) return undefined
+      throw e
+    }
   }
 }
 

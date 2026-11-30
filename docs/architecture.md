@@ -97,6 +97,8 @@ A project is a folder. For a file in `<folder>/docs/poney/`, the project is that
 
 **The library** (`live/library.ts`) is where Poney keeps the documents it makes: in `~/.poney/library/`, outside every repository. Each workspace has a folder there, named from its key with a short hash, so two workspaces with one name never share it. A folder's documents are its `docs/poney/` files and its library folder's files; a saved or untitled workspace lists its documents by path, wherever they are.
 
+**The history** (`live/history.ts`) keeps every version of a document in `~/.poney/library/versions/`: the whole document, its number, its author (the person, an agent, or a change to the file from outside), the time, and a name when the person gives one. Each write of a document keeps a version, also for a document in a repository; a write that changes nothing keeps none.
+
 The **agent pool** (`packages/agent/src/agents/pool.ts`) runs the agents that Studio starts: one for each project, and at most two at a time. When a project opens, its agent answers the person; an agent in another project finishes its answer in that project's conversation. Above the limit, the agent used longest ago stops, unless it works or waits for the person. Only the hub that `poney studio` starts begins the default agent by itself; a hub that an MCP server starts leaves the questions to that agent.
 
 The **session store** (`packages/agent/src/agents/sessions.ts`) keeps the default agent, its settings, and the last session of each project in `~/.poney/sessions.json`. An agent that starts again in a project continues that session (ACP `session/resume`, or `session/load` after a restart).

@@ -8,6 +8,7 @@ Every package in this repository has the same version. The format has its own ve
 
 - New documents go to Poney's library, `~/.poney/library/`, not to a folder's `docs/poney/`: **New document…**, the first document of a folder, and an agent's document. A repository gets no file that it did not ask for. Documents in `docs/poney/` stay there and work as before, and a folder lists both.
 - An untitled workspace can have documents before it has a folder.
+- Poney keeps every version of a document, in `~/.poney/library/versions/`: each save by the person, by an agent, or by a change to the file from outside, with its number, author and time. A version can have a name. `poney_read` reads a version by number or name (`version`), or lists them (`version: "list"`). The hub has `GET /api/versions`, `GET /api/versions/read` and `POST /api/versions/name`.
 
 ### Designs (format 0.4.0)
 

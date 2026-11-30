@@ -29,7 +29,7 @@ In another MCP client, use `poney-mcp` as the server command, or `npx` with the 
 | `poney_compare` | Sets a design next to what was built: a change walkthrough (what it built as planned, did not build, built without a plan, or built differently), or the code in a repository (how many planned parts have code). |
 | `poney_render` | Renders a scene or view as a PNG. Defaults to the document open in Studio. |
 | `poney_open` | Opens a document in Studio and updates connected windows. With `file`, writes to another document of the workspace, or starts a new one at that path. |
-| `poney_read` | Returns the reader’s current scene, selection, answers, notes and conversation, and the workspace's documents. Includes the document if the reader edited it. |
+| `poney_read` | Returns the reader’s current scene, selection, answers, notes and conversation, and the workspace's documents. Includes the document if the reader edited it. With `version` (a number, a name, or `"list"`), reads a version that Poney kept instead. |
 | `poney_wait` | Waits for a question from Studio and returns it with the reader’s scene and selection. |
 | `poney_reply` | Posts an answer in Studio, with an optional link to a scene. |
 | `poney_excerpt` | Copies lines from a source file into a scene’s `code` block. |
@@ -59,6 +59,10 @@ poney studio                                  # start Studio locally
 ```
 
 `poney --help` lists every command. `poney <command> --help` shows the options of one command.
+
+## Versions
+
+Poney keeps every version of a document: each save by the person, by an agent, or by a change to the file from outside. The person can give a version a name, such as "Tables, first cut". To build from a design as it was at one step, read that version: `poney_read` with `version: "Tables, first cut"` (or its number), and `file` for a document that is not shown. `version: "list"` lists them. Versions are in `~/.poney/library/versions/`, never next to the document.
 
 ## In a chat app
 

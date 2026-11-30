@@ -14,6 +14,7 @@ import { existsSync, mkdirSync, realpathSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { diskStore, type DocumentStore } from './store'
 import { libraryFolder, newDocumentPath } from './library'
+import { keepVersion, nameVersion, readVersion, versionsOf, type Version, type VersionAuthor } from './history'
 import { check } from '../ops'
 import { changeMemory, readMemory } from './memory'
 import { checkFolder } from '../agents/workspace'
@@ -155,9 +156,9 @@ export class DocumentFiles {
     readonly store: DocumentStore = diskStore,
   ) {
     state.on('document', (_rev, doc, source) => {
-      if (source === 'agent') this.save(doc)
+      if (source === 'agent') this.save(doc, 'agent')
     })
-    state.on('edited', (doc) => this.save(doc))
+    state.on('edited', (doc) => this.save(doc, 'person'))
     state.on('workspace', (w) => {
       if (w) this.openWorkspace(w)
       else this.refresh()
@@ -169,6 +170,28 @@ export class DocumentFiles {
     if (this.tied.get(root) === path) return
     this.tied.set(root, path)
     writeLast(this.tied)
+  }
+
+  /** Keeps what was just written to a document as its next version. */
+  private keep(path: string, text: string, author: VersionAuthor) {
+    keepVersion(this.store, this.store.real(path), text, author)
+  }
+
+  /** The versions of a document (default: the shown one), oldest first. */
+  versions(path = this.state.file): Version[] {
+    return path && this.store.exists(path) ? versionsOf(this.store, this.store.real(path)) : []
+  }
+
+  /** A version of a document (default: the shown one), by number or name; the latest without one. */
+  version(ref?: number | string, path = this.state.file): { version: Version; document: unknown } | undefined {
+    return path && this.store.exists(path) ? readVersion(this.store, this.store.real(path), ref) : undefined
+  }
+
+  /** Names a version of the shown document, or with an empty name, takes its name away. */
+  nameVersion(number: number, name: string): Version[] {
+    const path = this.state.file
+    if (!path || !this.store.exists(path)) throw new Error('No document is open, or it is not saved yet.')
+    return nameVersion(this.store, this.store.real(path), number, name)
   }
 
   /** The documents of a workspace, as this store holds them. */
@@ -232,7 +255,9 @@ export class DocumentFiles {
     const title = name.trim()
     if (!title) throw new Error('Give the document a name.')
     const { id, path } = newDocumentPath(libraryOf(w), title, this.store, new Set(this.documentsOf(w).map((d) => d.id)))
-    this.store.write(path, `${JSON.stringify(emptyDocument(id, title, ''), null, 2)}\n`)
+    const text = `${JSON.stringify(emptyDocument(id, title, ''), null, 2)}\n`
+    this.store.write(path, text)
+    this.keep(path, text, 'person')
     const file = this.store.real(path)
     this.adopt(file)
     this.load(file, this.state.project?.cwd)
@@ -381,7 +406,9 @@ export class DocumentFiles {
     const taken = new Set([...(space ? this.documentsOf(space) : []), ...(root ? documentsIn(root, this.store) : [])].map((d) => d.id))
     const own = (document as { project?: { id?: string } } | null)?.project?.id
     const id = own && !taken.has(own) ? own : slug(basename(target, '.poney'))
-    this.store.write(target, `${JSON.stringify(withIdentity(document, { id }), null, 2)}\n`)
+    const text = `${JSON.stringify(withIdentity(document, { id }), null, 2)}\n`
+    this.store.write(target, text)
+    this.keep(target, text, 'agent')
     this.adopt(this.store.real(target))
     this.load(this.store.real(target), root)
     return { revision: this.state.shown()?.revision }
@@ -394,6 +421,7 @@ export class DocumentFiles {
     const text = `${JSON.stringify(id ? withIdentity(doc, { id }) : doc, null, 2)}\n`
     if (this.store.read(path) === text) return 'unchanged'
     this.store.write(path, text)
+    this.keep(path, text, 'agent')
     this.refresh()
     return 'saved'
   }
@@ -555,6 +583,7 @@ export class DocumentFiles {
     const text = `${JSON.stringify(into, null, 2)}\n`
     if (this.store.exists(path) && this.store.read(path) === text) return 'unchanged'
     this.store.write(path, text)
+    this.keep(path, text, 'agent')
     // A new document of a saved workspace joins its list.
     if (w.file && !w.documents?.includes(path)) writeWorkspace({ ...w, file: w.file, documents: [...(w.documents ?? []), path] })
     return 'saved'
@@ -568,8 +597,8 @@ export class DocumentFiles {
     return invalid ? { invalid } : { document: JSON.parse(this.store.read(path)) }
   }
 
-  /** Writes the document to its file, unless it is empty or unchanged. */
-  private save(doc: unknown): void {
+  /** Writes the document to its file, unless it is empty or unchanged, and keeps it as a version by `author`. */
+  private save(doc: unknown, author: VersionAuthor = 'person'): void {
     const path = this.state.file
     if (!path || isEmpty(doc)) return
     const id = (doc as { project?: { id?: string } }).project?.id
@@ -578,7 +607,7 @@ export class DocumentFiles {
       const w = this.state.project
       if (!w || id !== w.id) return this.tie(undefined)
       this.tie(workspaceFile(w), w.id)
-      return this.save(doc)
+      return this.save(doc, author)
     }
     const first = !this.store.exists(path)
     const text = `${JSON.stringify(doc, null, 2)}\n`
@@ -592,6 +621,7 @@ export class DocumentFiles {
     this.refused = undefined
     this.written = text
     this.store.write(path, text)
+    this.keep(path, text, author)
     if (first) this.adopt(path)
     if (!this.watcher) {
       this.watch(path)
@@ -610,6 +640,7 @@ export class DocumentFiles {
         const { result, report } = check({ text })
         if (!result?.ok) return void this.state.put({ from: 'notice', text: `${path} changed on disk but is not a valid document: ${report.split('\n')[0]}`, tone: 'error' })
         this.written = text
+        this.keep(path, text, 'file')
         this.state.open(JSON.parse(text), 'file')
       }, 150)
     })
