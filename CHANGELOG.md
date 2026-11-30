@@ -10,6 +10,7 @@ Every package in this repository has the same version. The format has its own ve
 - A design can list the `options` it considered and did not choose, each with why and an optional view.
 - A change can name the design it builds, in `source.design`.
 - Rule R14 covers designs. A 0.3.0 document opens as 0.4.0 with nothing else changed.
+- `poney check --git` checks a design at the commit it starts from (`source.base`), unless you give another. Its excerpts must be in the files there, and so must the code of the parts it changes. The code of the parts it adds, or of a new system, is where the code will be: the check does not look for it.
 
 ## 0.6.0
 

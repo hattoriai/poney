@@ -84,7 +84,10 @@ export function check(input: Input, against: Against = {}, guidesRead?: GuidesRe
   if (result.ok && result.document && (against.repo || against.diff || named.length)) {
     try {
       const doc = result.document
-      const rev = against.rev ?? 'HEAD'
+      // A design is checked against the commit it starts from, unless the check names another.
+      const bases = [...new Set(doc.walkthroughs.flatMap((w) => (w.kind === 'design' && w.source?.base ? [w.source.base] : [])))]
+      const fromBase = against.rev === undefined && !against.diff && bases.length === 1 && doc.walkthroughs.every((w) => w.kind === 'design')
+      const rev = against.rev ?? (fromBase ? bases[0] : 'HEAD')
       const files = against.repo ? filesAt(against.repo, rev) : undefined
       const others: Record<string, FileSource> = Object.fromEntries(named.map(([id, spec]) => [id, filesAt(folderAt(spec).folder, folderAt(spec).rev)]))
       const sources = sourcesOf(files, others, doc.project.repositories.map((r) => r.id))
@@ -96,7 +99,7 @@ export function check(input: Input, against: Against = {}, guidesRead?: GuidesRe
       if (found.length) {
         result.errors.push(...found)
         result.ok = false
-      } else notes.push(`Code, sources and proof match ${[files ? files.label : against.diff ? 'the diff' : undefined, ...Object.values(others).map((o) => o.label)].filter(Boolean).join(', ')}.`)
+      } else notes.push(`${fromBase ? `The design starts from ${rev}. ` : ''}Code, sources and proof match ${[files ? files.label : against.diff ? 'the diff' : undefined, ...Object.values(others).map((o) => o.label)].filter(Boolean).join(', ')}.`)
       // A repository with no folder given is not checked: say so, and how to check it.
       for (const [id, n] of sources.missed)
         notes.push(`Not checked: ${n} reference${n > 1 ? 's' : ''} to code in the repository "${id}". Give its folder: --git ${id}=<folder> (or "repos" in poney_check).`)

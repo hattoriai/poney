@@ -14,6 +14,7 @@ import { findLanguage, LANGUAGES, languageGuide, ownGuides, repositoryGuide } fr
 const COMMANDS: Record<string, string> = {
   check: `poney check <file> [--json] [--git <repo>[@<commit, a..b, or working>]] [--git <id>=<repo>[@<commit or working>]…] [--diff <file>]
   Checks a document. With --git or --diff, also checks its code blocks against the change.
+  A design is checked at the commit it starts from (source.base), unless --git gives one.
   When the code is in several repositories, give each other one by its id in project.repositories.`,
   render: `poney render <file> [--walkthrough id] [--scene id|overview] [--view id] [--mode before|change|after] [--theme light|dark] [--format png|svg] [--out path]
   Draws a view or a walkthrough scene as a PNG or an SVG. Default: the first walkthrough's overview, as a PNG next to the file.`,

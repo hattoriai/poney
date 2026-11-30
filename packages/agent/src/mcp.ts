@@ -130,7 +130,7 @@ server.registerTool(
   {
     title: 'Check a Poney document',
     description:
-      'Validates a document and lints it for readability. Returns errors (the document is invalid) and warnings (it reads badly), each with its path and a hint for the fix, and the scenes it can render. Give `repo` (and `rev`, or `diff`) to also prove the code: in a change, every line shown is in the diff with the right number; in a tour, every excerpt is in its file at those lines; cited tests, and the files in `sourceRefs`, exist. When the code is in several repositories, give the main one as `repo` and the others in `repos`, by their id in project.repositories. Run it after every edit until there are no errors.',
+      'Validates a document and lints it for readability. Returns errors (the document is invalid) and warnings (it reads badly), each with its path and a hint for the fix, and the scenes it can render. Give `repo` (and `rev`, or `diff`) to also prove the code: in a change, every line shown is in the diff with the right number; in a tour or a design, every excerpt is in its file at those lines (a design: at its `source.base`, unless `rev` is given); cited tests, and the files in `sourceRefs`, exist, except the code a design plans. When the code is in several repositories, give the main one as `repo` and the others in `repos`, by their id in project.repositories. Run it after every edit until there are no errors.',
     inputSchema: {
       ...documentInput,
       repo: z.string().optional().describe('Path of the git repository the code is in.'),
