@@ -199,7 +199,8 @@ export class DocumentFiles {
     const found = this.version(ref)
     if (!found) throw new Error(`There is no version ${ref}.`)
     this.state.open(found.document, 'file')
-    this.save(found.document, 'person')
+    // The person chose it: an empty document (a new document's start) is saved too.
+    this.save(found.document, 'person', true)
   }
 
   /** The documents of a workspace, as this store holds them. */
@@ -605,17 +606,17 @@ export class DocumentFiles {
     return invalid ? { invalid } : { document: JSON.parse(this.store.read(path)) }
   }
 
-  /** Writes the document to its file, unless it is empty or unchanged, and keeps it as a version by `author`. */
-  private save(doc: unknown, author: VersionAuthor = 'person'): void {
+  /** Writes the document to its file, unless it is unchanged or (without `evenEmpty`) empty, and keeps it as a version by `author`. */
+  private save(doc: unknown, author: VersionAuthor = 'person', evenEmpty = false): void {
     const path = this.state.file
-    if (!path || isEmpty(doc)) return
+    if (!path || (isEmpty(doc) && !evenEmpty)) return
     const id = (doc as { project?: { id?: string } }).project?.id
     if (this.project && id !== this.project) {
       // Another project: never over this file. The agent's folder's own project goes to that folder's file.
       const w = this.state.project
       if (!w || id !== w.id) return this.tie(undefined)
       this.tie(workspaceFile(w), w.id)
-      return this.save(doc, author)
+      return this.save(doc, author, evenEmpty)
     }
     const first = !this.store.exists(path)
     const text = `${JSON.stringify(doc, null, 2)}\n`
