@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { LiveState } from './state'
 import { DocumentFiles } from './files'
 import { folderAt } from './folder'
+import { libraryFolder } from './library'
 
 const tour = JSON.parse(readFileSync(new URL('../../examples/tour.poney', import.meta.url), 'utf8'))
 let home: string
@@ -111,10 +112,14 @@ describe('a folder with several documents', () => {
     const { state, files } = hub()
     state.setWorkspace(folderAt(cwd))
     const path = files.create('Billing')
-    expect(path).toBe(join(cwd, 'docs', 'poney', 'billing-2.poney'))
+    // In Poney's library, not in the folder: the folder gets no file it did not ask for.
+    expect(path).toBe(join(libraryFolder(cwd, folderAt(cwd).name), 'billing-2.poney'))
     expect(existsSync(path)).toBe(true)
+    expect(existsSync(join(cwd, 'docs', 'poney', 'billing-2.poney'))).toBe(false)
     expect(state.file).toBe(path)
     expect(state.shown()?.document).toMatchObject({ project: { id: 'billing-2', name: 'Billing' } })
+    // The folder lists it with its own documents.
+    expect(files.documentsOf(state.workspace!).map((d) => d.id)).toContain('billing-2')
     files.close()
   })
 })

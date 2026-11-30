@@ -118,8 +118,8 @@ export const removeDocument = (path: string) => call('POST /api/workspace/docume
 export const openFile = (path: string) => wanted(() => call('POST /api/files/open', { path }))
 /** Deletes a .poney file for good. The server deletes it only when it holds the document `project`. */
 export const deleteFile = (path: string, project: string) => call('POST /api/files/delete', { path, project })
-/** Makes a new, empty document in the open folder's docs/poney/, and shows it. */
-export const newDocument = (name: string, folder?: string) => wanted(() => call('POST /api/documents/new', { name, ...(folder ? { folder } : {}) }))
+/** Makes a new, empty document of the open workspace, in Poney's library, and shows it. */
+export const newDocument = (name: string) => wanted(() => call('POST /api/documents/new', { name }))
 export const cloneRepository = (url: string) => call('POST /api/workspace/clone', { url })
 
 /** Importers and overlays, with what each would read in the project's folder. */

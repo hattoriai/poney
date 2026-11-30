@@ -4,14 +4,16 @@
  * The open document can be tied to a .poney file. Every change, from an
  * agent or from the person in the Studio, is saved to it; a change to the
  * file on disk (an agent, git pull, an editor) shows in the Studio. A folder
- * an agent works in gets its file in docs/poney/, made when there is
- * something to keep. Documents are read and written through a DocumentStore:
- * the disk, unless the hub gives another one.
+ * an agent works in gets its file in the library (see library.ts), made
+ * when there is something to keep; a document already in a folder's
+ * docs/poney/ stays there. Documents are read and written through a
+ * DocumentStore: the disk, unless the hub gives another one.
  */
 // Workspace files (.poney-workspace) and Git stay on this computer; documents go through the store.
 import { existsSync, mkdirSync, realpathSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { diskStore, type DocumentStore } from './store'
+import { libraryFolder, newDocumentPath } from './library'
 import { check } from '../ops'
 import { changeMemory, readMemory } from './memory'
 import { checkFolder } from '../agents/workspace'
@@ -48,8 +50,11 @@ export function projectOf(path: string, store: DocumentStore = diskStore): { roo
   return { root: inDocs.exec(file)?.[1] ?? repositoryOf(dirname(file)), file }
 }
 
-/** Where a folder's Poney file goes when it has none. */
-export const workspaceFile = (w: Folder) => join(w.cwd, 'docs', 'poney', `${w.id}.poney`)
+/** Where a folder's Poney file goes when it has none: the folder's place in the library. */
+export const workspaceFile = (w: Folder) => join(libraryFolder(w.cwd, w.name), `${w.id}.poney`)
+
+/** The library folder of a workspace. */
+const libraryOf = (w: Workspace) => libraryFolder(w.key, w.name)
 
 /** A document's entry in a list: its id and name, or why it is not a valid document. */
 function entryFor(path: string, store: DocumentStore): WorkspaceDocument {
@@ -73,11 +78,14 @@ export function documentsIn(cwd: string, store: DocumentStore = diskStore): Work
   return names.map((f) => entryFor(join(dir, f), store))
 }
 
-/** The documents of a workspace: a saved one's list, else its folder's docs/poney/. */
+/** The documents of a workspace: a saved one's list, else its folder's docs/poney/ and its place in the library. */
 export function documentsOf(w: Workspace, store: DocumentStore = diskStore): WorkspaceDocument[] {
-  // A saved workspace lists its documents; a document opened alone has only itself; a folder has its docs/poney/.
+  // A saved workspace lists its documents; a document opened alone has only itself; a folder has its docs/poney/, and the library.
   if (w.documents) return w.documents.map((d) => entryFor(d, store))
-  return w.folders[0] ? documentsIn(w.folders[0].cwd, store) : []
+  if (!w.folders[0]) return []
+  const dir = libraryOf(w)
+  const kept = store.list(dir).filter((f) => f.endsWith('.poney')).sort().map((f) => entryFor(join(dir, f), store))
+  return [...documentsIn(w.folders[0].cwd, store), ...kept]
 }
 
 /** The id and empty document a workspace starts with when it has no document. */
@@ -119,7 +127,7 @@ const ALONE = 'This is a document opened alone, with one document. To add docume
 /** The refusal when a workspace has several documents and none is shown. */
 function chooseOne(w: Workspace, store: DocumentStore): string {
   const list = documentsOf(w, store).map((d) => `${d.path} (${d.name})`)
-  return `Not opened: the workspace "${w.name}" has several documents, and none is shown. Give \`file\`: one of ${list.join(', ')}, or a new path in docs/poney/.`
+  return `Not opened: the workspace "${w.name}" has several documents, and none is shown. Give \`file\`: one of ${list.join(', ')}.`
 }
 
 const isEmpty = (doc: unknown) => {
@@ -214,27 +222,21 @@ export class DocumentFiles {
   }
 
   /**
-   * A new, empty document in docs/poney/ of the open workspace's first folder (or `folder`), shown at once.
+   * A new, empty document of the open workspace, in its place in the library, shown at once.
    * Its id comes from its name, and is not one another document of the workspace has.
    */
-  create(name: string, folder?: string): string {
+  create(name: string): string {
     const w = this.state.workspace
     if (!w) throw new Error('Open a workspace first.')
     if (w.key.startsWith(DOCUMENT_KEY)) throw new Error(ALONE)
-    const first = folder ? w.folders.find((f) => f.cwd === folder) : this.state.project
-    if (!first) throw new Error('Add a folder first: a new document is saved in its docs/poney/.')
     const title = name.trim()
     if (!title) throw new Error('Give the document a name.')
-    const dir = join(first.cwd, 'docs', 'poney')
-    const taken = new Set([...this.documentsOf(w), ...documentsIn(first.cwd, this.store)].map((d) => d.id))
-    const base = slug(title)
-    let id = base
-    for (let n = 2; taken.has(id) || this.store.exists(join(dir, `${id}.poney`)); n++) id = `${base}-${n}`
-    const path = join(dir, `${id}.poney`)
+    const { id, path } = newDocumentPath(libraryOf(w), title, this.store, new Set(this.documentsOf(w).map((d) => d.id)))
     this.store.write(path, `${JSON.stringify(emptyDocument(id, title, ''), null, 2)}\n`)
-    this.adopt(path)
-    this.load(path, first.cwd)
-    return path
+    const file = this.store.real(path)
+    this.adopt(file)
+    this.load(file, this.state.project?.cwd)
+    return file
   }
 
   /** Removes a document from a workspace's list (a saved or untitled one). The file stays. */
@@ -446,9 +448,9 @@ export class DocumentFiles {
     const found = this.documentsOf(w).filter((d) => this.store.exists(d.path))
     if (found.length === 1) return found[0].path
     if (found.length === 0) {
-      // An untitled workspace with no document shows none; a folder starts its own.
+      // An untitled workspace with no document shows none; a folder starts its own, in the library.
       if (isUntitled(w) || !w.folders[0]) return undefined
-      return (!w.file && tied) || join(w.folders[0].cwd, 'docs', 'poney', `${starter(w).id}.poney`)
+      return (!w.file && tied) || join(libraryOf(w), `${starter(w).id}.poney`)
     }
     return undefined
   }
@@ -486,7 +488,7 @@ export class DocumentFiles {
 
   /**
    * A project folder. The document already open stays when it belongs here,
-   * or when it has no file yet (it is saved to docs/poney/ here). Otherwise
+   * or when it has no file yet (it is saved to the workspace's place in the library). Otherwise
    * the folder's document opens (see fileOf), or an empty project that becomes
    * a file when there is something to keep, or, when the folder has several
    * documents and none was shown yet, none: the person selects one.
@@ -499,7 +501,7 @@ export class DocumentFiles {
     if (file && this.state.inWorkspace(file)) return this.refresh()
     if (open && !file && !isEmpty(open) && first) {
       const id = this.state.openProjectId ?? start.id
-      const path = join(first.cwd, 'docs', 'poney', `${id}.poney`)
+      const path = join(libraryOf(w), `${id}.poney`)
       this.tie(path, id)
       this.remember(w.key, path)
       this.save(open)

@@ -391,7 +391,7 @@ export class LiveServer {
       case 'POST /api/documents/new': {
         if (!this.files) return json(res, 400, { error: 'This hub cannot make files.' })
         const r = await input<'POST /api/documents/new'>(req)
-        return json(res, 200, { path: this.files.create(r.name ?? '', r.folder) })
+        return json(res, 200, { path: this.files.create(r.name ?? '') })
       }
       case 'POST /api/files/delete': {
         if (!this.files) return json(res, 400, { error: 'This hub cannot delete files.' })

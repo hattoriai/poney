@@ -132,7 +132,7 @@ export interface HubRoutes {
   'POST /api/workspace/folders': { body: { add?: string; remove?: string }; reply: WorkspaceInfo | null }
   'POST /api/workspace/documents/remove': { body: { path: string }; reply: Record<string, never> }
   'POST /api/files/open': { body: { path: string; document?: unknown }; reply: { path?: string; revision: number | null } }
-  'POST /api/documents/new': { body: { name: string; folder?: string }; reply: { path: string } }
+  'POST /api/documents/new': { body: { name: string }; reply: { path: string } }
   'POST /api/files/delete': { body: { path: string; project?: string }; reply: Record<string, never> }
   'GET /api/workspace/folders': { query: { path?: string }; reply: FolderListing }
   'GET /api/workspace/files': { query: { q?: string }; reply: { root?: string; files: string[] } }

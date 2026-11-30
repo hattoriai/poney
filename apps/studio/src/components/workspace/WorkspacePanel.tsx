@@ -84,13 +84,11 @@ export function WorkspacePanel({ variant = 'sidebar' }: { variant?: 'sidebar' | 
           title="Documents"
           add={{
             label: 'New document',
-            disabled: !folders.length,
-            hint: folders.length ? undefined : 'Add a folder first: a new document is saved in its docs/poney/.',
             run: () => useStudio.getState().setNewDocumentOpen(true),
           }}
         >
           {documents.length === 0 ? (
-            <Empty page={page}>{folders.length ? 'No documents yet. Make one, or ask the agent for one.' : 'Add a folder first. Then make a document, or ask the agent for one.'}</Empty>
+            <Empty page={page}>No documents yet. Make one, or ask the agent for one.</Empty>
           ) : (
             documents.map((d) => (
               <Row

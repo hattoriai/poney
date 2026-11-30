@@ -11,6 +11,7 @@ import type { OverlayResult } from '../plugins/types'
 import type { AgentStatus, Message, MessageInput, Place, StudioState, WorkspaceDocuments } from './types'
 import { withIdentity, type Folder } from './folder'
 import { folderWorkspace, type Workspace } from './workspace-file'
+import { libraryFolder } from './library'
 
 /** Answers the person's questions: an agent the Studio started. */
 export type Responder = (question: Extract<Message, { from: 'person' }>) => void
@@ -226,7 +227,7 @@ export class LiveState extends EventEmitter<Events> {
   inWorkspace(path: string): boolean {
     const w = this.space
     if (!w) return false
-    return !!w.documents?.includes(path) || w.folders.some((f) => path.startsWith(`${f.cwd}/`))
+    return !!w.documents?.includes(path) || w.folders.some((f) => path.startsWith(`${f.cwd}/`)) || path.startsWith(`${libraryFolder(w.key, w.name)}/`)
   }
 
   /**
