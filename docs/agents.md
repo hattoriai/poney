@@ -26,6 +26,7 @@ In another MCP client, use `poney-mcp` as the server command, or `npx` with the 
 | `poney_guide` | Returns the guide and a worked example for a change walkthrough (default) or a tour (`topic: "tour"`). With `language`, returns the guide for one language instead. With `repo`, adds the repository's languages and its own guide. |
 | `poney_schema` | Returns the document’s JSON Schema for structured output. |
 | `poney_check` | Reports errors and warnings with hints. Pass `repo` to check excerpts, diffs, cited tests and `sourceRefs` against the code. Set `rev` to a commit, a range (`a..b`) or `working` for uncommitted changes. A design is checked at the commit it starts from, and the code it plans is not looked for. |
+| `poney_compare` | Sets a design next to what was built: a change walkthrough (what it built as planned, did not build, built without a plan, or built differently), or the code in a repository (how many planned parts have code). |
 | `poney_render` | Renders a scene or view as a PNG. Defaults to the document open in Studio. |
 | `poney_open` | Opens a document in Studio and updates connected windows. With `file`, writes to another document of the workspace, or starts a new one at that path. |
 | `poney_read` | Returns the reader’s current scene, selection, answers, notes and conversation, and the workspace's documents. Includes the document if the reader edited it. |
@@ -45,6 +46,8 @@ poney check lockout.poney                     # validate a document
 poney check tour.poney --git .                # check excerpts and references against the code
 poney check system.poney --git . --git billing=../billing   # code in two repositories, by their ids
 poney render lockout.poney --scene states     # export one scene as a PNG
+poney compare design.poney change.poney       # did the change do what the design planned?
+poney compare design.poney --git .            # how many planned parts have code
 poney render shop.poney --view architecture --format svg   # export a view as SVG
 poney schema                                  # print the JSON Schema
 poney excerpt . src/notes/save.ts 12-40       # copy lines 12–40 into a code block

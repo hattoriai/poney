@@ -13,7 +13,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
 import { renderScenePng } from '@hattoriai/poney-render'
-import { brief, check, example, excerpt, outline, schema, type GuidesRead, type Input, type Topic } from './ops'
+import { brief, check, compare, example, excerpt, outline, schema, type GuidesRead, type Input, type Topic } from './ops'
 import { findLanguage, LANGUAGES, languageGuide, ownGuides, repositoryGuide } from './guides'
 import { attachOrStart } from './live/hub'
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
@@ -165,6 +165,26 @@ server.registerTool(
   async (args) => {
     const r = excerpt(args.repo, args.path, args.from, args.to, args.rev)
     return r.error ? text(r.error, true) : text(JSON.stringify(r.block, null, 2))
+  },
+)
+
+server.registerTool(
+  'poney_compare',
+  {
+    title: 'Compare a design with what was built',
+    description:
+      'Sets a design walkthrough next to what was built. With a change walkthrough (in the design\'s document, or in `change`), lists what the change built as planned, what it did not build, what it built that the design did not plan, and what it built differently: an error when they differ. With `repo`, counts the planned parts whose sourceRefs resolve: how much of the design has code. Give the change the same ids as the design, and `source.design` with the design\'s id.',
+    inputSchema: {
+      design: z.string().describe('Path of the document with the design, with "#<walkthrough id>" when it has more than one.'),
+      change: z.string().optional().describe('Path of the document with the change, with "#<walkthrough id>". Default: the change in the design\'s document that names it in source.design.'),
+      repo: z.string().optional().describe('Path of the git repository: count the planned parts that have code there, instead.'),
+      rev: z.string().optional().describe('With `repo`: a commit, or "working" for the files on disk. Default: HEAD.'),
+    },
+    annotations: { readOnlyHint: true },
+  },
+  async (args) => {
+    const r = compare(args.design, { change: args.change, repo: args.repo ? resolve(args.repo) : undefined, rev: args.rev })
+    return text(r.report, !r.ok)
   },
 )
 

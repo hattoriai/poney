@@ -31,7 +31,7 @@ afterAll(async () => {
 describe('poney MCP server', () => {
   it('lists its tools', async () => {
     const { tools } = await client.listTools()
-    expect(tools.map((t) => t.name).sort()).toEqual(['poney_check', 'poney_excerpt', 'poney_guide', 'poney_import', 'poney_open', 'poney_overlay', 'poney_read', 'poney_render', 'poney_reply', 'poney_schema', 'poney_wait'])
+    expect(tools.map((t) => t.name).sort()).toEqual(['poney_check', 'poney_compare', 'poney_excerpt', 'poney_guide', 'poney_import', 'poney_open', 'poney_overlay', 'poney_read', 'poney_render', 'poney_reply', 'poney_schema', 'poney_wait'])
   })
 
   it('teaches the format', async () => {

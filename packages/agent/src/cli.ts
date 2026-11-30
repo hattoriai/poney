@@ -7,7 +7,7 @@ import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { toJSON } from '@hattoriai/poney-core'
 import { renderScene, renderScenePng } from '@hattoriai/poney-render'
-import { brief, check, example, excerpt, folderAt, outline, readInput, schema } from './ops'
+import { brief, check, compare, example, excerpt, folderAt, outline, readInput, schema } from './ops'
 import { findLanguage, LANGUAGES, languageGuide, ownGuides, repositoryGuide } from './guides'
 
 /** Each command's usage, and what it does. */
@@ -16,6 +16,10 @@ const COMMANDS: Record<string, string> = {
   Checks a document. With --git or --diff, also checks its code blocks against the change.
   A design is checked at the commit it starts from (source.base), unless --git gives one.
   When the code is in several repositories, give each other one by its id in project.repositories.`,
+  compare: `poney compare <design.poney>[#id] [<change.poney>[#id]] [--git <repo>[@<commit or working>]] [--json]
+  Sets a design next to what was built. With a change (in the design's document, or another one), lists what the change built as planned,
+  what it did not build, what it built that the design did not plan, and what it built differently. Exits 1 when the change differs.
+  With --git, counts the planned parts that have code: a part has code when its sourceRefs point at files and symbols that exist.`,
   render: `poney render <file> [--walkthrough id] [--scene id|overview] [--view id] [--mode before|change|after] [--theme light|dark] [--format png|svg] [--out path]
   Draws a view or a walkthrough scene as a PNG or an SVG. Default: the first walkthrough's overview, as a PNG next to the file.`,
   brief: `poney brief [--tour] [--repo <folder>]
@@ -91,6 +95,14 @@ async function main(): Promise<number> {
       if (values.json) console.log(JSON.stringify({ ok: result?.ok ?? false, errors: result?.errors ?? [], warnings: result?.warnings ?? [] }, null, 2))
       else console.log([report, result?.ok ? outline(result) : ''].filter(Boolean).join('\n'))
       return result?.ok ? 0 : 1
+    }
+    case 'compare': {
+      if (!file) return usage()
+      const at = values.git?.[0] ? folderAt(values.git[0]) : undefined
+      const r = compare(file, { change: positionals[1], repo: at?.folder, rev: at?.rev })
+      if (values.json) console.log(JSON.stringify({ ok: r.ok, ...(r.comparison ? { comparison: r.comparison } : {}), ...(r.progress ? { progress: r.progress } : {}), ...(r.comparison || r.progress ? {} : { error: r.report }) }, null, 2))
+      else (r.ok ? console.log : console.error)(r.report)
+      return r.ok ? 0 : 1
     }
     case 'render': {
       if (!file) return usage()
