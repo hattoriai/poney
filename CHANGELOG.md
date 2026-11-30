@@ -2,7 +2,7 @@
 
 Every package in this repository has the same version. The format has its own version, in `poneyVersion` (see [spec/SPEC.md](spec/SPEC.md)).
 
-## Unreleased
+## 0.6.0
 
 ### Figures and timelines (format 0.3.0)
 
@@ -26,13 +26,6 @@ Every package in this repository has the same version. The format has its own ve
 
 - In a map or deployment view that goes down, a frame no longer has empty space at its bottom, and is wide enough for its name. A composite state is wide enough for its name and actions too.
 - A state machine reads from its start: a composite state's initial state is drawn above the states inside it, and a loop between two states puts the one listed first above.
-
-### Security
-
-- The packages use Zod 4 (4.6.7 or later), which fixes GHSA-mrhx-c7xc-m3w5: a very large collection could use all the memory during validation. An extension's schemas (facets and view data) must now be Zod 4 schemas. Documents parse to the same data as before.
-- A missing member is now `Missing member "name"`. Other shape errors use Zod 4's text.
-- `documentJsonSchema()` in `@hattoriai/poney-core` gives the JSON Schema of a document. `spec/poney.schema.json` comes from it. It accepts and rejects the same documents as before; its shared parts have generated names.
-- The Studio uses Tiptap 3.35.1, which fixes GHSA-cp6q-959q-f8rh (text with a `__proto__` key could add attributes that run code) and GHSA-j95f-988m-3j2f.
 
 ### Poney Studio
 
@@ -98,6 +91,10 @@ Every package in this repository has the same version. The format has its own ve
 
 ### Security
 
+- The packages use Zod 4 (4.6.7 or later), which fixes GHSA-mrhx-c7xc-m3w5: a very large collection could use all the memory during validation. An extension's schemas (facets and view data) must now be Zod 4 schemas. Documents parse to the same data as before.
+- A missing member is now `Missing member "name"`. Other shape errors use Zod 4's text.
+- `documentJsonSchema()` in `@hattoriai/poney-core` gives the JSON Schema of a document. `spec/poney.schema.json` comes from it. It accepts and rejects the same documents as before; its shared parts have generated names.
+- The Studio uses Tiptap 3.35.1, which fixes GHSA-cp6q-959q-f8rh (text with a `__proto__` key could add attributes that run code) and GHSA-j95f-988m-3j2f.
 - The local hub (`poney studio`, or the hub an MCP server starts) answers a program's request to `/api` only with the hub's token. Before, it accepted any request with no `Origin` header. The hub writes the token to `~/.poney/hubs/<port>.token`, which only you can read, and removes the file when it stops. The MCP server and the Studio's dev server read it. An agent that the Studio starts gets it in `PONEY_HUB_TOKEN`. Only `GET /api/live`, which says that a hub runs, needs no token.
 - A browser request to the hub's `/api` must come from the hub's own pages. The hub checks `Origin` and `Sec-Fetch-Site`, so a page on another port of `localhost` cannot use it. The hub no longer accepts pages from `http://localhost:5173`.
 - The Studio's dev server (`npm run dev`) refuses an `/api` request from a page that it did not serve. Before, it sent such requests to the hub.
