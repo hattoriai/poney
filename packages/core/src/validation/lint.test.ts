@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { commerce } from '@hattoriai/poney-examples'
+import { commerce, giftCards } from '@hattoriai/poney-examples'
 import { ownership } from '@hattoriai/poney-ext-ownership'
 import { checkDocument, formatCheck } from './lint'
 
@@ -9,6 +9,13 @@ describe('checkDocument', () => {
   it('passes the sample walkthrough with only minor warnings', () => {
     const r = checkDocument(commerce, { extensions: [ownership] })
     expect(r.ok).toBe(true)
+    expect(r.warnings.filter((w) => w.path.startsWith('walkthroughs')).map((w) => w.code)).toEqual([])
+  })
+
+  it('passes the sample design with no warnings on it', () => {
+    const r = checkDocument(giftCards, { extensions: [ownership] })
+    expect(r.ok).toBe(true)
+    expect(r.document?.walkthroughs.map((w) => w.kind)).toEqual(['design'])
     expect(r.warnings.filter((w) => w.path.startsWith('walkthroughs')).map((w) => w.code)).toEqual([])
   })
 

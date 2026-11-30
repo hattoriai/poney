@@ -34,9 +34,10 @@ registerStudioExtension(ownershipStudio)
 registerStudioExtension(securityStudio)
 registerStudioExtension(supervisionStudio)
 
-/** Nothing opens by itself: a new tab shows the start page. A reload keeps this tab's document; ?example=kestrel opens the example. */
+/** Nothing opens by itself: a new tab shows the start page. A reload keeps this tab's document; ?example=kestrel opens the example, ?example=gift-cards a design for it. */
 async function start() {
-  if (new URLSearchParams(window.location.search).get('example') === 'kestrel') await openExample()
+  const example = new URLSearchParams(window.location.search).get('example')
+  if (example === 'kestrel' || example === 'gift-cards') await openExample(example)
   else restoreLast()
   const s = useStudio.getState()
   // Nothing open: the start page, whatever view an old address names.

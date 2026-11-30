@@ -425,6 +425,7 @@ Poney JSON ─▶ parse + validate ─▶ model (canonical form)
 | `spec/SPEC.md` | This document. |
 | `spec/poney.schema.json` | JSON Schema (draft-07) of the document shape, generated from the reference implementation. |
 | `spec/examples/kestrel-commerce.poney` | A complete example: a commerce platform with twenty views (among them one from the ownership extension, a class diagram, a timeline, two state machines and a deployment diagram), a change walkthrough and a tour. |
+| `spec/examples/kestrel-gift-cards.poney` | A design for the commerce platform, as a document of its own: customers pay with a gift card. |
 | `spec/examples/walkthrough.poney` | A stand-alone walkthrough, as an agent writes one. |
 | `spec/conformance/` | Valid and invalid documents with expected results (`manifest.json`). |
 

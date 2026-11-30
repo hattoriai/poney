@@ -14,6 +14,8 @@ Open a `.poney` file, drop it onto the page, or paste its contents. Recent docum
 
 **Try the example** opens Kestrel Commerce, a sample online store. Pick “A first walk through Kestrel” for a tour or “Let customers retry a declined card” to review a change. To link directly to the example, add `?example=kestrel` to the Studio URL.
 
+**Try a design** opens a design for Kestrel: “Pay with a gift card”, before its code exists (`?example=gift-cards`).
+
 ## Reading a walkthrough
 
 - In the change walkthrough, switch the overview map between **Before**, **Change** and **After** to see where the new retry worker fits.

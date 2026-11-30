@@ -4,13 +4,14 @@
  *
  *   spec/poney.schema.json                     JSON Schema (draft-07) of the document shape
  *   spec/examples/kestrel-commerce.poney  the sample project, with defaults filled in
+ *   spec/examples/kestrel-gift-cards.poney  a design for it, as its own document
  *
  * Run with `npm run spec`. Commit the output; other languages read it.
  */
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { documentJsonSchema, PONEY_VERSION, parseDocument, toJSON } from '@hattoriai/poney-core'
-import { commerce } from '@hattoriai/poney-examples'
+import { commerce, giftCards } from '@hattoriai/poney-examples'
 import { ownership } from '@hattoriai/poney-ext-ownership'
 
 const out = (path: string) => fileURLToPath(new URL(`../spec/${path}`, import.meta.url))
@@ -25,4 +26,5 @@ const document = {
 }
 writeFileSync(out('poney.schema.json'), `${JSON.stringify(document, null, 2)}\n`)
 writeFileSync(out('examples/kestrel-commerce.poney'), toJSON(parseDocument(commerce, { extensions: [ownership] })))
-console.log('Wrote spec/poney.schema.json and spec/examples/kestrel-commerce.poney')
+writeFileSync(out('examples/kestrel-gift-cards.poney'), toJSON(parseDocument(giftCards, { extensions: [ownership] })))
+console.log('Wrote spec/poney.schema.json, spec/examples/kestrel-commerce.poney and spec/examples/kestrel-gift-cards.poney')
