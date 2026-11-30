@@ -83,6 +83,7 @@ When you rename a service in Studio, the edit goes through the same command API 
 - **Undo and redo** use previous versions of the document. The history API provides `createHistory`, `execute`, `undo` and `redo`.
 - **Manual layout** coordinates live in `view.positions`. Layouts that read them pass them to ELK as starting coordinates. Support for pinning elements in place is incomplete.
 - **Stable IDs** keep selections, links and anchors pointing to the same element after a rename.
+- **`compareModels(before, after)`** (`packages/core/src/model/compare.ts`) finds what changed between two models, by id: a mark for each new or changed element, and the removed entities, relationships and transitions, as a change walkthrough holds them. Any view of the second model can then show Before, Change and After.
 
 ## The local hub
 
