@@ -14,6 +14,7 @@ Every package in this repository has the same version. The format has its own ve
 - `poney compare` (and the MCP tool `poney_compare`) sets a design next to what was built. Against a change walkthrough, it lists what the change built as planned, did not build, built without a plan, or built differently, and exits 1 when they differ. With `--git`, it counts the planned parts that have code.
 - The Kestrel example has a design, “Pay with a gift card”, in a document of its own (`spec/examples/kestrel-gift-cards.poney`). Studio opens it from **Try a design**, or with `?example=gift-cards`.
 - Studio reads a design: an assessment instead of a verdict, the options considered, the tests to write, and a written answer for each decision, which the agent can read. A design of a new system has no Before / After switch, and its pictures name every line.
+- In a chat app that shows MCP Apps, `poney_open` draws the walkthrough in the conversation: the scenes, before and after, and the questions. The person's answers come back as their messages. The page is the MCP App `ui://poney/walkthrough`; it draws with `<poney-diagram>`.
 - A guide for agents that write designs: `poney brief --design`, or `poney_guide` with `topic: "design"`, with an example. It says how to start from the documents a repository has, which scenes to draw for a new system, how much detail is enough, and how to revise the design with the person.
 
 ## 0.6.0

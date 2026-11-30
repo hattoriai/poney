@@ -60,6 +60,10 @@ poney studio                                  # start Studio locally
 
 `poney --help` lists every command. `poney <command> --help` shows the options of one command.
 
+## In a chat app
+
+In a chat app that shows [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview), `poney_open` also draws the walkthrough in the conversation, with the same drawing as Studio. The person taps through the scenes, switches between before and after, and answers the questions. Each answer comes back into the conversation as their message, so the agent reads it and revises. This works on a phone, with no Studio and no local page to open. In other chat apps, `poney_open` opens Studio as before.
+
 ## The live Studio
 
 Open the address returned by `poney_open`. Look for **Live** in Studio’s top bar to confirm the connection. The MCP server looks for Studio on port 5319 (or `PONEY_PORT`) and starts a local server if needed. Set `PONEY_HUB_URL` to connect to a specific server. The MCP server reads that server's token from `~/.poney/hubs/<port>.token`; set `PONEY_HUB_TOKEN` to give it yourself.

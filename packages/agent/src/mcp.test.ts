@@ -31,7 +31,7 @@ afterAll(async () => {
 describe('poney MCP server', () => {
   it('lists its tools', async () => {
     const { tools } = await client.listTools()
-    expect(tools.map((t) => t.name).sort()).toEqual(['poney_check', 'poney_compare', 'poney_excerpt', 'poney_guide', 'poney_import', 'poney_open', 'poney_overlay', 'poney_read', 'poney_render', 'poney_reply', 'poney_schema', 'poney_wait'])
+    expect(tools.map((t) => t.name).sort()).toEqual(['poney_check', 'poney_compare', 'poney_excerpt', 'poney_guide', 'poney_import', 'poney_open', 'poney_overlay', 'poney_read', 'poney_render', 'poney_reply', 'poney_schema', 'poney_view', 'poney_wait'])
   })
 
   it('teaches the format', async () => {
@@ -70,8 +70,21 @@ describe('poney MCP server', () => {
     expect(Buffer.from(image!.data!, 'base64').subarray(1, 4).toString()).toBe('PNG')
   }, 30_000)
 
+  it('offers a page that draws what poney_open opens, for chat apps that show MCP Apps', async () => {
+    const { tools } = await client.listTools()
+    expect(tools.find((t) => t.name === 'poney_open')?._meta).toMatchObject({ ui: { resourceUri: 'ui://poney/walkthrough' } })
+    expect(tools.find((t) => t.name === 'poney_view')?._meta).toMatchObject({ ui: { resourceUri: 'ui://poney/walkthrough', visibility: ['app'] } })
+    const { resources } = await client.listResources()
+    expect(resources.find((r) => r.uri === 'ui://poney/walkthrough')).toMatchObject({ mimeType: 'text/html;profile=mcp-app' })
+    const page = (await client.readResource({ uri: 'ui://poney/walkthrough' })).contents[0] as { text: string }
+    expect(page.text).toMatch(/^<!doctype html>/)
+    expect(((await call('poney_view')) as Result & { structuredContent: { document: unknown } }).structuredContent.document).toBeNull()
+  })
+
   it('opens a document for the Studio, and reads back what the Studio reports', async () => {
     expect(textOf(await call('poney_open', { path: examplePath }))).toMatch(/Opened revision 1/)
+    const viewed = (await call('poney_view')) as Result & { structuredContent: { document: { project: { id: string } } } }
+    expect(viewed.structuredContent.document.project.id).toBe('acme-notes')
     const base = `http://127.0.0.1:${port}`
     expect(await (await fetch(`${base}/api/live`)).json()).toMatchObject({ poney: true, revision: 1, viewers: 0, owner: 'other' })
     await fetch(`${base}/api/live/state`, {

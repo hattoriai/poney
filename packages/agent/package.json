@@ -59,11 +59,13 @@
     "@agentclientprotocol/sdk": "^2.12.0",
     "@hattoriai/poney-core": "0.6.0",
     "@hattoriai/poney-diagrams": "0.6.0",
+    "@hattoriai/poney-element": "0.6.0",
     "@hattoriai/poney-ext-ownership": "0.6.0",
     "@hattoriai/poney-ext-security": "0.6.0",
     "@hattoriai/poney-ext-supervision": "0.6.0",
     "@hattoriai/poney-layout": "0.6.0",
     "@hattoriai/poney-render": "0.6.0",
+    "@modelcontextprotocol/ext-apps": "^1.7.5",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "zod": "^4.6.7"
   },

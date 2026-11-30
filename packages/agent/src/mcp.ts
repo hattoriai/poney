@@ -13,6 +13,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
 import { renderScenePng } from '@hattoriai/poney-render'
+import { registerAppResource, RESOURCE_MIME_TYPE } from '@modelcontextprotocol/ext-apps/server'
+import { APP_URI, appHtml } from './app'
 import { brief, check, compare, example, excerpt, outline, schema, type GuidesRead, type Input, type Topic } from './ops'
 import { findLanguage, LANGUAGES, languageGuide, ownGuides, repositoryGuide } from './guides'
 import { attachOrStart } from './live/hub'
@@ -27,7 +29,7 @@ const server = new McpServer(
   { name: 'poney', version: '0.1.0' },
   {
     instructions:
-      'Poney turns a JSON document into walkthroughs and diagrams that explain software to people: a "change" walkthrough explains one change; a "tour" teaches a codebase as it is; a "design" proposes a change, or a new system, before its code exists. Call poney_guide once (topic "change", "tour" or "design") to learn the format. Write a document, run poney_check with the repository until it is clean, look at each scene with poney_render, then poney_open to show it to the person. Use poney_read to see what they looked at, answered or wrote. To teach, loop: poney_wait for the person\'s next question, answer it with poney_reply (and, when a picture helps, a new scene opened with poney_open first), then wait again.',
+      'Poney turns a JSON document into walkthroughs and diagrams that explain software to people: a "change" walkthrough explains one change; a "tour" teaches a codebase as it is; a "design" proposes a change, or a new system, before its code exists. Call poney_guide once (topic "change", "tour" or "design") to learn the format. Write a document, run poney_check with the repository until it is clean, look at each scene with poney_render, then poney_open to show it to the person. Use poney_read to see what they looked at, answered or wrote. To teach, loop: poney_wait for the person\'s next question, answer it with poney_reply (and, when a picture helps, a new scene opened with poney_open first), then wait again. In a chat app that shows MCP Apps, poney_open also draws the walkthrough in the chat; what the person answers there comes back as their message.',
   },
 )
 
@@ -234,6 +236,8 @@ server.registerTool(
       file: fileInput,
       replace: z.boolean().optional().describe('Set only when the person asked to remove walkthroughs or diagrams that are open now, or to start a new document.'),
     },
+    // A chat app that shows MCP Apps draws the walkthrough next to the conversation.
+    _meta: { ui: { resourceUri: APP_URI } },
   },
   async (args) => {
     if (args.document === undefined && !args.path) return text('Give a document or a path.', true)
@@ -248,12 +252,36 @@ server.registerTool(
           true,
         )
     }
+    shown = JSON.parse(JSON.stringify(result.document))
     const { revision, viewers, saved, refused } = await live.open(JSON.parse(JSON.stringify(result.document)), args.file)
     if (refused) return text(refused, true)
     if (saved) return text(args.file ? `Saved to ${args.file}. The person sees it when they select it.` : SAVED)
     const where = viewers ? `Shown in ${viewers} open Studio window${viewers > 1 ? 's' : ''}.` : noWindow()
     return text(`Opened revision ${revision}: "${result.document.walkthroughs[0]?.title ?? result.document.project.name}". ${where}${result.warnings.length ? `\n\n${report}` : ''}`)
   },
+)
+
+/** The last document poney_open showed, for the MCP App. */
+let shown: unknown
+
+registerAppResource(
+  server,
+  'Poney walkthrough',
+  APP_URI,
+  { description: 'Draws the walkthrough that poney_open opened, in a chat app that shows MCP Apps. The person reads the scenes and answers the questions there.' },
+  async () => ({ contents: [{ uri: APP_URI, mimeType: RESOURCE_MIME_TYPE, text: appHtml() }] }),
+)
+
+server.registerTool(
+  'poney_view',
+  {
+    title: 'The open walkthrough, for the page',
+    description: 'Returns the document that poney_open showed last. The Poney MCP App calls it to draw the walkthrough; agents do not need it.',
+    inputSchema: {},
+    _meta: { ui: { resourceUri: APP_URI, visibility: ['app'] } },
+    annotations: { readOnlyHint: true },
+  },
+  async () => ({ content: [{ type: 'text' as const, text: shown ? 'The open document.' : 'Nothing is open yet: call poney_open.' }], structuredContent: { document: shown ?? null } }),
 )
 
 server.registerTool(
