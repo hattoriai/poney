@@ -141,6 +141,8 @@ export interface HubRoutes {
   'GET /api/versions/read': { query: { version?: string; file?: string }; reply: { version: Version; document: unknown } }
   /** Names a version of the shown document; an empty name takes the name away. */
   'POST /api/versions/name': { body: { number: number; name: string }; reply: { versions: Version[] } }
+  /** Makes a version of the shown document the document again: a new version by the person. */
+  'POST /api/versions/restore': { body: { number: number }; reply: { versions: Version[] } }
   'GET /api/workspace/folders': { query: { path?: string }; reply: FolderListing }
   'GET /api/workspace/files': { query: { q?: string }; reply: { root?: string; files: string[] } }
   'POST /api/workspace/clone': { body: { url: string }; reply: { path: string } }

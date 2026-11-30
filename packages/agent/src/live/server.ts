@@ -408,6 +408,12 @@ export class LiveServer {
         const r = await input<'POST /api/versions/name'>(req)
         return json(res, 200, { versions: this.files.nameVersion(Number(r.number), r.name ?? '') })
       }
+      case 'POST /api/versions/restore': {
+        if (!this.files) return json(res, 400, { error: 'This hub keeps no versions.' })
+        const r = await input<'POST /api/versions/restore'>(req)
+        this.files.restore(Number(r.number))
+        return json(res, 200, { versions: this.files.versions() })
+      }
       case 'POST /api/files/delete': {
         if (!this.files) return json(res, 400, { error: 'This hub cannot delete files.' })
         const r = await input<'POST /api/files/delete'>(req)

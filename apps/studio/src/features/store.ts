@@ -134,6 +134,7 @@ interface State {
   documentsOpen: boolean
   /** The dialog that makes a new document in the folder. */
   newDocumentOpen: boolean
+  versionsOpen: boolean
   /** The person asked Poney on this computer for a document: the next one it sends shows, even on the start page. */
   documentWanted: boolean
   /** The open workspace: its folders and, when saved, its file. */
@@ -208,6 +209,7 @@ interface Actions {
   setFolderDocuments(list: WorkspaceDocuments): void
   setDocumentsOpen(open: boolean): void
   setNewDocumentOpen(open: boolean): void
+  setVersionsOpen(open: boolean): void
   setWorkspace(workspace: OpenWorkspace | null): void
   setWorkspaceDialog(dialog: State['workspaceDialog']): void
   setExplore(entityId: string | null): void
@@ -402,6 +404,7 @@ export const useStudio = create<State & Actions>()((set, get) => ({
   folderDocuments: { documents: [], shown: null },
   documentsOpen: false,
   newDocumentOpen: false,
+  versionsOpen: false,
   documentWanted: false,
   workspace: null,
   workspaceDialog: null,
@@ -422,6 +425,7 @@ export const useStudio = create<State & Actions>()((set, get) => ({
   setFolderDocuments: (folderDocuments) => set({ folderDocuments }),
   setDocumentsOpen: (documentsOpen) => set({ documentsOpen }),
   setNewDocumentOpen: (newDocumentOpen) => set({ newDocumentOpen }),
+  setVersionsOpen: (versionsOpen) => set({ versionsOpen }),
 
   switchProject(id) {
     const target = get().projects.find((p) => p.id === id)

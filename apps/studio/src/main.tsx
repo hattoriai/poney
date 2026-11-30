@@ -17,6 +17,7 @@ import { OpenFileDialog } from './components/dialogs/OpenFileDialog'
 import { OpenProjectDialog } from './components/dialogs/OpenProjectDialog'
 import { DeleteFileDialog } from './components/dialogs/DeleteFileDialog'
 import { DocumentsDialog, NewDocumentDialog } from './components/dialogs/DocumentsDialog'
+import { VersionsDialog } from './components/dialogs/VersionsDialog'
 import { AddFolderDialog, SaveWorkspaceDialog } from './components/dialogs/WorkspaceDialogs'
 import { ExploreDialog } from './components/dialogs/ExploreDialog'
 import { StudioRender } from './story/StudioRender'
@@ -75,6 +76,7 @@ function Root() {
       <DeleteFileDialog />
       <DocumentsDialog />
       <NewDocumentDialog />
+      <VersionsDialog />
       <AddFolderDialog />
       <SaveWorkspaceDialog />
       <ExploreDialog />

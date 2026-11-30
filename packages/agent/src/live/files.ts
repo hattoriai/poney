@@ -194,6 +194,14 @@ export class DocumentFiles {
     return nameVersion(this.store, this.store.real(path), number, name)
   }
 
+  /** Makes a version of the shown document the document again, as a new version by the person. The versions after it stay. */
+  restore(ref: number | string): void {
+    const found = this.version(ref)
+    if (!found) throw new Error(`There is no version ${ref}.`)
+    this.state.open(found.document, 'file')
+    this.save(found.document, 'person')
+  }
+
   /** The documents of a workspace, as this store holds them. */
   documentsOf(w: Workspace): WorkspaceDocument[] {
     return documentsOf(w, this.store)
