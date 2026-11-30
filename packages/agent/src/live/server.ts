@@ -391,7 +391,28 @@ export class LiveServer {
       case 'POST /api/documents/new': {
         if (!this.files) return json(res, 400, { error: 'This hub cannot make files.' })
         const r = await input<'POST /api/documents/new'>(req)
-        return json(res, 200, { path: this.files.create(r.name ?? '', r.folder) })
+        return json(res, 200, { path: this.files.create(r.name ?? '') })
+      }
+      case 'GET /api/versions': {
+        if (!this.files) return json(res, 400, { error: 'This hub keeps no versions.' })
+        const file = url.searchParams.get('file') ?? s.file ?? null
+        return json(res, 200, { file, versions: file ? this.files.versions(file) : [] })
+      }
+      case 'GET /api/versions/read': {
+        if (!this.files) return json(res, 400, { error: 'This hub keeps no versions.' })
+        const found = this.files.version(url.searchParams.get('version') ?? undefined, url.searchParams.get('file') ?? s.file)
+        return found ? json(res, 200, found) : json(res, 404, { error: 'No such version.' })
+      }
+      case 'POST /api/versions/name': {
+        if (!this.files) return json(res, 400, { error: 'This hub keeps no versions.' })
+        const r = await input<'POST /api/versions/name'>(req)
+        return json(res, 200, { versions: this.files.nameVersion(Number(r.number), r.name ?? '') })
+      }
+      case 'POST /api/versions/restore': {
+        if (!this.files) return json(res, 400, { error: 'This hub keeps no versions.' })
+        const r = await input<'POST /api/versions/restore'>(req)
+        this.files.restore(Number(r.number))
+        return json(res, 200, { versions: this.files.versions() })
       }
       case 'POST /api/files/delete': {
         if (!this.files) return json(res, 400, { error: 'This hub cannot delete files.' })

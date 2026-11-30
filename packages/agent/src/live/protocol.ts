@@ -5,6 +5,7 @@
  * in all three. Plain JSON only.
  */
 import type { AgentStatus, ContextItem, Message, OverlayResult, Place, PluginItem, Provider, SignInStatus, StudioState, WorkspaceDocuments } from './types'
+import type { Version } from './history'
 
 /** Where a document came from: an agent or the Studio, its file on disk, or a workspace that starts empty. */
 export type Source = 'agent' | 'file' | 'workspace'
@@ -132,8 +133,16 @@ export interface HubRoutes {
   'POST /api/workspace/folders': { body: { add?: string; remove?: string }; reply: WorkspaceInfo | null }
   'POST /api/workspace/documents/remove': { body: { path: string }; reply: Record<string, never> }
   'POST /api/files/open': { body: { path: string; document?: unknown }; reply: { path?: string; revision: number | null } }
-  'POST /api/documents/new': { body: { name: string; folder?: string }; reply: { path: string } }
+  'POST /api/documents/new': { body: { name: string }; reply: { path: string } }
   'POST /api/files/delete': { body: { path: string; project?: string }; reply: Record<string, never> }
+  /** The versions of a document (`file`, default: the shown one), oldest first. */
+  'GET /api/versions': { query: { file?: string }; reply: { file: string | null; versions: Version[] } }
+  /** One version and its document: by number or name (`version`), the latest without one. */
+  'GET /api/versions/read': { query: { version?: string; file?: string }; reply: { version: Version; document: unknown } }
+  /** Names a version of the shown document; an empty name takes the name away. */
+  'POST /api/versions/name': { body: { number: number; name: string }; reply: { versions: Version[] } }
+  /** Makes a version of the shown document the document again: a new version by the person. */
+  'POST /api/versions/restore': { body: { number: number }; reply: { versions: Version[] } }
   'GET /api/workspace/folders': { query: { path?: string }; reply: FolderListing }
   'GET /api/workspace/files': { query: { q?: string }; reply: { root?: string; files: string[] } }
   'POST /api/workspace/clone': { body: { url: string }; reply: { path: string } }

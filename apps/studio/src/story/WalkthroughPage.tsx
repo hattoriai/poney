@@ -50,7 +50,7 @@ function RiskPill({ risk }: { risk: 'look' | 'routine' }) {
   )
 }
 
-function ModeSwitch({ mode, onChange }: { mode: Mode; onChange(m: Mode): void }) {
+export function ModeSwitch({ mode, onChange }: { mode: Mode; onChange(m: Mode): void }) {
   const items: { id: Mode; label: string }[] = [
     { id: 'before', label: 'Before' },
     { id: 'change', label: 'Change' },
@@ -74,7 +74,7 @@ function ModeSwitch({ mode, onChange }: { mode: Mode; onChange(m: Mode): void })
   )
 }
 
-function Legend() {
+export function Legend() {
   return (
     <div className="flex items-center gap-3 text-[12px] text-ink-3" aria-label="Key">
       {(['new', 'changed', 'removed'] as const).map((s) => (

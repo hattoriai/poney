@@ -1,6 +1,6 @@
 import { plainText } from '@hattoriai/poney-core'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { BookOpenText, Check, DatabaseZap, FolderGit2, ChevronDown, ChevronRight, FileInput, House, LayoutGrid, Plus, Search, Star, Trash2, X } from 'lucide-react'
+import { BookOpenText, Check, DatabaseZap, FolderGit2, ChevronDown, History, ChevronRight, FileInput, House, LayoutGrid, Plus, Search, Star, Trash2, X } from 'lucide-react'
 import type { Entity, View } from '@hattoriai/poney-core'
 import { OVERVIEW, useIndex, useStudio } from '@/features/store'
 import { revealRef } from '@/features/navigation'
@@ -168,6 +168,19 @@ function ProjectSwitcher() {
             >
               <FolderGit2 size={14} />
               Open a workspace…
+            </button>
+          )}
+          {useStudio.getState().live.state === 'on' && useStudio.getState().liveFile && (
+            <button
+              type="button"
+              className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-ink-2 hover:bg-sunken"
+              onClick={() => {
+                setOpen(false)
+                useStudio.getState().setVersionsOpen(true)
+              }}
+            >
+              <History size={14} />
+              Versions…
             </button>
           )}
           {useStudio.getState().live.state === 'on' && useStudio.getState().project && (

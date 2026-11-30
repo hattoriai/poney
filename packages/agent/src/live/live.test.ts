@@ -349,8 +349,11 @@ describe('opening a project folder', () => {
     state.open(tour) // e.g. pasted, with no file
     state.setWorkspace(folderAt(cwd))
     expect(state.shown()?.document).toMatchObject({ project: { id: 'acme-notes' } })
-    expect(state.file).toBe(join(cwd, 'docs', 'poney', 'acme-notes.poney'))
+    // Saved in Poney's library, not in the folder.
+    const { libraryFolder } = await import('./library')
+    expect(state.file).toBe(join(libraryFolder(cwd, folderAt(cwd).name), 'acme-notes.poney'))
     expect(existsSync(state.file!)).toBe(true)
+    expect(existsSync(join(cwd, 'docs'))).toBe(false)
     // What an agent opens next joins this project.
     state.open({ ...tour, project: { id: 'something-else', name: 'X' } })
     expect(state.openProjectId).toBe('acme-notes')
@@ -379,8 +382,10 @@ describe('an agent in another folder than the open document', () => {
     expect((state.shown()!.document as { project: { id: string } }).project.id).toBe(id)
     await new Promise((r) => setTimeout(r, 50))
     expect(readFileSync(elsewhere, 'utf8')).toBe(original)
-    expect(state.file).toBe(join(tug, 'docs', 'poney', `${id}.poney`))
+    const { libraryFolder } = await import('./library')
+    expect(state.file).toBe(join(libraryFolder(tug, folderAt(tug).name), `${id}.poney`))
     expect(existsSync(state.file!)).toBe(true)
+    expect(existsSync(join(tug, 'docs'))).toBe(false)
     files.close()
   })
 })

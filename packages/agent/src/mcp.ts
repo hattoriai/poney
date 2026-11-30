@@ -389,11 +389,26 @@ server.registerTool(
   {
     title: 'Read what the person sees',
     description:
-      'Returns what the person is doing in Poney Studio: the view and scene they are on, what they selected, their answers to questions, the notes they wrote for you, which scenes they marked as read, the last messages of the question thread, the documents of the folder and the one shown, and the document itself if they changed it.',
-    inputSchema: { includeDocument: z.boolean().optional().describe('Also return the full document. Default: only when the person changed it.') },
+      'Returns what the person is doing in Poney Studio: the view and scene they are on, what they selected, their answers to questions, the notes they wrote for you, which scenes they marked as read, the last messages of the question thread, the documents of the folder and the one shown, and the document itself if they changed it. Poney keeps every version of a document: give `version` (a number, or the name the person gave it, such as "Tables, first cut") to read that version instead, of the shown document or of `file`. With `version: "list"`, returns the versions. Poney keeps documents and their versions in ~/.poney/library/.',
+    inputSchema: {
+      includeDocument: z.boolean().optional().describe('Also return the full document. Default: only when the person changed it.'),
+      version: z.string().optional().describe('A version to read: its number, or its name; "latest"; or "list" for the list of versions.'),
+      file: z.string().optional().describe('With `version`: the path of the document. Default: the one shown.'),
+    },
     annotations: { readOnlyHint: true },
   },
   async (args) => {
+    if (args.version !== undefined) {
+      const file = args.file ? resolve(args.file) : undefined
+      if (args.version === 'list') {
+        const { file: path, versions } = await live.versions(file)
+        if (!path) return text('No document is shown. Give `file`.', true)
+        return text(JSON.stringify({ file: path, versions }, null, 2))
+      }
+      const found = await live.version(args.version === 'latest' ? undefined : args.version, file)
+      if (!found) return text(`No version "${args.version}". Call poney_read with version: "list" to see them.`, true)
+      return text(JSON.stringify(found, null, 2))
+    }
     const r = await live.read()
     const workspace = r.workspace ? { folders: r.workspace.folders ?? [r.workspace.folder], documents: r.workspace.documents, shown: r.workspace.shown } : undefined
     if (!r.studio && !args.includeDocument) return text(r.viewers ? `A Studio window is open but has reported nothing yet.${workspace ? `\n\n${JSON.stringify({ workspace }, null, 2)}` : ''}` : noWindow())

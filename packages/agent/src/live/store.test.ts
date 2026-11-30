@@ -5,6 +5,8 @@ import { join } from 'node:path'
 import { LiveState } from './state'
 import { DocumentFiles } from './files'
 import { memoryStore } from './store'
+import { folderAt } from './folder'
+import { libraryFolder } from './library'
 
 const tour = JSON.parse(readFileSync(new URL('../../examples/tour.poney', import.meta.url), 'utf8'))
 let home: string
@@ -44,12 +46,13 @@ describe('documents in a store other than the disk', () => {
     expect(state.shown()?.document).toMatchObject({ project: { name: 'Search, renamed' } })
 
     const made = files.create('Payments')
-    expect(made).toBe(`${root}/docs/poney/payments.poney`)
+    // In the library, through the same store.
+    expect(made).toBe(join(libraryFolder(root, folderAt(root).name), 'payments.poney'))
     expect(store.exists(made)).toBe(true)
 
     files.delete(`${root}/docs/poney/orders.poney`, 'orders')
     expect(store.exists(`${root}/docs/poney/orders.poney`)).toBe(false)
-    expect(state.documents.documents.map((d) => d.id)).toEqual(['payments', 'search'])
+    expect(state.documents.documents.map((d) => d.id)).toEqual(['search', 'payments'])
     files.close()
   })
 })

@@ -137,4 +137,15 @@ describe('poney MCP server', () => {
     expect(after.walkthroughs.map((w: { id: string }) => w.id)).toEqual(before.walkthroughs.map((w: { id: string }) => w.id))
     expect(after.model.dataTypes.map((d: { id: string }) => d.id)).toContain('accounts')
   }, 30_000)
+
+  it('keeps every version of a document, and reads one back by number or name', async () => {
+    const { mkdtempSync } = await import('node:fs')
+    const file = join(mkdtempSync(join(tmpdir(), 'poney-versions-')), 'notes.poney')
+    expect(textOf(await call('poney_open', { path: examplePath, file }))).toMatch(/Opened revision/)
+    const listed = JSON.parse(textOf(await call('poney_read', { version: 'list' })))
+    expect(listed.versions.map((v: { number: number; author: string }) => [v.number, v.author])).toEqual([[1, 'agent']])
+    const one = JSON.parse(textOf(await call('poney_read', { version: '1' })))
+    expect(one.document.project.id).toBe('acme-notes')
+    expect((await call('poney_read', { version: 'no such name' })).isError).toBe(true)
+  })
 })

@@ -83,6 +83,7 @@ When you rename a service in Studio, the edit goes through the same command API 
 - **Undo and redo** use previous versions of the document. The history API provides `createHistory`, `execute`, `undo` and `redo`.
 - **Manual layout** coordinates live in `view.positions`. Layouts that read them pass them to ELK as starting coordinates. Support for pinning elements in place is incomplete.
 - **Stable IDs** keep selections, links and anchors pointing to the same element after a rename.
+- **`compareModels(before, after)`** (`packages/core/src/model/compare.ts`) finds what changed between two models, by id: a mark for each new or changed element, and the removed entities, relationships and transitions, as a change walkthrough holds them. Any view of the second model can then show Before, Change and After.
 
 ## The local hub
 
@@ -94,6 +95,10 @@ The hub is a local HTTP server on `127.0.0.1`. It saves the open document, watch
 - **Edits and messages can name an author.** `execute(history, command, author)` keeps an `Author` on each history entry, and a person's message can have an `author`. A hub on one computer has one person, so it leaves the author out.
 
 A project is a folder. For a file in `<folder>/docs/poney/`, the project is that folder; for another file, it is the Git repository the file is in. Each project has its own conversation.
+
+**The library** (`live/library.ts`) is where Poney keeps the documents it makes: in `~/.poney/library/`, outside every repository. Each workspace has a folder there, named from its key with a short hash, so two workspaces with one name never share it. A folder's documents are its `docs/poney/` files and its library folder's files; a saved or untitled workspace lists its documents by path, wherever they are.
+
+**The history** (`live/history.ts`) keeps every version of a document in `~/.poney/library/versions/`: the whole document, its number, its author (the person, an agent, or a change to the file from outside), the time, and a name when the person gives one. Each write of a document keeps a version, also for a document in a repository; a write that changes nothing keeps none.
 
 The **agent pool** (`packages/agent/src/agents/pool.ts`) runs the agents that Studio starts: one for each project, and at most two at a time. When a project opens, its agent answers the person; an agent in another project finishes its answer in that project's conversation. Above the limit, the agent used longest ago stops, unless it works or waits for the person. Only the hub that `poney studio` starts begins the default agent by itself; a hub that an MCP server starts leaves the questions to that agent.
 

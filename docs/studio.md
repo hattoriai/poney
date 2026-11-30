@@ -70,13 +70,17 @@ In either setup, **Ask the agent** includes the scene you’re reading with your
 
 ## Documents are files
 
-Choose **Open a workspace** and select a folder, usually a repository. Its documents are the `.poney` files in `docs/poney/`.
+Choose **Open a workspace** and select a folder, usually a repository. Its documents are the `.poney` files in its `docs/poney/`, and the documents Poney keeps for it.
 
 - With one document, Studio opens it.
 - With several, Studio opens the one you read last. The first time, it asks you to select one.
-- With none, Studio starts an empty document. For a folder named `shop`, it saves `docs/poney/shop.poney` when there’s a diagram or walkthrough to keep.
+- With none, Studio starts an empty document, and saves it when there’s a diagram or walkthrough to keep.
 
 The document menu, at the top of the sidebar, lists the workspace's documents. Select one to read it, or choose **New document…** to start another. An agent writes to the document you're reading, unless you ask it for another one.
+
+**Versions.** Poney keeps each step of a document: every save, by you or by an agent. Choose **Versions…** in the document menu to see them. Name a step that you want to come back to, such as “Tables, first cut”. **Compare with now** shows any view with what changed since that version: Before, Change and After, framed on the changes. **Go back to this version** makes it the document again; the later versions stay. To build from a version, tell the agent its name.
+
+**Poney keeps new documents itself**, in its library (`~/.poney/library/`), not in your folders. A repository gets no file that it did not ask for, so you can use Poney in a repository that your team does not use it in. A document that is in a folder's `docs/poney/` stays there and works as before. To put a document in a repository, ask the agent to write it there, or save it there yourself.
 
 Edits in Studio go straight to that file. Changes you make in an editor or pull from Git show up in Studio too. Use **Open a file** to browse for a walkthrough saved elsewhere.
 
@@ -103,7 +107,7 @@ A workspace you have not saved is kept by Poney on this computer, in `~/.poney/w
 
 - Paths are relative to the file. A document can be in any folder.
 - **Open a workspace** opens a `.poney-workspace` file, or a folder. A folder with its own workspace file opens that file. With several, Studio asks which one.
-- When you add a folder, its documents in `docs/poney/` join the list. A new document joins it too.
+- When you add a folder, its documents in `docs/poney/` join the list. A new document joins it too, and Poney keeps it in its library.
 - × on a document or a folder removes it from the workspace. The file or the folder stays. A saved workspace keeps at least one folder.
 - **Import from the code…** asks which folder to read. **Facts** reads every folder: each part gets the facts of the folder that has its code.
 - The start page lists the workspaces you opened. Select one to open it again.

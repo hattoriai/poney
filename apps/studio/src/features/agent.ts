@@ -118,9 +118,18 @@ export const removeDocument = (path: string) => call('POST /api/workspace/docume
 export const openFile = (path: string) => wanted(() => call('POST /api/files/open', { path }))
 /** Deletes a .poney file for good. The server deletes it only when it holds the document `project`. */
 export const deleteFile = (path: string, project: string) => call('POST /api/files/delete', { path, project })
-/** Makes a new, empty document in the open folder's docs/poney/, and shows it. */
-export const newDocument = (name: string, folder?: string) => wanted(() => call('POST /api/documents/new', { name, ...(folder ? { folder } : {}) }))
+/** Makes a new, empty document of the open workspace, in Poney's library, and shows it. */
+export const newDocument = (name: string) => wanted(() => call('POST /api/documents/new', { name }))
 export const cloneRepository = (url: string) => call('POST /api/workspace/clone', { url })
+
+/** The versions of the shown document that Poney kept, oldest first. */
+export const listVersions = () => call('GET /api/versions', {})
+/** One version of the shown document, with its document. */
+export const readVersion = (number: number) => call('GET /api/versions/read', { version: String(number) })
+/** Names a version; an empty name takes the name away. */
+export const nameVersion = (number: number, name: string) => call('POST /api/versions/name', { number, name })
+/** Makes a version the document again. */
+export const restoreVersion = (number: number) => call('POST /api/versions/restore', { number })
 
 /** Importers and overlays, with what each would read in the project's folder. */
 export const listPlugins = (folder?: string) => call('GET /api/plugins', folder ? { folder } : {})

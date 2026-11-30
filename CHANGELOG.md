@@ -4,6 +4,14 @@ Every package in this repository has the same version. The format has its own ve
 
 ## Unreleased
 
+### Poney keeps its documents
+
+- New documents go to Poney's library, `~/.poney/library/`, not to a folder's `docs/poney/`: **New document…**, the first document of a folder, and an agent's document. A repository gets no file that it did not ask for. Documents in `docs/poney/` stay there and work as before, and a folder lists both.
+- An untitled workspace can have documents before it has a folder.
+- Poney keeps every version of a document, in `~/.poney/library/versions/`: each save by the person, by an agent, or by a change to the file from outside, with its number, author and time. A version can have a name. `poney_read` reads a version by number or name (`version`), or lists them (`version: "list"`). The hub has `GET /api/versions`, `GET /api/versions/read` and `POST /api/versions/name`.
+- Studio: **Versions…** in the document menu lists the versions of the open document. Name one, compare one with now on any view (Before, Change and After, framed on the changes), or go back to one. The hub has `POST /api/versions/restore`.
+- `compareModels(before, after)` in `@hattoriai/poney-core` finds what changed between two models, by id: marks for new and changed elements (entities, relationships, tables and fields, messages and fragments, states and transitions, activity steps, use cases), and the removed entities, relationships and transitions. With them, any view can show Before, Change and After between two versions.
+
 ### Designs (format 0.4.0)
 
 - A third kind of walkthrough, `design`, explains a change before its code exists, for a person to approve. It uses the same views, marks, scenes and verdict as a change. Its code is excerpts only, and its `proof` lists the tests it plans. With `source.base`, it changes the system at that commit, with before and after. Without it, it describes a new system and has no marks.
