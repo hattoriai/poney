@@ -84,4 +84,18 @@ describe('the history of a document', () => {
     expect(() => files.restore(9)).toThrow(/no version 9/)
     files.close()
   })
+
+  it('goes back to the empty document a new document starts as', () => {
+    const store = memoryStore()
+    const state = new LiveState()
+    const files = new DocumentFiles(state, store)
+    state.setWorkspace(folderAt('/nowhere/shop'))
+    files.create('Checkout')
+    const start = store.read(state.file!)
+    state.open({ ...tour, project: { ...tour.project, id: 'checkout', name: 'Tables' } })
+    files.restore(1)
+    expect(store.read(state.file!)).toBe(start)
+    expect(files.versions().map((v) => [v.number, v.author])).toEqual([[1, 'person'], [2, 'agent'], [3, 'person']])
+    files.close()
+  })
 })
