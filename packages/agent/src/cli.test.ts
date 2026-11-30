@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { checkDocument } from '@hattoriai/poney-core'
+import { EXTENSIONS } from './ops'
 
 // The CLI from source, as in development.
 const cli = fileURLToPath(new URL('./cli.ts', import.meta.url))
@@ -59,6 +61,17 @@ describe('poney brief', () => {
     const r = poney('brief')
     expect(r.out.length).toBeGreaterThan(20000)
     expect(r.out.trimEnd().endsWith('```')).toBe(true)
+  })
+
+  it('prints the guide for a design, with an example that checks clean', () => {
+    const r = poney('brief', '--design')
+    expect(r.code).toBe(0)
+    expect(r.out).toContain('# A design')
+    const example = r.out.slice(r.out.indexOf('```json\n') + 8, r.out.lastIndexOf('```'))
+    const checked = checkDocument(JSON.parse(example), { extensions: EXTENSIONS })
+    expect(checked.errors).toEqual([])
+    expect(checked.warnings).toEqual([])
+    expect(checked.document?.walkthroughs[0].kind).toBe('design')
   })
 
   it('prints one language guide, by id or by a common name', () => {

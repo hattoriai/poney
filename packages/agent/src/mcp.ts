@@ -27,7 +27,7 @@ const server = new McpServer(
   { name: 'poney', version: '0.1.0' },
   {
     instructions:
-      'Poney turns a JSON document into walkthroughs and diagrams that explain software to people: a "change" walkthrough explains one change; a "tour" teaches a codebase as it is. Call poney_guide once (topic "change" or "tour") to learn the format. Write a document, run poney_check with the repository until it is clean, look at each scene with poney_render, then poney_open to show it to the person. Use poney_read to see what they looked at, answered or wrote. To teach, loop: poney_wait for the person\'s next question, answer it with poney_reply (and, when a picture helps, a new scene opened with poney_open first), then wait again.',
+      'Poney turns a JSON document into walkthroughs and diagrams that explain software to people: a "change" walkthrough explains one change; a "tour" teaches a codebase as it is; a "design" proposes a change, or a new system, before its code exists. Call poney_guide once (topic "change", "tour" or "design") to learn the format. Write a document, run poney_check with the repository until it is clean, look at each scene with poney_render, then poney_open to show it to the person. Use poney_read to see what they looked at, answered or wrote. To teach, loop: poney_wait for the person\'s next question, answer it with poney_reply (and, when a picture helps, a new scene opened with poney_open first), then wait again.',
   },
 )
 
@@ -88,9 +88,9 @@ server.registerTool(
   {
     title: 'How to write a Poney walkthrough',
     description:
-      'Returns the guide for writing a walkthrough (what each part is for, refs, limits, the check-and-render loop) and a complete valid example. Topic "change" explains one change (a commit, a pull request); topic "tour" teaches a codebase as it is. Read it before writing a document. With `language`, returns only the guide for that language: call it when you start to read code in a language. With `repo`, adds the languages of the repository and its own guide (.poney/guide.md).',
+      'Returns the guide for writing a walkthrough (what each part is for, refs, limits, the check-and-render loop) and a complete valid example. Topic "change" explains one change (a commit, a pull request); topic "tour" teaches a codebase as it is; topic "design" proposes a change, or a new system, before its code exists, for the person to approve. Read it before writing a document. With `language`, returns only the guide for that language: call it when you start to read code in a language. With `repo`, adds the languages of the repository and its own guide (.poney/guide.md).',
     inputSchema: {
-      topic: z.enum(['change', 'tour']).optional().describe('"change" (default) or "tour".'),
+      topic: z.enum(['change', 'tour', 'design']).optional().describe('"change" (default), "tour" or "design".'),
       language: z.string().optional().describe(`A language guide instead of the main guide: ${LANGUAGES.map((l) => l.id).join(', ')}.`),
       repo: z.string().optional().describe('Path of the repository you explain: adds its languages and its own guide.'),
     },

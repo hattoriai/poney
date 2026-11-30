@@ -22,7 +22,7 @@ const COMMANDS: Record<string, string> = {
   With --git, counts the planned parts that have code: a part has code when its sourceRefs point at files and symbols that exist.`,
   render: `poney render <file> [--walkthrough id] [--scene id|overview] [--view id] [--mode before|change|after] [--theme light|dark] [--format png|svg] [--out path]
   Draws a view or a walkthrough scene as a PNG or an SVG. Default: the first walkthrough's overview, as a PNG next to the file.`,
-  brief: `poney brief [--tour] [--repo <folder>]
+  brief: `poney brief [--tour | --design] [--repo <folder>]
 poney brief --lang <language>
   Prints the guide for agents, with a complete example. With --repo, adds the repository's languages and its own guide (.poney/guide.md).
   With --lang, prints the guide for one language instead: ${LANGUAGES.map((l) => l.id).join(', ')}.`,
@@ -68,6 +68,7 @@ function parse() {
       git: { type: 'string', multiple: true },
       diff: { type: 'string' },
       tour: { type: 'boolean' },
+      design: { type: 'boolean' },
       lang: { type: 'string' },
       repo: { type: 'string' },
       rev: { type: 'string' },
@@ -138,7 +139,8 @@ async function main(): Promise<number> {
         return 0
       }
       const own = values.repo ? `\n\n${repositoryGuide(resolve(values.repo))}` : ownGuides().map((g) => `\n\n## From ${g.label}\n\n${g.text}`).join('')
-      console.log(`${brief(values.tour ? 'tour' : 'change')}${own}\n\n## Example\n\n\`\`\`json\n${example(values.tour ? 'tour' : 'change')}\`\`\``)
+      const topic = values.design ? 'design' : values.tour ? 'tour' : 'change'
+      console.log(`${brief(topic)}${own}\n\n## Example\n\n\`\`\`json\n${example(topic)}\`\`\``)
       return 0
     }
     case 'schema':

@@ -29,13 +29,13 @@ registerExtensionLayout('supervision/tree', layoutSupervisionTree)
 /** A file of this package, by its path from src/ (the same from dist/). */
 const here = (p: string) => packagePath(p.replace(/^\.\.\//, ''))
 
-/** What a walkthrough explains: one change, or a codebase as it is. */
-export type Topic = 'change' | 'tour'
+/** What a walkthrough explains: one change, a codebase as it is, or a change before its code exists. */
+export type Topic = 'change' | 'tour' | 'design'
 
 /** The brief that teaches an agent to write a walkthrough: the common guide, the part for the topic, and the list of language guides. */
 export const brief = (topic: Topic = 'change') => `${readFileSync(here('../brief.md'), 'utf8')}\n\n${readFileSync(here(`../brief-${topic}.md`), 'utf8')}\n\n${guideIndex()}`
 /** A complete, valid example document for the topic. */
-export const example = (topic: Topic = 'change') => readFileSync(here(topic === 'tour' ? '../examples/tour.poney' : '../examples/walkthrough.poney'), 'utf8')
+export const example = (topic: Topic = 'change') => readFileSync(here(`../examples/${topic === 'change' ? 'walkthrough' : topic}.poney`), 'utf8')
 
 /** The JSON Schema of the authoring form: what an agent may write. */
 export function schema(): object {

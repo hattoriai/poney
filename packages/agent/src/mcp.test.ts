@@ -41,6 +41,9 @@ describe('poney MCP server', () => {
     const tour = textOf(await call('poney_guide', { topic: 'tour' }))
     expect(tour).toContain('# A tour')
     expect(tour).toContain('"kind": "tour"')
+    const design = textOf(await call('poney_guide', { topic: 'design' }))
+    expect(design).toContain('# A design')
+    expect(design).toContain('"kind": "design"')
   })
 
   it('gives a language guide, and stops asking for it once read', async () => {

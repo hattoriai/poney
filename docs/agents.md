@@ -23,7 +23,7 @@ In another MCP client, use `poney-mcp` as the server command, or `npx` with the 
 
 | Tool | What it does |
 |---|---|
-| `poney_guide` | Returns the guide and a worked example for a change walkthrough (default) or a tour (`topic: "tour"`). With `language`, returns the guide for one language instead. With `repo`, adds the repository's languages and its own guide. |
+| `poney_guide` | Returns the guide and a worked example for a change walkthrough (default), a tour (`topic: "tour"`) or a design (`topic: "design"`). With `language`, returns the guide for one language instead. With `repo`, adds the repository's languages and its own guide. |
 | `poney_schema` | Returns the document’s JSON Schema for structured output. |
 | `poney_check` | Reports errors and warnings with hints. Pass `repo` to check excerpts, diffs, cited tests and `sourceRefs` against the code. Set `rev` to a commit, a range (`a..b`) or `working` for uncommitted changes. A design is checked at the commit it starts from, and the code it plans is not looked for. |
 | `poney_compare` | Sets a design next to what was built: a change walkthrough (what it built as planned, did not build, built without a plan, or built differently), or the code in a repository (how many planned parts have code). |
@@ -68,7 +68,11 @@ For a tour, call `poney_open`, then `poney_wait`. Answer each question with `pon
 
 ## What makes a good walkthrough
 
-Give each scene one thing to explain. Copy the relevant lines from the source file, and name the test that covers the case you describe. `poney brief` prints the [authoring guide](../packages/agent/brief.md) with instructions for a [change walkthrough](../packages/agent/brief-change.md) or a [tour](../packages/agent/brief-tour.md).
+Give each scene one thing to explain. Copy the relevant lines from the source file, and name the test that covers the case you describe. `poney brief` prints the [authoring guide](../packages/agent/brief.md) with instructions for a [change walkthrough](../packages/agent/brief-change.md), a [tour](../packages/agent/brief-tour.md) (`--tour`) or a [design](../packages/agent/brief-design.md) (`--design`).
+
+## Design before code
+
+Ask the agent for a design when you want to see a change, or a new system, before it is built. The agent reads the code, writes a `design` walkthrough and opens it in Studio. Answer its questions there, or ask for changes; it revises the design until you approve it. Then the agent builds it, writes a change walkthrough with `source.design`, and `poney compare` shows whether the code does what you approved. A tool that runs agents can do the same without Studio: it stops after the design, shows it to a person, and goes on when they approve.
 
 ## Guides for each language
 
