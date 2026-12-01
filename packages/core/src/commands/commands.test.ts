@@ -133,3 +133,32 @@ describe('behavior.rename', () => {
     expect(() => applyCommand(doc, { type: 'behavior.rename', behaviorId: 'checkout', element: 'message', id: 'nope', value: 'x' })).toThrow(/No message/)
   })
 })
+
+describe('data.rename', () => {
+  it('renames a table, a relation and a field, and what points at the field follows it', async () => {
+    const { commerce } = await import('@hattoriai/poney-examples')
+    const { parseDocument } = await import('../validation/validate')
+    const doc = parseDocument(commerce, { extensions: [ownership] })
+    const table = (d: typeof doc, id: string) => d.model.dataTypes.find((t) => t.id === id)!
+    let next = applyCommand(doc, { type: 'data.rename', element: 'dataType', id: 'orders', value: 'purchase_orders' })
+    expect(table(next, 'orders').name).toBe('purchase_orders')
+    next = applyCommand(next, { type: 'data.rename', element: 'dataRelation', id: 'rel-order-items', value: 'holds' })
+    expect(next.model.dataRelations.find((r) => r.id === 'rel-order-items')?.label).toBe('holds')
+    // A field: its own name, the relation's `via`, and the refs in walkthroughs.
+    next = applyCommand(next, { type: 'data.rename', element: 'field', id: 'orders', field: 'payment_attempts', value: 'attempts' })
+    expect(table(next, 'orders').fields.some((f) => f.name === 'attempts')).toBe(true)
+    expect(JSON.stringify(next.walkthroughs)).not.toContain('dataType:orders#payment_attempts')
+    expect(JSON.stringify(next.walkthroughs)).toContain('dataType:orders#attempts')
+    next = applyCommand(next, { type: 'data.rename', element: 'field', id: 'order-items', field: 'order_id', value: 'order_ref' })
+    expect(next.model.dataRelations.find((r) => r.id === 'rel-order-items')?.via).toBe('order_ref')
+    // The same name on another table stays.
+    expect(next.model.dataRelations.find((r) => r.id === 'rel-order-events')?.via).toBe('order_id')
+    // A foreign key that points at a renamed field follows it.
+    next = applyCommand(next, { type: 'data.rename', element: 'field', id: 'orders', field: 'id', value: 'order_id' })
+    const pointing = next.model.dataTypes.flatMap((t) => t.fields).filter((f) => f.references?.dataType === 'orders')
+    expect(pointing.every((f) => f.references?.field === 'order_id')).toBe(true)
+    expect(() => applyCommand(doc, { type: 'data.rename', element: 'field', id: 'orders', field: 'payment_attempts', value: 'id' })).toThrow(/already has/)
+    expect(() => applyCommand(doc, { type: 'data.rename', element: 'field', id: 'orders', field: 'nope', value: 'x' })).toThrow(/No field/)
+    expect(() => applyCommand(doc, { type: 'data.rename', element: 'dataType', id: 'orders', value: ' ' })).toThrow(/empty/)
+  })
+})

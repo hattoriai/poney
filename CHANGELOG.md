@@ -12,6 +12,10 @@ Every package in this repository has the same version. The format has its own ve
 - Studio: **Versions…** in the document menu lists the versions of the open document. Name one, compare one with now on any view (Before, Change and After, framed on the changes), or go back to one. The hub has `POST /api/versions/restore`.
 - `compareModels(before, after)` in `@hattoriai/poney-core` finds what changed between two models, by id: marks for new and changed elements (entities, relationships, tables and fields, messages and fragments, states and transitions, activity steps, use cases), and the removed entities, relationships and transitions. With them, any view can show Before, Change and After between two versions.
 
+### Studio
+
+- In a data diagram, double-click a table, a field or a relation to rename it. A renamed field's foreign keys, the relations that name it in `via`, and the scenes that point at it follow the new name. In `@hattoriai/poney-core`, the command is `data.rename`.
+
 ### Designs (format 0.4.0)
 
 - A third kind of walkthrough, `design`, explains a change before its code exists, for a person to approve. It uses the same views, marks, scenes and verdict as a change. Its code is excerpts only, and its `proof` lists the tests it plans. With `source.base`, it changes the system at that commit, with before and after. Without it, it describes a new system and has no marks.

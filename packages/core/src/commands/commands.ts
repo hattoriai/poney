@@ -31,6 +31,13 @@ export type Command =
    * a transition's event, a process step's label.
    */
   | { type: 'behavior.rename'; behaviorId: string; element: 'message' | 'state' | 'transition' | 'activityNode'; id: string; value: string }
+  /**
+   * Renames a table, a field of a table (`field` is its name now), or the
+   * label of a relation between tables. A field is known by its name, so what
+   * points at it follows it: foreign keys, a relation's `via`, and its ref
+   * (`dataType:<table>#<field>`) in views and walkthroughs.
+   */
+  | { type: 'data.rename'; element: 'dataType' | 'field' | 'dataRelation'; id: string; field?: string; value: string }
   /** Changes one text field of a walkthrough, by its path inside the walkthrough, e.g. ["scenes", 2, "text"]. */
   | { type: 'walkthrough.setText'; walkthroughId: string; path: (string | number)[]; value: string }
   /** Changes one text field of a view, by its path inside the view, e.g. ["lanes", 0, "label"] or ["notes", 1]. */
@@ -188,6 +195,38 @@ function reduce(doc: PoneyDocument, c: Command): PoneyDocument {
       if (!found) throw new CommandError(`No ${c.element} "${c.id}" in "${c.behaviorId}"`)
       return { ...doc, model: { ...model, behaviors } }
     }
+    case 'data.rename': {
+      const value = c.value.trim()
+      if (!value) throw new CommandError('A name cannot be empty')
+      if (c.element === 'dataRelation') {
+        if (!model.dataRelations.some((r) => r.id === c.id)) throw new CommandError(`Unknown relation "${c.id}"`)
+        return { ...doc, model: { ...model, dataRelations: model.dataRelations.map((r) => (r.id === c.id ? { ...r, label: value } : r)) } }
+      }
+      const table = model.dataTypes.find((t) => t.id === c.id)
+      if (!table) throw new CommandError(`Unknown table "${c.id}"`)
+      if (c.element === 'dataType') return { ...doc, model: { ...model, dataTypes: model.dataTypes.map((t) => (t.id === c.id ? { ...t, name: value } : t)) } }
+      const old = c.field
+      if (!old || !table.fields.some((f) => f.name === old)) throw new CommandError(`No field "${old ?? ''}" in "${table.name}"`)
+      if (value === old) return doc
+      if (table.fields.some((f) => f.name === value)) throw new CommandError(`"${table.name}" already has a field "${value}"`)
+      const has = (id: string, name: string) => model.dataTypes.find((t) => t.id === id)?.fields.some((f) => f.name === name) ?? false
+      const dataTypes = model.dataTypes.map((t) => ({
+        ...t,
+        fields: t.fields.map((f) => {
+          const named = t.id === c.id && f.name === old ? { ...f, name: value } : f
+          return named.references?.dataType === c.id && named.references.field === old ? { ...named, references: { ...named.references, field: value } } : named
+        }),
+      }))
+      // `via` names a field on one end of the relation: it follows only when that end is this table.
+      const dataRelations = model.dataRelations.map((r) => {
+        if (r.via !== old || (r.from !== c.id && r.to !== c.id)) return r
+        const other = r.from === c.id ? r.to : r.from
+        return other !== c.id && has(other, old) ? r : { ...r, via: value }
+      })
+      const from = `dataType:${c.id}#${old}`
+      const to = `dataType:${c.id}#${value}`
+      return { ...doc, model: { ...model, dataTypes, dataRelations }, views: renameRef(doc.views, from, to), walkthroughs: renameRef(doc.walkthroughs, from, to) }
+    }
     case 'walkthrough.setText': {
       const at = doc.walkthroughs.findIndex((w) => w.id === c.walkthroughId)
       if (at < 0) throw new CommandError(`Unknown walkthrough "${c.walkthroughId}"`)
@@ -207,6 +246,14 @@ function reduce(doc: PoneyDocument, c: Command): PoneyDocument {
       return { ...doc, model: { ...model, behaviors: model.behaviors.map((b, i) => (i === at ? behavior : b)) } }
     }
   }
+}
+
+/** Every string that is exactly the ref `from` becomes `to`, at any depth: focus, callouts, marks, trace, effects, badges. */
+function renameRef<T>(node: T, from: string, to: string): T {
+  if (node === from) return to as T
+  if (Array.isArray(node)) return node.map((v) => renameRef(v, from, to)) as T
+  if (node && typeof node === 'object') return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, renameRef(v, from, to)])) as T
+  return node
 }
 
 /** The changed part, if it still has the shape the format needs: an id or a type is not free text. */

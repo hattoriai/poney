@@ -9,10 +9,10 @@ import { useStudio } from './store'
  */
 
 /** The kinds of element that have a name a person can change. */
-const RENAMEABLE = new Set(['entity', 'relationship', 'message', 'state', 'transition', 'activityNode'])
+const RENAMEABLE = new Set(['entity', 'relationship', 'message', 'state', 'transition', 'activityNode', 'dataType', 'dataRelation'])
 export const canRename = (ref: Ref) => RENAMEABLE.has(ref.kind)
 
-/** The name as drawn: an entity's or state's name, a line's or message's label, a transition's event. */
+/** The name as drawn: an entity's, state's, table's or field's name, a line's or message's label, a transition's event. */
 export function nameOf(idx: ModelIndex, ref: Ref): string | undefined {
   switch (ref.kind) {
     case 'entity':
@@ -29,6 +29,12 @@ export function nameOf(idx: ModelIndex, ref: Ref): string | undefined {
       const b = idx.behaviors.get(ref.behavior)
       return b?.kind === 'activity' ? b.nodes.find((n) => n.id === ref.id)?.label : undefined
     }
+    case 'dataType': {
+      const table = idx.dataTypes.get(ref.id)
+      return ref.field ? table?.fields.find((f) => f.name === ref.field)?.name : table?.name
+    }
+    case 'dataRelation':
+      return idx.dataRelations.get(ref.id)?.label
     default:
       return undefined
   }
@@ -45,6 +51,10 @@ function commandFor(ref: Ref, value: string): Command | undefined {
     case 'transition':
     case 'activityNode':
       return { type: 'behavior.rename', behaviorId: ref.behavior, element: ref.kind, id: ref.id, value }
+    case 'dataType':
+      return ref.field ? { type: 'data.rename', element: 'field', id: ref.id, field: ref.field, value } : { type: 'data.rename', element: 'dataType', id: ref.id, value }
+    case 'dataRelation':
+      return { type: 'data.rename', element: 'dataRelation', id: ref.id, value }
     default:
       return undefined
   }
@@ -134,5 +144,13 @@ export function finishRename(value: string | null) {
       ? ({ type: 'view.setText', viewId: r.edit.view, path: r.edit.path, value: next } as const)
       : ({ type: 'behavior.setText', behaviorId: r.edit.behavior, path: r.edit.path, value: next } as const)
     : r.ref && commandFor(r.ref, next)
-  if (command) s.dispatch(command)
+  if (!command) return
+  s.dispatch(command)
+  // A field is known by its name: the selection follows it.
+  const was = r.ref
+  if (was?.kind === 'dataType' && was.field) {
+    const after = useStudio.getState()
+    const table = indexOf(after.history.present).dataTypes.get(was.id)
+    if (table?.fields.some((f) => f.name === next)) after.select({ ...was, field: next })
+  }
 }
