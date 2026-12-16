@@ -2,7 +2,7 @@
 
 Every package in this repository has the same version. The format has its own version, in `poneyVersion` (see [spec/SPEC.md](spec/SPEC.md)).
 
-## Unreleased
+## 0.7.0
 
 ### Poney keeps its documents
 
@@ -15,6 +15,7 @@ Every package in this repository has the same version. The format has its own ve
 ### Studio
 
 - In a data diagram, double-click a table, a field or a relation to rename it. A renamed field's foreign keys, the relations that name it in `via`, and the scenes that point at it follow the new name. In `@hattoriai/poney-core`, the command is `data.rename`.
+- In a walkthrough's verdict, a long fact with no spaces, such as a path, breaks onto the next line and stays in its column.
 
 ### Designs (format 0.4.0)
 
