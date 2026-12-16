@@ -350,9 +350,9 @@ export function WalkthroughPage({ walkthrough: w }: { walkthrough: Walkthrough }
             </div>
             <dl className="mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-5">
               {w.verdict.facts.map((f, i) => (
-                <div key={f.label}>
+                <div key={f.label} className="min-w-0">
                   <dt className="text-[12.5px] text-ink-3">{f.label}</dt>
-                  <EditableText as="dd" label={f.label} value={f.value} onSave={(v) => edit(['verdict', 'facts', i, 'value'], v)} className="mt-1 block text-[14px] leading-snug" />
+                  <EditableText as="dd" label={f.label} value={f.value} onSave={(v) => edit(['verdict', 'facts', i, 'value'], v)} className="mt-1 block text-[14px] leading-snug wrap-anywhere" />
                 </div>
               ))}
             </dl>
