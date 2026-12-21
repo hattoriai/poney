@@ -88,15 +88,15 @@ describe('designs', () => {
     }
     return w
   }
-  /** With no marks and nothing removed, as a design of a new system has. */
+  /** With no model before it and no marks, as a design of a new system has: what was only before goes from its scenes. */
   const unmarked = (w: Record<string, any>) => {
-    const gone = (ref: string) => w.removed.transitions.some((t: { transition: { id: string } }) => ref.endsWith(`:${t.transition.id}`))
+    const gone = (ref: string) => ['t-decline-cancel', 'c21-cancel'].some((id) => ref.endsWith(`:${id}`))
     for (const s of w.scenes) {
       s.focus = s.focus.filter((f: string) => !gone(f))
       s.callouts = s.callouts.filter((c: { target: string }) => !gone(c.target))
     }
     w.marks = []
-    w.removed = {}
+    delete w.before
     return w
   }
 
@@ -104,7 +104,9 @@ describe('designs', () => {
     const r = checkDocument(withWalk(design('3f9a2c1')), { extensions: [ownership] })
     expect(r.errors).toEqual([])
     expect(r.warnings.filter((w) => w.path.startsWith('walkthroughs')).map((w) => w.code)).toEqual([])
-    expect(checkDocument(withWalk(unmarked(design('3f9a2c1'))), { extensions: [ownership] }).warnings.map((w) => w.code)).toContain('no-marks')
+    // A model before it that is the same as after: nothing changes.
+    const same = { ...unmarked(design('3f9a2c1')), before: clone(commerce).model }
+    expect(checkDocument(withWalk(same), { extensions: [ownership] }).warnings.map((w) => w.code)).toContain('no-marks')
   })
 
   it('asks for no marks in a design of a new system', () => {
@@ -114,12 +116,12 @@ describe('designs', () => {
     expect(r.warnings.map((x) => x.code)).not.toContain('no-change-shown')
   })
 
-  it('refuses marks in a design of a new system, and a diff in any design', () => {
+  it('refuses marks and a model before it in a design of a new system, and a diff in any design', () => {
     const w = design()
     w.scenes[2].code = [{ path: 'a.go', hunks: [{ lines: [{ kind: 'del', old: 1, text: 'x' }] }] }]
     const messages = checkDocument(withWalk(w), { extensions: [ownership] }).errors.map((e) => e.message)
     expect(messages).toContain('A design of a new system has no marks')
-    expect(messages).toContain('A design of a new system removes nothing')
+    expect(messages).toContain('A design of a new system has no "before"')
     expect(messages).toContain('A design has no diff yet, but this line is "del"')
   })
 })

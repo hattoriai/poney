@@ -178,6 +178,6 @@ export function compare(design: string, against: { change?: string; repo?: strin
   const change = c?.id ? findWalkthrough(cr.doc, 'change', c.id) : (cr.doc.walkthroughs.find(builds) ?? (c ? findWalkthrough(cr.doc, 'change') : undefined))
   if (!change)
     return { ok: false, report: c ? `${c.path} has no change walkthrough${c.id ? ` "${c.id}"` : ''}.` : `No change in ${d.path} builds the design "${w.id}". Give the change's document, or --git to see how much of the design has code.` }
-  const comparison = compareMarks(dr.doc, w, change)
+  const comparison = compareMarks(dr.doc, w, change, cr.doc)
   return { ok: matches(comparison, newSystem), report: formatComparison(comparison, newSystem), comparison }
 }

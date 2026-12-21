@@ -1,4 +1,4 @@
-import type { Entity, PoneyDocument, Relationship, ViewOf } from '../schema/document'
+import type { Entity, PoneyDocument, ViewOf } from '../schema/document'
 import { indexOf } from '../model/query'
 
 /**
@@ -15,13 +15,11 @@ export interface DeploymentMap {
   /** The document, with each shown entity's parent set to its node. */
   doc: PoneyDocument
   view: ViewOf<'map'>
-  /** Entities a change removed, with the same parents. */
-  extraEntities: Entity[]
 }
 
-export function deploymentAsMap(doc: PoneyDocument, view: ViewOf<'deployment'>, extra: { entities?: Entity[]; relationships?: Relationship[] } = {}): DeploymentMap {
+export function deploymentAsMap(doc: PoneyDocument, view: ViewOf<'deployment'>): DeploymentMap {
   const idx = indexOf(doc)
-  const entityOf = (id: string) => idx.entities.get(id) ?? extra.entities?.find((e) => e.id === id)
+  const entityOf = (id: string) => idx.entities.get(id)
   const isNode = (id: string) => entityOf(id)?.kind === 'deployment-node'
 
   // The listed nodes and every node inside them.
@@ -29,18 +27,17 @@ export function deploymentAsMap(doc: PoneyDocument, view: ViewOf<'deployment'>, 
   const add = (id: string) => {
     if (nodes.includes(id) || !isNode(id)) return
     nodes.push(id)
-    for (const e of [...doc.model.entities, ...(extra.entities ?? [])]) if (e.parent === id) add(e.id)
+    for (const e of doc.model.entities) if (e.parent === id) add(e.id)
   }
   view.nodes.forEach(add)
   const shownNodes = new Set(nodes)
 
   // What runs where: the first node in the view each entity is deployed on.
   const nodeOf = new Map<string, string>()
-  for (const r of [...doc.model.relationships, ...(extra.relationships ?? [])])
+  for (const r of doc.model.relationships)
     if (r.kind === 'deployed-on' && shownNodes.has(r.target) && !isNode(r.source) && !nodeOf.has(r.source)) nodeOf.set(r.source, r.target)
   const wanted = view.entities ? new Set(view.entities) : undefined
   const deployed = [...nodeOf.keys()].filter((id) => idx.entities.has(id) && (!wanted || wanted.has(id)))
-  const extraIds = new Set((extra.entities ?? []).map((e) => e.id))
 
   // A node the view did not list, with nothing shown inside it, is left out.
   const holds = (id: string): boolean => deployed.some((d) => nodeOf.get(d) === id) || nodes.some((n) => entityOf(n)?.parent === id && holds(n))
@@ -73,6 +70,5 @@ export function deploymentAsMap(doc: PoneyDocument, view: ViewOf<'deployment'>, 
       details: {},
       layout: view.layout,
     },
-    extraEntities: (extra.entities ?? []).filter((e) => extraIds.has(e.id)).map(place),
   }
 }

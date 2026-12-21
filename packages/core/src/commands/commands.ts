@@ -1,4 +1,4 @@
-import type { Entity, Relationship, PoneyDocument, View } from '../schema/document'
+import type { Entity, Relationship, PoneyDocument, SemanticModel, View } from '../schema/document'
 import { Behavior as BehaviorSchema, Entity as EntitySchema, Relationship as RelationshipSchema } from '../schema/model'
 import { View as ViewSchema } from '../schema/views'
 import { checkReferences, type ValidationIssue } from '../validation/validate'
@@ -209,23 +209,13 @@ function reduce(doc: PoneyDocument, c: Command): PoneyDocument {
       if (!old || !table.fields.some((f) => f.name === old)) throw new CommandError(`No field "${old ?? ''}" in "${table.name}"`)
       if (value === old) return doc
       if (table.fields.some((f) => f.name === value)) throw new CommandError(`"${table.name}" already has a field "${value}"`)
-      const has = (id: string, name: string) => model.dataTypes.find((t) => t.id === id)?.fields.some((f) => f.name === name) ?? false
-      const dataTypes = model.dataTypes.map((t) => ({
-        ...t,
-        fields: t.fields.map((f) => {
-          const named = t.id === c.id && f.name === old ? { ...f, name: value } : f
-          return named.references?.dataType === c.id && named.references.field === old ? { ...named, references: { ...named.references, field: value } } : named
-        }),
-      }))
-      // `via` names a field on one end of the relation: it follows only when that end is this table.
-      const dataRelations = model.dataRelations.map((r) => {
-        if (r.via !== old || (r.from !== c.id && r.to !== c.id)) return r
-        const other = r.from === c.id ? r.to : r.from
-        return other !== c.id && has(other, old) ? r : { ...r, via: value }
-      })
       const from = `dataType:${c.id}#${old}`
       const to = `dataType:${c.id}#${value}`
-      return { ...doc, model: { ...model, dataTypes, dataRelations }, views: renameRef(doc.views, from, to), walkthroughs: renameRef(doc.walkthroughs, from, to) }
+      // A field that stays keeps its name before and after the change: it is renamed in each "before" that has it.
+      const walkthroughs = renameRef(doc.walkthroughs, from, to).map((w) =>
+        w.before?.dataTypes.some((t) => t.id === c.id && t.fields.some((f) => f.name === old)) ? { ...w, before: renameField(w.before, c.id, old, value) } : w,
+      )
+      return { ...doc, model: renameField(model, c.id, old, value), views: renameRef(doc.views, from, to), walkthroughs }
     }
     case 'walkthrough.setText': {
       const at = doc.walkthroughs.findIndex((w) => w.id === c.walkthroughId)
@@ -246,6 +236,25 @@ function reduce(doc: PoneyDocument, c: Command): PoneyDocument {
       return { ...doc, model: { ...model, behaviors: model.behaviors.map((b, i) => (i === at ? behavior : b)) } }
     }
   }
+}
+
+/** A model with the field `old` of the table `id` named `value`, and what points at it: foreign keys and a relation's `via`. */
+function renameField(model: SemanticModel, id: string, old: string, value: string): SemanticModel {
+  const has = (table: string, name: string) => model.dataTypes.find((t) => t.id === table)?.fields.some((f) => f.name === name) ?? false
+  const dataTypes = model.dataTypes.map((t) => ({
+    ...t,
+    fields: t.fields.map((f) => {
+      const named = t.id === id && f.name === old ? { ...f, name: value } : f
+      return named.references?.dataType === id && named.references.field === old ? { ...named, references: { ...named.references, field: value } } : named
+    }),
+  }))
+  // `via` names a field on one end of the relation: it follows only when that end is this table.
+  const dataRelations = model.dataRelations.map((r) => {
+    if (r.via !== old || (r.from !== id && r.to !== id)) return r
+    const other = r.from === id ? r.to : r.from
+    return other !== id && has(other, old) ? r : { ...r, via: value }
+  })
+  return { ...model, dataTypes, dataRelations }
 }
 
 /** Every string that is exactly the ref `from` becomes `to`, at any depth: focus, callouts, marks, trace, effects, badges. */

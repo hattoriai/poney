@@ -25,10 +25,9 @@ describe('scenes on activity, ERD and class views', () => {
     expect(sceneLayoutOptions(view('data-model'), undefined, [], ['dataType:orders#retry_until']).expanded).toEqual(['orders'])
   })
 
-  it('lays out classes a change removed', () => {
-    const w = structuredClone(doc.walkthroughs[0])
-    w.removed.entities = [{ id: 'gone', kind: 'class', name: 'Gone', summary: '', tags: [], sourceRefs: [], metadata: {}, ext: {} }]
-    expect(sceneLayoutOptions(view('order-classes'), w, []).extraEntities?.map((e) => e.id)).toEqual(['gone'])
+  it('opens a table when the change marks one of its hidden fields', () => {
+    const marks = new Map([['dataType:orders#retry_until', 'new' as const]])
+    expect(sceneLayoutOptions(view('data-model'), doc.walkthroughs[0], [], [], marks).expanded).toContain('orders')
   })
 })
 

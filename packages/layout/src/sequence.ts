@@ -68,6 +68,12 @@ export interface SequenceLayoutOptions {
    */
   only?: string[]
   /**
+   * Messages to draw with `only` when they sit among the messages it keeps,
+   * or next to them: the steps a change removed, in the model before it.
+   * When the model has none of `only`, these alone.
+   */
+  between?: string[]
+  /**
    * Narrower columns for stories: labels may cross a lifeline (renderers
    * draw them with a halo), so columns need only part of each label's width.
    */
@@ -88,12 +94,27 @@ function prune(steps: Step[], keep: Set<string>): Step[] {
   return out
 }
 
+/** The messages to keep, in a list of all of them in order: `only`, and each of `between` among or next to them. */
+function kept(order: string[], only: string[], between: string[]): Set<string> | undefined {
+  const extra = new Set(between)
+  const at = only.map((id) => order.indexOf(id)).filter((i) => i >= 0)
+  if (!at.length) {
+    const alone = order.filter((id) => extra.has(id))
+    return alone.length ? new Set(alone) : undefined
+  }
+  let lo = Math.min(...at)
+  let hi = Math.max(...at)
+  while (lo > 0 && extra.has(order[lo - 1])) lo--
+  while (hi < order.length - 1 && extra.has(order[hi + 1])) hi++
+  return new Set([...only, ...order.slice(lo, hi + 1).filter((id) => extra.has(id))])
+}
+
 export function layoutSequence(doc: PoneyDocument, view: ViewOf<'sequence'>, options: SequenceLayoutOptions = {}): SequenceScene {
   const idx = indexOf(doc)
   const full = idx.interaction(view.interaction)
   if (!full) throw new Error(`Unknown interaction "${view.interaction}"`)
   const numberOf = new Map(idx.messages(full.id).map((f) => [f.message.id, f.number]))
-  const keep = options.only?.length ? new Set(options.only) : undefined
+  const keep = options.only?.length ? kept(idx.messages(full.id).map((f) => f.message.id), options.only, options.between ?? []) : undefined
   const steps = keep ? prune(full.steps, keep) : full.steps
   const used = new Set<string>()
   const collect = (list: Step[]) =>

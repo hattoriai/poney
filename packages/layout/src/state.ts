@@ -1,4 +1,4 @@
-import { indexOf, refKey, type PoneyDocument, type State, type Transition, type ViewOf } from '@hattoriai/poney-core'
+import { indexOf, refKey, type PoneyDocument, type State, type ViewOf } from '@hattoriai/poney-core'
 import { BASE_OPTIONS, runElk, type ElkNode } from './elk'
 import { union } from './geometry'
 import { measure } from './text'
@@ -67,12 +67,10 @@ function stateTree(states: State[]) {
   return { parentOf, children }
 }
 
-export async function layoutState(doc: PoneyDocument, view: ViewOf<'state'>, options: { extraTransitions?: Transition[] } = {}): Promise<StateScene> {
+export async function layoutState(doc: PoneyDocument, view: ViewOf<'state'>): Promise<StateScene> {
   const idx = indexOf(doc)
-  const base = idx.stateMachine(view.stateMachine)
-  if (!base) throw new Error(`Unknown state machine "${view.stateMachine}"`)
-  // Transitions a change removed are laid out with the others, so before and after share one picture.
-  const sm = { ...base, transitions: [...base.transitions, ...(options.extraTransitions ?? [])] }
+  const sm = idx.stateMachine(view.stateMachine)
+  if (!sm) throw new Error(`Unknown state machine "${view.stateMachine}"`)
   const size = (s: State) => {
     if (s.kind === 'initial') return { w: STATE.initial, h: STATE.initial }
     if (s.kind === 'choice') return { w: STATE.choice, h: STATE.choice }

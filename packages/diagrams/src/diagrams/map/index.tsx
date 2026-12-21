@@ -20,7 +20,7 @@ function Renderer({ scene, view }: { scene: MapScene; view: View }) {
   const collapsed = ui.collapsed
   const value = useMemo(
     () => ({
-      marks: w ? marksOf(w) : new Map(),
+      marks: w ? marksOf(doc, w) : new Map(),
       mode: 'after' as const,
       focus: null,
       callouts: new Map(),

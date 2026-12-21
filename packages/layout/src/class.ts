@@ -119,15 +119,11 @@ function endLabel(end: Point, next: Point, text: string | undefined): (Point & {
 export async function layoutClass(
   doc: PoneyDocument,
   view: ViewOf<'class'>,
-  options: { extraEntities?: Entity[]; extraRelationships?: Relationship[] } = {},
 ): Promise<ClassScene> {
   const idx = indexOf(doc)
-  // Classes and lines a change removed are laid out with the others, so before and after share one picture.
-  const extra = new Map((options.extraEntities ?? []).map((e) => [e.id, e]))
-  const entities = [...view.entities.map((id) => idx.entities.get(id)).filter((e): e is Entity => !!e), ...[...extra.values()].filter((e) => !view.entities.includes(e.id))]
+  const entities = view.entities.map((id) => idx.entities.get(id)).filter((e): e is Entity => !!e)
   const shown = new Set(entities.map((e) => e.id))
-  const all = [...doc.model.relationships, ...(options.extraRelationships ?? [])]
-  const rels = all.filter((r) => shown.has(r.source) && shown.has(r.target) && r.source !== r.target && (!view.relationships || view.relationships.includes(r.id) || options.extraRelationships?.includes(r)))
+  const rels = doc.model.relationships.filter((r) => shown.has(r.source) && shown.has(r.target) && r.source !== r.target && (!view.relationships || view.relationships.includes(r.id)))
 
   const boxes = new Map(entities.map((e) => [e.id, box(e, view.showMembers, view.members[e.id])]))
   const out = await runElk({

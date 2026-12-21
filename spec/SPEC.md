@@ -207,9 +207,9 @@ A use case (UML) is something an actor does with the system.
 
 A walkthrough explains software to a reader in **scenes**, in reading order. It has one of three kinds:
 
-- `change` (the default) explains one change: what changes for a person, a verdict, then the scenes. The model describes the system *after* the change; the walkthrough marks what the change added, changed or removed, so every view can show the change without a second model.
-- `tour` explains code as it is, to a reader who is new to it. It has no marks and no removed elements (R14), and its code is excerpts of files, not diffs.
-- `design` explains a change *before* its code exists, for a person to approve, as a design document does. Like a change, the model describes the system after the design, and marks say what it adds, changes or removes from the system at `source.base`. With no `source.base`, it describes a new system: everything is new, so it has no marks and no removed elements (R14). Its code is excerpts of files as they are, not diffs (R14), and its `proof` lists the tests it plans, with `missing: true`. It can list the `options` it considered. The verdict says how risky it is to build; the scene questions are the decisions the reader must make.
+- `change` (the default) explains one change: what changes for a person, a verdict, then the scenes. The document's model describes the system *after* the change, and the walkthrough's `before` describes it *before* the change, as a full model. What the change added, changed or removed follows from the two models (see *Comparing the two models*).
+- `tour` explains code as it is, to a reader who is new to it. It has no `before` and no marks (R14), and its code is excerpts of files, not diffs.
+- `design` explains a change *before* its code exists, for a person to approve, as a design document does. Like a change, the model describes the system after the design, and `before` describes the system at `source.base`. With no `source.base`, it describes a new system: everything is new, so it has no `before` and no marks (R14). Its code is excerpts of files as they are, not diffs (R14), and its `proof` lists the tests it plans, with `missing: true`. It can list the `options` it considered. The verdict says how risky it is to build; the scene questions are the decisions the reader must make.
 
 | Member | Meaning |
 |---|---|
@@ -219,9 +219,9 @@ A walkthrough explains software to a reader in **scenes**, in reading order. It 
 | `story` | `{ text, before?, after? }`: for a change, or a design with a `base`, the change in plain words and one line for each side (both required, R14); for a tour, what the code is for and who uses it; for a design of a new system, what it is for and who uses it. |
 | `overview` | Optional view to show next to the story, before and after: a view id, or a view written here. |
 | `verdict` | Optional `{ risk: look \| routine, facts: [{ label, value }], findings: [{ text, severity: risk \| note, scene? }] }`. Findings are what a reviewer must weigh that needs no decision. |
-| `marks` | `[{ ref, state: new \| changed \| removed, note? }]`. Default `[]`. |
+| `before` | In a change, or a design with a `base`: the model of the system before the change, with the members of section 5 (`entities`, `relationships`, `dataTypes`, `dataRelations`, `dataFlows`, `behaviors`, `useCases`). An element that the change keeps has the same identifier in both models. |
+| `marks` | `[{ ref, state: new \| changed \| removed, note? }]`. Default `[]`. Optional: the two models give the states. A mark adds a `note`, or marks `changed` an element whose description is the same in both models (its code changed). |
 | `options` | Only in a design: `[{ title, text, view? }]`, the options it considered and did not choose, and why; `view` names a view that shows one. Default `[]`. |
-| `removed` | Elements the change removed, as they were: `{ entities, relationships, transitions: [{ stateMachine, transition }] }`. Default empty. |
 | `scenes` | At least one Scene. |
 
 **Scene:** `id`, `title`, `text`, `risk` (`look` or `routine`, default `routine`), optional `view` (a view id, or a view written here), `focus` (refs to frame; everything else dims; default `[]`), `callouts` (`[{ target, text }]`, numbered in order), `cases` (`[{ when, then, note? }]`), `proof` (`[{ text, source?, test?, repository?, missing }]`: `source` a file, `test` the name of a test in it), optional `question` and `questions` (in a change, decisions for the reader; in a tour, questions that check understanding), `code` (`[{ path, repository?, title?, hunks: [{ header?, lines: [{ kind: add \| del \| ctx, old?, new?, text }] }], notes: [{ line, text }] }]`).
@@ -236,7 +236,9 @@ A walkthrough explains software to a reader in **scenes**, in reading order. It 
 
 **Refs as text.** Marks, focus and callouts name elements with a *ref key*: `entity:<id>`, `relationship:<id>`, `dataType:<id>` or `dataType:<id>#<field>`, `dataRelation:<id>`, `dataFlow:<id>`, `useCase:<id>`, `behavior:<id>`, and `<kind>:<behavior id>:<id>` for `message`, `fragment`, `activityNode`, `activityFlow`, `state` and `transition`.
 
-**Reading a walkthrough.** A renderer can show three modes of any view: *before* (new elements hidden), *change* (new, changed and removed elements marked) and *after* (removed elements hidden). It draws removed elements from `removed`, laid out with the others so the picture does not move between modes. In a sequence view, a scene whose focus names messages MAY show only those messages and their participants.
+**Comparing the two models.** An element is *new* when it is in the model and not in `before`, *removed* when it is in `before` and not in the model, and *changed* when it is in both and its description differs: for an entity, a relationship, a data flow or a use case, any of its members; for a table, its members other than its fields (a field is compared on its own, by name); for a message, a fragment, a state, a transition, an activity step or a flow, its own members, not the steps inside it. A behavior that is only in one model makes every element in it new or removed. A line in both models joins the same two elements in both (R20): a line that moves to other ends is a new line, with a new identifier, and the old one is removed.
+
+**Reading a walkthrough.** A renderer can show three modes of any view: *before* draws the view from `before`; *after* draws it from the model; *change* draws it from the two models together, with new, changed and removed elements marked. In the model of *change*, a removed element sits where it was: a removed step comes after the step it followed in `before`. Each mode is laid out on its own, so the picture of *before* is a true picture of the system before the change. An interactive renderer SHOULD move from one mode to the next so that the reader can follow it: an element in both pictures moves to its new place, and the others fade out or in. It MUST NOT animate when the reader asks for reduced motion. A view can have nothing to draw in a mode (a sequence that the change adds has nothing before it); the renderer then says so. A view may name elements of either model; each mode draws those that its model has. In a sequence view, a scene whose focus names messages MAY show only those messages and their participants, and then SHOULD also show each removed message that sits among them or next to them.
 
 ## 6. Views
 
@@ -361,13 +363,14 @@ These rules apply after the shape check. Each one is an error unless marked as a
 | R10 | A use case's `actors`, `supporting` and `realizedBy` are entities; `behaviors` are behaviors; `includes` are use cases. |
 | R11 | Every identifier a view references exists. Groups and layers list only entities that are in the view; a map's `passThrough` names entities. `collapsed` lists entities or groups of the view; in a map, each entity in `collapsed` contains another entity of the view. `sequence`, `activity`, `state` and `timeline` views reference a behavior of the matching kind. A `class` view's `entities` and `relationships` exist, and each class in its `members` is in the view and has the attributes and operations it names. A view's `scope` is an entity. |
 | R12 | `project.defaultView`, when present, names a view. |
-| R13 | In each walkthrough: `overview`, every scene `view` and every option `view` name views; every mark, focus, callout, trace, effect and badge ref names an element of the model or of `removed`; a mark is `removed` exactly when its element is in `removed`; removed elements are not also in the model, and their ends exist. |
-| R14 | A `change` walkthrough, and a `design` with `source.base`, has `story.before` and `story.after`. A `tour` has no marks. A `design` without `source.base` has no marks and no `removed` elements. The code of a `tour` or a `design` has only `ctx` lines. Only a `design` has `options`. Only a `change` has `source.design`; when it names a walkthrough of the same document, that walkthrough is a `design`. |
+| R13 | In each walkthrough: `overview`, every scene `view` and every option `view` name views; every mark, focus, callout, trace, effect and badge ref names an element of the model or of `before`; a `new` mark names an element that is in the model and not in `before`, a `removed` mark one that is in `before` and not in the model, a `changed` mark one that is in both. `before` follows the rules R1 to R10, R15, R17 and R19 as a model, with paths under `walkthroughs.<i>.before`. A view's identifiers (R11) name elements of the model or of a walkthrough's `before`. |
+| R14 | A `change` walkthrough, and a `design` with `source.base`, has `story.before`, `story.after` and `before`. A `tour` has no `before` and no marks. A `design` without `source.base` has no `before` and no marks. The code of a `tour` or a `design` has only `ctx` lines. Only a `design` has `options`. Only a `change` has `source.design`; when it names a walkthrough of the same document, that walkthrough is a `design`. |
 | R15 | Only a `class`, an `interface` or an `enumeration` has `attributes` and `operations`; only an `enumeration` has `literals`; only a `class` has `abstract`. A state machine's `enumeration` is an entity of kind `enumeration`. Only an `association`, `aggregation` or `composition` has a `multiplicity`. |
 | R16 | Repository ids in `project.repositories` are unique. Every `repository` of an entity, a source reference, a code block or a proof names one of them. |
 | R17 | In a timeline, item identifiers are unique; a `parent` is an item of the same timeline, and no item is inside itself; an item's `end` is not less than its `start`, and an `ongoing` item has no `end`; `entity` is an entity. An event's `at` is within its item, and its `scene` is given only with its `walkthrough`. |
 | R18 | In a map, the members of `lanes`, `groups` and `details` are entities of the view; an entity is in one lane at most; the members of a group are in one lane; lane and group identifiers are unique; `steps` are relationships. |
 | R19 | A `deployment-node`'s `parent`, when it is an entity, is a `deployment-node`. A `deployed-on` relationship's `source` is not a `deployment-node` and its `target` is one. A `deployment` view's `nodes` are deployment nodes; each of its `entities` is `deployed-on` one of the nodes it shows; its `collapsed` names nodes it shows. |
+| R20 | A relationship, data relation, data flow, activity flow, transition or message that is in a walkthrough's `before` and in the model joins the same two elements in both. |
 | W1 | *Warning:* an entity kind has no style in `presentation.kinds`. Renderers use a default. |
 
 ### 9.3 Lints
@@ -383,7 +386,7 @@ A valid document can still read badly. Readers MAY report these warnings, each w
 | `callout-not-focused` | A callout points at an element that the focus dims. |
 | `too-many-callouts` | More than five callouts in a scene. |
 | `no-proof` | A scene asks for a close look and lists no proof. |
-| `no-marks`, `mark-not-shown`, `no-change-shown` | In a change, or a design with a `base`: nothing is marked, a mark appears in no scene, or a scene shows nothing the change touches. |
+| `no-marks`, `mark-not-shown`, `no-change-shown` | In a change, or a design with a `base`: `before` and the model are the same, a mark appears in no scene, or a scene shows nothing the change touches. |
 | `trace-outside-view`, `effect-outside-view`, `badge-outside-view` | A trace step, an effect or a badge names an element its view does not show. |
 | `flow-on-box`, `long-trace` | A `flow` effect on a box, or a trace over 12 steps. |
 | `no-source` | In a tour: a scene has no code, no proof file, and none of what it is about has `sourceRefs`. |
@@ -432,6 +435,22 @@ Poney JSON ─▶ parse + validate ─▶ model (canonical form)
 ## 11. Versions
 
 A document names the version of the format it was written for in `poneyVersion`. A reader of this version MUST accept a document of an earlier version and upgrade it before validating; a writer writes the current version.
+
+**0.4.0 → 0.5.0** (the model before a change): a change and a design with a `base` hold the system before the change as a model of its own, `before`, in place of `removed`. A reader upgrades a 0.4.0 walkthrough so:
+
+1. `before` is the model without the elements marked `new`, with the elements of `removed` added (removed transitions go back to their state machines). A step inside a new fragment stays, in the fragment's place.
+2. Any element of `before` that names an element it no longer has is left out, again until nothing changes: a line without one of its ends, a step without its participant, a behavior that no longer has its first state or step. A line marked `changed` whose end is new is in this case: the old model cannot hold it, and it becomes `new`.
+3. Each mark of an element in one model or both gets the state that the two models give. `removed` is deleted.
+4. Each removed entity and relationship is added to the `entities` and `relationships` of the map, class, deployment and extension views that the walkthrough shows and that list them, so the picture before the change still has it.
+
+A tour and a design of a new system have no `before`. The upgrade cannot know where a changed line ended before the change; a writer that knows writes `before` again.
+
+| 0.4.0 | 0.5.0 |
+|---|---|
+| A walkthrough's `removed` | A walkthrough's `before`, a full model |
+| Marks give every state | The two models give the states; marks are optional |
+| One layout for the three modes | Each mode is laid out on its own, from its own model |
+| — | Rule R20; rules R13 and R14 cover `before` |
 
 **0.3.0 → 0.4.0** (design walkthroughs): only additions. A reader sets `poneyVersion` to `0.4.0` and changes nothing else.
 

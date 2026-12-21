@@ -1,17 +1,16 @@
 /** @jsxRuntime automatic */
 /** @jsxImportSource @hattoriai/poney-diagrams */
 import { createContext, useContext, type Child } from './runtime'
-import type { Badge, ChangeState, Effect } from '@hattoriai/poney-core'
+import type { Badge, ChangeState, Effect, Mode } from '@hattoriai/poney-core'
 import { measure } from '@hattoriai/poney-layout'
 
 /**
- * How a story renderer shows the change.
- *
- * - "before": the system before the change. New elements are hidden.
- * - "change": the change itself. New, changed and removed elements are coloured.
- * - "after": the system after the change. Removed elements are hidden.
+ * How a story renderer shows the change: "before", "change" or "after". The
+ * host draws each mode from its own model (modeDocument), so before and
+ * after are pictures of their own; in "change" the renderer colours what is
+ * new, changed and removed.
  */
-export type Mode = 'before' | 'change' | 'after'
+export type { Mode }
 
 export interface StoryState {
   /** Set when a walkthrough scene draws the view; explorer views have no story. */

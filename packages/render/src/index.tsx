@@ -12,7 +12,7 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import * as fontkit from 'fontkit'
-import { indexOf, marksOf, parseRef, plainText, type PoneyDocument } from '@hattoriai/poney-core'
+import { indexOf, marksOf, modeDocument, parseRef, plainText, viewHasModel, type PoneyDocument } from '@hattoriai/poney-core'
 import { layoutView, setTextMeasurer, wrap, type FontFamily } from '@hattoriai/poney-layout'
 import {
   diagramFor,
@@ -108,24 +108,40 @@ function describeRef(idx: ReturnType<typeof indexOf>, key: string): string | und
   return idx.describe(r).title
 }
 
-export async function renderScene(doc: PoneyDocument, options: RenderSceneOptions = {}): Promise<RenderedScene> {
+/** A scene whose view has nothing in the mode's model: a sequence that the change adds has nothing before it. */
+function nothing(title: string, text: string, theme: ThemeName, width = 720): RenderedScene {
+  const colors = THEMES[theme]
+  const height = 160
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
+    `<rect width="100%" height="100%" fill="${colors.paper}"/>` +
+    `<text x="${width / 2}" y="${height / 2}" text-anchor="middle" dominant-baseline="middle" font-family="Inter, sans-serif" font-size="14" fill="${colors['ink-3']}">${text}</text></svg>`
+  return { svg, width, height, title }
+}
+
+export async function renderScene(source: PoneyDocument, options: RenderSceneOptions = {}): Promise<RenderedScene> {
   useNodeTextMeasurer()
+  const { view, walkthrough, focus, callouts, notes, title, scene: sceneData } = findTarget(source, options)
+  // Each mode of a change draws its own model: the system before it, the two together, or the system after it.
+  const mode = options.mode ?? 'change'
+  const doc = walkthrough ? modeDocument(source, walkthrough, mode) : source
+  const theme = options.theme ?? 'light'
+  if (!viewHasModel(doc, view)) return nothing(title, mode === 'before' ? 'Not there before the change.' : 'Removed by the change.', theme, options.width)
   const idx = indexOf(doc)
-  const { view, walkthrough, focus, callouts, notes, title, scene: sceneData } = findTarget(doc, options)
+  const marks = walkthrough ? marksOf(source, walkthrough) : new Map()
   // Some views draw as stories (marks, focus, callouts): see drawsAsStory. Every other view draws with its diagram renderer, still.
   const story = drawsAsStory(view)
   const module = story ? undefined : diagramFor(view)
   if (!story && !module) throw new Error(`No renderer for "${view.id}", a ${view.type === 'extension' ? view.extension : view.type} view. Register one with registerDiagram.`)
-  const scene = await layoutView(doc, view, story ? sceneLayoutOptions(view, walkthrough, focus, callouts) : {})
+  const scene = await layoutView(doc, view, story ? sceneLayoutOptions(view, walkthrough, focus, callouts, marks) : {})
   const frame = story ? sceneFrame(scene, view, focus, idx, walkthrough) : { x: 0, y: 0, w: scene.width, h: scene.height }
   const natural = { w: frame.w + PAD * 2, h: frame.h + PAD * 2 }
   const width = Math.round(options.width ?? Math.min(1600, Math.max(720, natural.w)))
   const height = Math.round((width * natural.h) / natural.w)
   const vb = fit(frame, width, height, PAD, 10)
-  const theme = options.theme ?? 'light'
   const storyValue = storyState({
-    marks: walkthrough ? marksOf(walkthrough) : new Map(),
-    mode: options.mode ?? 'change',
+    marks,
+    mode,
     view,
     focus,
     callouts,
@@ -145,7 +161,7 @@ export async function renderScene(doc: PoneyDocument, options: RenderSceneOption
         <module.Renderer scene={scene} view={view} />
       ) : (
         <StoryProvider value={storyValue}>
-          <SceneStory view={view} scene={scene} extra={walkthrough?.removed.entities} />
+          <SceneStory view={view} scene={scene} />
         </StoryProvider>
       )}
     </RenderProvider>,
@@ -157,7 +173,15 @@ export async function renderScene(doc: PoneyDocument, options: RenderSceneOption
   // The key under the picture: numbered notes (round marks), then the steps of the path (square marks).
   const steps = (sceneData?.trace ?? []).map((t, i) => (t.caption ? plainText(t.caption) : (describeRef(idx, t.ref) ?? `Step ${i + 1}`)))
   // A picture draws plain text: inline Markdown in the notes shows without its markers.
-  const entries = [...notes.map((text, i) => ({ text: plainText(text), n: i + 1, step: false })), ...steps.map((text, i) => ({ text, n: i + 1, step: true }))]
+  // A note whose element is not in this mode's model (a new step, before the change) is left out; the others keep their numbers.
+  const drawnNote = (i: number) => {
+    const r = parseRef(callouts[i] ?? '')
+    return !r || idx.exists(r)
+  }
+  const entries = [
+    ...notes.flatMap((text, i) => (drawnNote(i) ? [{ text: plainText(text), n: i + 1, step: false }] : [])),
+    ...steps.map((text, i) => ({ text, n: i + 1, step: true })),
+  ]
   const showLegend = options.legend !== false && entries.length > 0
   const scale = vb.w / width
   const textW = width - 2 * 40 - 34

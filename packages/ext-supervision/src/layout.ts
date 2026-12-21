@@ -52,18 +52,17 @@ interface Item {
   width: number
 }
 
-export function layoutSupervisionTree(doc: PoneyDocument, view: Extract<View, { type: 'extension' }>, options: ViewLayoutOptions = {}): SupervisionTreeScene {
+export function layoutSupervisionTree(doc: PoneyDocument, view: Extract<View, { type: 'extension' }>, _options: ViewLayoutOptions = {}): SupervisionTreeScene {
   const parsed = TreeData.safeParse(view.data)
   if (!parsed.success) throw new Error(`The ${supervision.name} tree "${view.id}" has invalid data`)
   const rootId = parsed.data.root
-  const all = [...doc.model.entities, ...(options.extraEntities ?? []).filter((e) => !doc.model.entities.some((x) => x.id === e.id))]
+  const all = doc.model.entities
   const root = all.find((e) => e.id === rootId)
   if (!root) throw new Error(`The ${supervision.name} tree "${view.id}" names an unknown root "${rootId}"`)
   // A view that lists its entities draws only those (and always its root).
   const listed = view.entities.length ? new Set([...view.entities, rootId]) : null
-  const removed = new Set((options.extraEntities ?? []).map((e) => e.id))
   const byParent = new Map<string, Entity[]>()
-  for (const e of all) if (e.parent && (!listed || listed.has(e.id) || removed.has(e.id))) byParent.set(e.parent, [...(byParent.get(e.parent) ?? []), e])
+  for (const e of all) if (e.parent && (!listed || listed.has(e.id))) byParent.set(e.parent, [...(byParent.get(e.parent) ?? []), e])
 
   const size = (e: Entity) => (e.kind === SUPERVISOR_KIND ? TREE.supervisor : TREE.worker)
   const seen = new Set<string>()

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Circle, CircleAlert, Compass, FileCode2, FolderGit2, GitMerge, Info, Maximize2, MessageCircleQuestion, Minimize2, PencilRuler, X } from 'lucide-react'
 import { marksOf, parseRef, refKey, type Scene, type Walkthrough, plainText } from '@hattoriai/poney-core'
-import { OVERVIEW, useIndex, useStudio } from '@/features/store'
+import { OVERVIEW, useDoc, useIndex, useStudio } from '@/features/store'
 import { revealRef } from '@/features/navigation'
 import { SceneView } from './Stage'
 import { CodeBlock } from './CodeBlock'
@@ -177,12 +177,13 @@ function ExpandButton({ expanded, onClick }: { expanded: boolean; onClick(): voi
 
 export function WalkthroughPage({ walkthrough: w }: { walkthrough: Walkthrough }) {
   const idx = useIndex()
+  const doc = useDoc()
   const tour = w.kind === 'tour'
   const design = w.kind === 'design'
   /** A design with no base is a new system: like a tour, nothing is marked, so there is no before and after. */
   const newSystem = design && !w.source?.base
   const unmarked = tour || newSystem
-  const marks = useMemo(() => marksOf(w), [w])
+  const marks = useMemo(() => marksOf(doc, w), [doc, w])
   /** Saves one text field of this walkthrough, through the document's undo history. */
   const edit = useCallback((path: (string | number)[], value: string) => useStudio.getState().dispatch({ type: 'walkthrough.setText', walkthroughId: w.id, path, value }), [w.id])
   const [heroMode, setHeroMode] = useState<Mode>(unmarked ? 'after' : 'change')

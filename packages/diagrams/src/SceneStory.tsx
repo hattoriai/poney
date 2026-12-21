@@ -1,6 +1,6 @@
 /** @jsxRuntime automatic */
 /** @jsxImportSource @hattoriai/poney-diagrams */
-import type { Entity, View } from '@hattoriai/poney-core'
+import type { View } from '@hattoriai/poney-core'
 import type { MapScene, SceneBase, SequenceScene, StateScene } from '@hattoriai/poney-layout'
 import { diagramFor } from './diagrams/registry'
 import { MapStory } from './MapStory'
@@ -15,12 +15,12 @@ import { SceneFooter } from './footer'
  * ERD and class diagrams, and extension diagrams that set `story`, draw with
  * their diagram renderer, which reads the same story state.
  */
-export function SceneStory({ view, scene, extra }: { view: View; scene: SceneBase; extra?: Entity[] }) {
+export function SceneStory({ view, scene }: { view: View; scene: SceneBase }) {
   const module = diagramFor(view)
   const Diagram = module?.story ? module.Renderer : undefined
   const body =
     view.type === 'map' || view.type === 'deployment' ? (
-      <MapStory scene={scene as MapScene} extra={extra} viewId={view.id} />
+      <MapStory scene={scene as MapScene} viewId={view.id} />
     ) : view.type === 'sequence' ? (
       <SequenceStory scene={scene as SequenceScene} />
     ) : view.type === 'state' ? (

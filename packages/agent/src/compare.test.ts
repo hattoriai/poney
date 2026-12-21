@@ -15,19 +15,26 @@ const entities = [
 const relationships = [{ id: 'r-app-api', kind: 'calls', source: 'app', target: 'api', label: 'Calls' }]
 const scene = { id: 's', title: 'S', text: 'S' }
 const story = { text: 'The app gets an API.', before: 'b', after: 'a' }
+const model = { entities, relationships }
+/** Before the change: the app and the cache, and no API. */
+const appAndCache = { entities: [entities[0], entities[2]] }
+/** The design adds the API and its line, and changes the app's code (a mark: its description stays). */
 const design = (base?: string) => ({
   id: 'd', kind: 'design', title: 'An API', summary: 'S', source: { kind: 'Request', ...(base ? { base } : {}) },
   story: base ? story : { text: story.text },
-  marks: base ? [{ ref: 'entity:api', state: 'new' }, { ref: 'relationship:r-app-api', state: 'new' }, { ref: 'entity:app', state: 'changed' }] : [],
+  ...(base ? { before: appAndCache, marks: [{ ref: 'entity:app', state: 'changed' }] } : {}),
   scenes: [scene],
 })
-const change = (marks: { ref: string; state: string }[]) => ({ id: 'c', kind: 'change', title: 'An API', summary: 'S', source: { kind: 'Pull request', design: 'd' }, story, marks, scenes: [scene] })
-const doc = (walkthroughs: unknown[]) => parseDocument({ poneyVersion: '0.4.0', project: { id: 'p', name: 'P' }, model: { entities, relationships }, walkthroughs })
+const change = (before: unknown, marks: { ref: string; state: string }[] = []) => ({ id: 'c', kind: 'change', title: 'An API', summary: 'S', source: { kind: 'Pull request', design: 'd' }, story, before, marks, scenes: [scene] })
+const parse = (m: unknown, walkthroughs: unknown[]) => parseDocument({ poneyVersion: '0.5.0', project: { id: 'p', name: 'P' }, model: m, walkthroughs })
+const doc = (walkthroughs: unknown[]) => parse(model, walkthroughs)
 
 describe('a design against a change', () => {
   it('finds what was built as planned, not built, not planned, and built differently', () => {
-    const d = doc([design('abc'), change([{ ref: 'entity:api', state: 'new' }, { ref: 'entity:app', state: 'new' }, { ref: 'entity:cache', state: 'new' }])])
-    const c = compareMarks(d, findWalkthrough(d, 'design')!, findWalkthrough(d, 'change')!)
+    const d = doc([design('abc')])
+    // The change starts from nothing and builds the three parts, with no line between them.
+    const built = parse({ entities, relationships: [] }, [{ ...change({ entities: [] }), source: { kind: 'Pull request', design: 'design.poney#d' } }])
+    const c = compareMarks(d, findWalkthrough(d, 'design')!, findWalkthrough(built, 'change')!, built)
     expect(c.asPlanned).toEqual(['entity:api'])
     expect(c.notBuilt).toEqual([{ ref: 'relationship:r-app-api', state: 'new' }])
     expect(c.notPlanned).toEqual([{ ref: 'entity:cache', state: 'new' }])
@@ -36,14 +43,14 @@ describe('a design against a change', () => {
   })
 
   it('matches when the change marks what the design marks', () => {
-    const d = doc([design('abc'), change(design('abc').marks)])
+    const d = doc([design('abc'), change(appAndCache, [{ ref: 'entity:app', state: 'changed' }])])
     expect(matches(compareMarks(d, d.walkthroughs[0], d.walkthroughs[1]), false)).toBe(true)
   })
 
   it('plans everything in a new system, and lets one change build part of it', () => {
-    const d = doc([design(), change([{ ref: 'entity:api', state: 'new' }])])
+    const d = doc([design(), change(appAndCache)])
     const c = compareMarks(d, d.walkthroughs[0], d.walkthroughs[1])
-    expect(c.notBuilt.map((m) => m.ref)).toEqual(['entity:app', 'entity:cache', 'relationship:r-app-api'])
+    expect(c.notBuilt.map((m) => m.ref)).toEqual(['entity:app', 'entity:cache'])
     expect(matches(c, true)).toBe(true)
   })
 })
@@ -64,21 +71,22 @@ describe('how much of a design has code', () => {
 })
 
 describe('poney compare', () => {
-  const write = (name: string, walkthroughs: unknown[]) => {
+  const write = (name: string, walkthroughs: unknown[], m: unknown = model) => {
     const path = join(mkdtempSync(join(tmpdir(), 'poney-compare-')), name)
-    writeFileSync(path, JSON.stringify({ poneyVersion: '0.4.0', project: { id: 'p', name: 'P' }, model: { entities, relationships }, walkthroughs }))
+    writeFileSync(path, JSON.stringify({ poneyVersion: '0.5.0', project: { id: 'p', name: 'P' }, model: m, walkthroughs }))
     return path
   }
 
   it('finds the change that builds the design in the same document', () => {
-    const r = compare(write('both.poney', [design('abc'), change(design('abc').marks)]))
+    const r = compare(write('both.poney', [design('abc'), change(appAndCache, [{ ref: 'entity:app', state: 'changed' }])]))
     expect(r.ok).toBe(true)
     expect(r.report).toContain('the change does what the design planned')
   })
 
   it('reads the change from another document, and fails when it differs', () => {
     const d = write('design.poney', [design('abc')])
-    const c = write('change.poney', [{ ...change([{ ref: 'entity:api', state: 'new' }]), source: { kind: 'Pull request', design: `${d}#d` } }])
+    // The change adds only the API: no line, and the app as it was.
+    const c = write('change.poney', [{ ...change(appAndCache), source: { kind: 'Pull request', design: `${d}#d` } }], { entities, relationships: [] })
     const r = compare(d, { change: c })
     expect(r.ok).toBe(false)
     expect(r.report).toContain('Planned, not built: 2')

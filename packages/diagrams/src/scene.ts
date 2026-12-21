@@ -6,17 +6,11 @@ import type { Mode, StoryState } from './context'
  * Layout options for a view shown in a walkthrough scene. `also` lists other
  * refs the scene points at, such as its callouts' targets.
  */
-export function sceneLayoutOptions(view: View, walkthrough: Walkthrough | undefined, focus: string[], also?: string[]): ViewLayoutOptions {
+export function sceneLayoutOptions(view: View, walkthrough: Walkthrough | undefined, focus: string[], also?: string[], marks?: Map<string, ChangeState>): ViewLayoutOptions {
   const o: ViewLayoutOptions = {}
-  if (walkthrough && view.type === 'state') o.extraTransitions = walkthrough.removed.transitions.filter((t) => t.stateMachine === view.stateMachine).map((t) => t.transition)
-  // Extension layouts get them too, to draw what a change removed if they can.
-  if (walkthrough && (view.type === 'map' || view.type === 'deployment' || view.type === 'class' || view.type === 'extension')) {
-    o.extraEntities = walkthrough.removed.entities
-    o.extraRelationships = walkthrough.removed.relationships
-  }
   if (view.type === 'erd') {
     // A table opens all its fields when the scene or the change points at one that would be hidden.
-    const refs = [...focus, ...(also ?? []), ...(walkthrough?.marks.map((m) => m.ref) ?? [])].map(parseRef)
+    const refs = [...focus, ...(also ?? []), ...(marks ? [...marks.keys()] : (walkthrough?.marks.map((m) => m.ref) ?? []))].map(parseRef)
     const open = new Set(refs.flatMap((r) => (r?.kind === 'dataType' && r.field && view.dataTypes.includes(r.id) ? [r.id] : [])))
     if (open.size) o.expanded = [...open]
   }
@@ -24,6 +18,12 @@ export function sceneLayoutOptions(view: View, walkthrough: Walkthrough | undefi
     o.compact = true
     const only = focus.map(parseRef).flatMap((r) => (r?.kind === 'message' && r.behavior === view.interaction ? [r.id] : []))
     if (only.length) o.only = only
+    // A step that the change removed is drawn where it was, in the modes that have it.
+    const removed = [...(marks ?? [])].flatMap(([key, state]) => {
+      const r = state === 'removed' ? parseRef(key) : undefined
+      return r?.kind === 'message' && r.behavior === view.interaction ? [r.id] : []
+    })
+    if (only.length && removed.length) o.between = removed
   }
   return o
 }
@@ -34,17 +34,17 @@ const keysOf = (refs: string[]) => refs.map(parseRef).flatMap((r) => (r ? [refKe
  * The elements a focus really covers: a line or a transition brings its two
  * ends, so the things it connects are never dimmed.
  */
-export function expandFocus(refs: string[], idx?: ModelIndex, walkthrough?: Walkthrough): string[] {
+export function expandFocus(refs: string[], idx?: ModelIndex, _walkthrough?: Walkthrough): string[] {
   const out = new Set(keysOf(refs))
   for (const key of [...out]) {
     const ref = parseRef(key)
     if (!ref) continue
     if (ref.kind === 'relationship') {
-      const r = idx?.relationships.get(ref.id) ?? walkthrough?.removed.relationships.find((x) => x.id === ref.id)
+      const r = idx?.relationships.get(ref.id)
       if (r) for (const e of [r.source, r.target]) out.add(`entity:${e}`)
     }
     if (ref.kind === 'transition') {
-      const t = idx?.stateMachine(ref.behavior)?.transitions.find((x) => x.id === ref.id) ?? walkthrough?.removed.transitions.find((x) => x.stateMachine === ref.behavior && x.transition.id === ref.id)?.transition
+      const t = idx?.stateMachine(ref.behavior)?.transitions.find((x) => x.id === ref.id)
       if (t) for (const st of [t.from, t.to]) out.add(`state:${ref.behavior}:${st}`)
     }
     if (ref.kind === 'dataRelation') {

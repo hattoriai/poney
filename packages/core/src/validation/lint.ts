@@ -1,7 +1,9 @@
 import type { PoneyDocument, View, Walkthrough } from '../schema/document'
 import { indexOf, type ModelIndex } from '../model/query'
 import { deploymentAsMap } from '../projections/deployment'
-import { parseRef, refKey, type Ref } from '../model/refs'
+import { parseRef } from '../model/refs'
+import { modeDocument } from '../model/modes'
+import { marksOf } from '../model/walkthrough'
 import { validateDocument, type ValidateOptions, type ValidationIssue } from './validate'
 
 /**
@@ -111,17 +113,13 @@ export function lintDocument(doc: PoneyDocument, options: ValidateOptions = {}):
 }
 
 function lintWalkthrough(w: Walkthrough, path: string, idx: ModelIndex, warn: (path: string, code: string, message: string, hint: string) => void, drawsStory: (view: View) => boolean) {
-  const removed = new Set<string>([
-    ...w.removed.entities.map((e) => `entity:${e.id}`),
-    ...w.removed.relationships.map((r) => `relationship:${r.id}`),
-    ...w.removed.transitions.map((t) => `transition:${t.stateMachine}:${t.transition.id}`),
-  ])
+  // What the walkthrough shows in any mode: the model of the change has every element of both models.
+  const shownIdx = indexOf(modeDocument(idx.doc, w, 'change'))
   const shows = (view: View, key: string) => {
     const ref = parseRef(key)
-    if (!ref) return false
-    if (removed.has(refKey(ref))) return removedShownBy(view, ref, w, drawsStory)
-    return idx.viewShows(view, ref)
+    return !!ref && shownIdx.viewShows(view, ref)
   }
+  const changes = marksOf(idx.doc, w)
 
   const tour = w.kind === 'tour'
   // A design with no base is a new system: like a tour, it has nothing to mark.
@@ -137,16 +135,16 @@ function lintWalkthrough(w: Walkthrough, path: string, idx: ModelIndex, warn: (p
           ? 'Say what the design is for and what it changes for a person, in two or three plain sentences.'
           : 'Say what changes for a person, in two or three plain sentences: who notices, and how.',
     )
-  if (!unmarked && w.marks.length === 0) warn(`${path}.marks`, 'no-marks', 'Nothing is marked new, changed or removed', 'Mark the elements the change adds, changes or removes, so the diagrams can show the change.')
+  if (!unmarked && w.before && changes.size === 0)
+    warn(`${path}.before`, 'no-marks', 'Nothing is new, changed or removed', 'Write in "before" the elements the change touches as they were, so the diagrams can show what it adds, changes and removes.')
 
-  const shownSomewhere = new Set<string>()
   const views = [w.overview, ...w.scenes.map((s) => s.view)].map((id) => (id ? idx.views.get(id) : undefined)).filter((v): v is View => !!v)
-  for (const m of w.marks) if (views.some((v) => shows(v, m.ref))) shownSomewhere.add(m.ref)
+  // A mark is what the author wants the reader to see: a scene shows it. Other changes need no scene of their own.
   w.marks.forEach((m, i) => {
-    if (!shownSomewhere.has(m.ref)) warn(`${path}.marks.${i}`, 'mark-not-shown', `No scene shows "${m.ref}"`, 'Add it to a scene\'s view, or drop the mark if it does not matter to the reader.')
+    if (!views.some((v) => shows(v, m.ref))) warn(`${path}.marks.${i}`, 'mark-not-shown', `No scene shows "${m.ref}"`, 'Add it to a scene\'s view, or drop the mark if it does not matter to the reader.')
   })
 
-  const marked = new Set(w.marks.filter((m) => m.state !== 'removed').map((m) => m.ref))
+  const marked = new Set([...changes].filter(([, state]) => state !== 'removed').map(([key]) => key))
   const notDrawn = (view: View | undefined, at: string) => {
     if (view && !drawsStory(view))
       warn(at, 'view-not-drawn', `${VIEW_NAME[view.type] ?? `A ${view.type} view`} does not show a scene's focus, marks or callouts`, `The scene draws the whole view, with no dimming, no numbered notes on the picture and no "New" or "Changed" colours. For those, use one of: ${STORY_VIEWS.join(', ')}.`)
@@ -200,8 +198,7 @@ function lintWalkthrough(w: Walkthrough, path: string, idx: ModelIndex, warn: (p
       return
     }
     if (unmarked) return
-    const marked = w.marks.some((m) => shows(view, m.ref))
-    if (!marked && s.code.length === 0) warn(sp, 'no-change-shown', `Scene "${s.id}" shows nothing that the change touches`, 'Mark what changed in this view, or explain why the reader needs this scene.')
+    if (![...changes.keys()].some((key) => shows(view, key)) && s.code.length === 0) warn(sp, 'no-change-shown', `Scene "${s.id}" shows nothing that the change touches`, 'Show what changed in this view, or explain why the reader needs this scene.')
   })
 }
 
@@ -219,20 +216,6 @@ function entitiesOf(refs: string[], idx: ModelIndex): string[] {
     }
     return []
   })
-}
-
-/** Removed elements are drawn by the view that holds their kind. */
-function removedShownBy(view: View, ref: Ref, w: Walkthrough, drawsStory: (view: View) => boolean): boolean {
-  if (ref.kind === 'transition') return view.type === 'state' && view.stateMachine === ref.behavior
-  if (ref.kind === 'entity' || ref.kind === 'relationship') {
-    if ((view.type === 'map' || view.type === 'class' || view.type === 'deployment') && w.removed !== undefined) return true
-    // An extension view that draws stories gets the removed entities: count one whose parent the view shows.
-    if (ref.kind === 'entity' && view.type === 'extension' && drawsStory(view)) {
-      const parent = w.removed.entities.find((e) => e.id === ref.id)?.parent
-      return !!parent && view.entities.includes(parent)
-    }
-  }
-  return false
 }
 
 function sceneSize(view: View, focus: string[], idx: ModelIndex): string | undefined {

@@ -1,5 +1,5 @@
 {
-  "poneyVersion": "0.4.0",
+  "poneyVersion": "0.5.0",
   "project": {
     "id": "tiny",
     "name": "Tiny",
@@ -124,7 +124,32 @@
             "entity:api"
           ]
         }
-      ]
+      ],
+      "before": {
+        "entities": [
+          {
+            "id": "user",
+            "kind": "person",
+            "name": "User",
+            "summary": "Uses the app."
+          },
+          {
+            "id": "app",
+            "kind": "web-app",
+            "name": "App",
+            "summary": "The app people use."
+          }
+        ],
+        "relationships": [
+          {
+            "id": "r-user-app",
+            "kind": "uses",
+            "source": "user",
+            "target": "app",
+            "label": "Uses"
+          }
+        ]
+      }
     }
   ]
 }

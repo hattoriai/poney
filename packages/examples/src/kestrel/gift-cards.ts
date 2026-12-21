@@ -127,9 +127,6 @@ function withGiftCards(checkout: Interaction) {
   declined.steps.splice(declined.steps.findIndex((s) => s.id === 'c21') + 1, 0, message('g4', 'call', 'order-service', 'gift-card-service', 'Release(hold)', { relationship: 'r-order-giftcard' }))
 }
 
-const states = ['gc-start', 'gc-active', 'gc-held', 'gc-used', 'gc-expired', 'gc-cancelled']
-const transitions = ['gc-t-issue', 'gc-t-hold', 'gc-t-release', 'gc-t-redeem-left', 'gc-t-redeem-all', 'gc-t-expire', 'gc-t-cancel']
-
 const design: NonNullable<Doc['walkthroughs']>[number] = {
   id: 'gift-cards',
   kind: 'design',
@@ -156,24 +153,12 @@ const design: NonNullable<Doc['walkthroughs']>[number] = {
       { text: 'Gift card balances are money the business owes: finance must be able to read the ledger.', severity: 'note', scene: 'data' },
     ],
   },
+  // What is new follows from "before", Kestrel as it is, and the model. The marks give notes.
   marks: [
-    { ref: 'entity:gift-card-service', state: 'new' },
-    { ref: 'entity:gift-card-db', state: 'new' },
-    { ref: 'relationship:r-order-giftcard', state: 'new' },
-    { ref: 'relationship:r-gateway-giftcard', state: 'new' },
-    { ref: 'relationship:r-giftcard-db', state: 'new' },
-    { ref: 'relationship:r-giftcard-eventbus', state: 'new' },
     { ref: 'entity:order-service', state: 'changed', note: 'Holds, redeems and releases at checkout.' },
     { ref: 'entity:storefront', state: 'changed', note: 'A gift card field at checkout.' },
     { ref: 'entity:back-office', state: 'changed', note: 'Issue and cancel gift cards.' },
-    { ref: 'fragment:checkout:c-gift', state: 'new' },
-    ...['g1', 'g2', 'g3', 'g4'].map((id) => ({ ref: `message:checkout:${id}`, state: 'new' as const })),
     { ref: 'message:checkout:c9', state: 'changed', note: 'Asks only for what the gift card does not pay.' },
-    { ref: 'dataType:gift-cards', state: 'new' },
-    { ref: 'dataType:gift-card-holds', state: 'new' },
-    { ref: 'dataType:orders#gift_card_cents', state: 'new' },
-    ...states.map((id) => ({ ref: `state:gift-card-lifecycle:${id}`, state: 'new' as const })),
-    ...transitions.map((id) => ({ ref: `transition:gift-card-lifecycle:${id}`, state: 'new' as const })),
   ],
   options: [
     { title: 'Gift cards inside the payment service', text: 'No new service. But the payment service is in PCI scope, so every change to gift cards would need that review too.' },
@@ -245,12 +230,13 @@ const design: NonNullable<Doc['walkthroughs']>[number] = {
 
 /**
  * Kestrel Commerce with a design: "Pay with a gift card". The model is
- * Kestrel after the design; the walkthrough marks what the design adds and
- * changes. It is a document of its own, so Kestrel's document stays true to
+ * Kestrel after the design, and the walkthrough's `before` is Kestrel as it
+ * is. It is a document of its own, so Kestrel's document stays true to
  * Kestrel as it is.
  */
 export function giftCardsDesign(): Doc {
   const doc: Doc = JSON.parse(JSON.stringify(commerce))
+  const before = JSON.parse(JSON.stringify(commerce.model)) as Model
   doc.project = { ...doc.project, id: 'kestrel-gift-cards', name: 'Kestrel Commerce: gift cards', description: 'A design for Kestrel Commerce: customers pay with a gift card.' }
   const m = doc.model as Model
   m.entities = [...(m.entities ?? []), ...entities]
@@ -262,7 +248,8 @@ export function giftCardsDesign(): Doc {
   withGiftCards(m.behaviors!.find((b) => b.id === 'checkout') as unknown as Interaction)
   m.behaviors!.push(lifecycle)
   // The history links to the change walkthroughs of Kestrel's own document.
-  for (const b of m.behaviors!) if (b.kind === 'timeline') for (const item of b.items) for (const e of item.events ?? []) (delete e.walkthrough, delete e.scene)
+  for (const model of [m, before])
+    for (const b of model.behaviors!) if (b.kind === 'timeline') for (const item of b.items) for (const e of item.events ?? []) (delete e.walkthrough, delete e.scene)
   doc.views = [
     ...(doc.views ?? []),
     {
@@ -279,6 +266,6 @@ export function giftCardsDesign(): Doc {
     { id: 'gift-card-data', type: 'erd', category: 'data', title: 'Gift card data', description: 'The new tables, and the new column on orders.', dataTypes: ['orders', 'gift-cards', 'gift-card-holds'], groupByStore: true, fieldLimit: 8 },
     { id: 'gift-card-lifecycle', type: 'state', category: 'behavior', title: 'Gift card lifecycle', description: 'From issue to a used, expired or cancelled card.', stateMachine: 'gift-card-lifecycle' },
   ]
-  doc.walkthroughs = [design]
+  doc.walkthroughs = [{ ...design, before }]
   return doc
 }

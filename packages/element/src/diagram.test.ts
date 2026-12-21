@@ -46,18 +46,24 @@ describe('<poney-diagram>', () => {
     el.remove()
   })
 
-  it('shows the system before a change: new parts are hidden', async () => {
+  it('draws the system before a change from its own model, and says when a view has nothing in it', async () => {
     const el = element({ walkthrough: 'payment-retry', scene: 'overview', mode: 'change', still: '' })
     const ready = once(el, 'poney-ready')
     document.body.append(el)
     el.document = commerce
     await ready
-    const hidden = () => el.querySelectorAll('.poney-story-hidden').length
-    expect(hidden()).toBe(0)
+    const drawn = (key: string) => !!el.querySelector(`[data-ref="${key}"]`)
+    expect(drawn('entity:retry-worker')).toBe(true)
     el.setAttribute('mode', 'before')
     await settle()
-    expect(hidden()).toBeGreaterThan(0)
+    expect(drawn('entity:retry-worker')).toBe(false)
+    expect(drawn('entity:order-service')).toBe(true)
+    expect(el.querySelector('.poney-story-hidden')).toBeNull()
     expect(el.querySelector('[tabindex]')).toBeNull()
+    // The retry sequence is new: before the change there is nothing to draw.
+    el.setAttribute('scene', 'retry')
+    await settle()
+    expect(el.querySelector('.poney-diagram-nothing')?.textContent).toBe('Not there before the change.')
     el.remove()
   })
 

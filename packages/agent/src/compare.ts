@@ -2,13 +2,13 @@
  * A design against what was built. Two questions:
  *
  * - Against a change: did the change do what the design planned? Each side
- *   marks what it adds, changes and removes, by the same ids, so the marks
- *   can be set side by side.
+ *   adds, changes and removes elements by the same ids (from its model
+ *   before and its marks), so the two can be set side by side.
  * - Against the code: how much of the design has code yet? A part has code
  *   when its source references point at files and symbols that exist.
  */
 import type { PoneyDocument, Walkthrough } from '@hattoriai/poney-core'
-import { parseRef, refKey } from '@hattoriai/poney-core'
+import { marksOf, parseRef, refKey } from '@hattoriai/poney-core'
 import type { FileSource } from './verify'
 
 type State = 'new' | 'changed' | 'removed'
@@ -48,7 +48,7 @@ export function findWalkthrough(doc: PoneyDocument, kind: Walkthrough['kind'], i
  * marks nothing: everything in its model is new.
  */
 export function plannedMarks(doc: PoneyDocument, design: Walkthrough): Map<string, State> {
-  if (design.source?.base) return new Map(design.marks.map((m) => [canonical(m.ref), m.state]))
+  if (design.source?.base) return new Map([...marksOf(doc, design)].map(([ref, state]) => [canonical(ref), state]))
   return new Map([...doc.model.entities.map((e) => `entity:${e.id}`), ...doc.model.relationships.map((r) => `relationship:${r.id}`)].map((k) => [k, 'new' as const]))
 }
 
@@ -62,9 +62,9 @@ const canonical = (key: string) => {
  * of a new system is built over many changes, so what one change does not
  * build yet is not a difference: only `notPlanned` and `different` count.
  */
-export function compareMarks(designDoc: PoneyDocument, design: Walkthrough, change: Walkthrough): MarkComparison {
+export function compareMarks(designDoc: PoneyDocument, design: Walkthrough, change: Walkthrough, changeDoc = designDoc): MarkComparison {
   const planned = plannedMarks(designDoc, design)
-  const built = new Map(change.marks.map((m) => [canonical(m.ref), m.state]))
+  const built = new Map([...marksOf(changeDoc, change)].map(([ref, state]) => [canonical(ref), state]))
   const out: MarkComparison = { design: design.id, change: change.id, asPlanned: [], notBuilt: [], notPlanned: [], different: [] }
   for (const [ref, state] of planned) {
     const b = built.get(ref)
@@ -88,9 +88,9 @@ export function matches(c: MarkComparison, newSystem: boolean): boolean {
  */
 export function progress(doc: PoneyDocument, design: Walkthrough, source: FileSource): Progress {
   const ids = design.source?.base
-    ? design.marks.flatMap((m) => {
-        const ref = parseRef(m.ref)
-        return m.state === 'new' && ref?.kind === 'entity' ? [ref.id] : []
+    ? [...marksOf(doc, design)].flatMap(([key, state]) => {
+        const ref = parseRef(key)
+        return state === 'new' && ref?.kind === 'entity' ? [ref.id] : []
       })
     : doc.model.entities.map((e) => e.id)
   const out: Progress = { design: design.id, at: source.label, built: [], notBuilt: [], unknown: [] }

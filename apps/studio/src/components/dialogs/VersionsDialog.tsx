@@ -140,13 +140,13 @@ export function VersionsDialog() {
 function Comparison({ before, onBack, onRestore }: { before: PoneyDocument; onBack(): void; onRestore(): void }) {
   const doc = useDoc()
   const idx = useIndex()
-  const changes = useMemo(() => compareModels(before, doc), [before, doc])
-  // The comparison, as a change walkthrough holds it, so every view draws it.
+  // The comparison, as a change walkthrough holds it: the version is the model before, so every view draws it in each mode.
   const walkthrough = useMemo(
-    () => ({ id: 'versions', kind: 'change', title: 'Versions', summary: '', story: { text: '' }, marks: changes.marks, removed: changes.removed, options: [], scenes: [] }) as unknown as Walkthrough,
-    [changes],
+    () => ({ id: 'versions', kind: 'change', title: 'Versions', summary: '', story: { text: '' }, marks: [], before: before.model, options: [], scenes: [] }) as unknown as Walkthrough,
+    [before],
   )
-  const marks = useMemo(() => marksOf(walkthrough), [walkthrough])
+  const marks = useMemo(() => marksOf(doc, walkthrough), [doc, walkthrough])
+  const changes = useMemo(() => ({ marks: compareModels(before.model, doc.model) }), [before, doc])
   // First the views that show a change.
   const views = useMemo(() => {
     const shows = (v: View) =>

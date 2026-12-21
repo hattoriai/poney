@@ -1,5 +1,5 @@
 {
-  "poneyVersion": "0.4.0",
+  "poneyVersion": "0.5.0",
   "project": {
     "id": "acme-notes",
     "name": "Acme Notes",
@@ -638,7 +638,221 @@
             }
           ]
         }
-      ]
+      ],
+      "before": {
+        "entities": [
+          {
+            "id": "user",
+            "kind": "person",
+            "name": "User",
+            "summary": "Someone who signs in to read and write notes."
+          },
+          {
+            "id": "web",
+            "kind": "web-app",
+            "name": "Web app",
+            "summary": "The sign-in page and the notes.",
+            "technology": "React"
+          },
+          {
+            "id": "api",
+            "kind": "service",
+            "name": "Notes API",
+            "summary": "Signs people in and stores their notes.",
+            "technology": "Node.js",
+            "sourceRefs": [
+              {
+                "path": "api/src/auth/sessions.ts",
+                "symbol": "createSession"
+              }
+            ]
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "name": "Postgres",
+            "summary": "Accounts and notes.",
+            "technology": "PostgreSQL 16"
+          },
+          {
+            "id": "email",
+            "kind": "external",
+            "name": "Email provider",
+            "summary": "Delivers transactional email."
+          }
+        ],
+        "relationships": [
+          {
+            "id": "r-user-web",
+            "kind": "uses",
+            "source": "user",
+            "target": "web",
+            "label": "Signs in on"
+          },
+          {
+            "id": "r-web-api",
+            "kind": "calls",
+            "source": "web",
+            "target": "api",
+            "label": "Sends the sign-in",
+            "protocol": "HTTPS"
+          },
+          {
+            "id": "r-api-db",
+            "kind": "reads-writes",
+            "source": "api",
+            "target": "db",
+            "label": "Reads and updates accounts",
+            "protocol": "SQL"
+          }
+        ],
+        "dataTypes": [
+          {
+            "id": "users",
+            "kind": "table",
+            "name": "users",
+            "summary": "One row per account.",
+            "storedIn": "db",
+            "fields": [
+              {
+                "name": "id",
+                "type": "uuid",
+                "primaryKey": true
+              },
+              {
+                "name": "email",
+                "type": "citext",
+                "unique": true
+              },
+              {
+                "name": "password_hash",
+                "type": "text"
+              }
+            ]
+          }
+        ],
+        "behaviors": [
+          {
+            "kind": "interaction",
+            "id": "sign-in",
+            "name": "User signs in",
+            "summary": "From the sign-in form to a session, a lock, or an error.",
+            "participants": [
+              "user",
+              "web",
+              "api",
+              "db",
+              "email"
+            ],
+            "steps": [
+              {
+                "type": "message",
+                "id": "s1",
+                "kind": "call",
+                "from": "user",
+                "to": "web",
+                "label": "Submit email and password"
+              },
+              {
+                "type": "message",
+                "id": "s2",
+                "kind": "call",
+                "from": "web",
+                "to": "api",
+                "label": "POST /sessions",
+                "relationship": "r-web-api"
+              },
+              {
+                "type": "message",
+                "id": "s3",
+                "kind": "call",
+                "from": "api",
+                "to": "db",
+                "label": "Find user by email",
+                "relationship": "r-api-db"
+              },
+              {
+                "type": "message",
+                "id": "s4",
+                "kind": "return",
+                "from": "db",
+                "to": "api",
+                "label": "User row",
+                "data": [
+                  "users"
+                ]
+              },
+              {
+                "type": "fragment",
+                "id": "f-check",
+                "kind": "alt",
+                "label": "Check",
+                "branches": [
+                  {
+                    "guard": "account locked",
+                    "steps": []
+                  },
+                  {
+                    "guard": "password wrong",
+                    "steps": [
+                      {
+                        "type": "message",
+                        "id": "s10",
+                        "kind": "return",
+                        "from": "api",
+                        "to": "web",
+                        "label": "401 Unauthorized"
+                      }
+                    ]
+                  },
+                  {
+                    "guard": "password right",
+                    "steps": [
+                      {
+                        "type": "message",
+                        "id": "s12",
+                        "kind": "return",
+                        "from": "api",
+                        "to": "web",
+                        "label": "201 Created + cookie"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "state-machine",
+            "id": "account",
+            "name": "Account",
+            "summary": "Whether an account can sign in.",
+            "subject": "users",
+            "owner": "api",
+            "states": [
+              {
+                "id": "start",
+                "kind": "initial",
+                "name": "Start"
+              },
+              {
+                "id": "active",
+                "kind": "state",
+                "name": "Active",
+                "description": "The account can sign in."
+              }
+            ],
+            "transitions": [
+              {
+                "id": "t-create",
+                "from": "start",
+                "to": "active",
+                "event": "Account created"
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }
