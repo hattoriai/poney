@@ -78,6 +78,18 @@
   :where(poney-diagram) > :where(script) {
     display: none;
   }
+  :where(poney-diagram) > :where(svg[hidden]) {
+    display: none;
+  }
+  :where(.poney-diagram-nothing) {
+    display: grid;
+    place-items: center;
+    min-height: 160px;
+    height: 100%;
+    margin: 0;
+    font: 13px/1.5 var(--poney-font-sans);
+    color: var(--poney-ink-3);
+  }
   :where(.poney-diagram-message) {
     margin: 0;
     padding: 12px 14px;

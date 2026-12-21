@@ -8,7 +8,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { indexOf, type CodeBlock, type PoneyDocument, type ValidationIssue } from '@hattoriai/poney-core'
+import { indexOf, marksOf, type CodeBlock, type PoneyDocument, type ValidationIssue } from '@hattoriai/poney-core'
 
 /** The revision "working" means the files on disk, with changes not yet committed. */
 export const WORKING = 'working'
@@ -249,7 +249,7 @@ export function verifyCode(doc: PoneyDocument, diffText: string, sources?: FileS
 export function plannedEntities(doc: PoneyDocument): Set<string> {
   const designs = doc.walkthroughs.filter((w) => w.kind === 'design')
   if (designs.some((w) => !w.source?.base)) return new Set(doc.model.entities.map((e) => e.id))
-  return new Set(designs.flatMap((w) => w.marks.filter((m) => m.state === 'new' && m.ref.startsWith('entity:')).map((m) => m.ref.slice('entity:'.length))))
+  return new Set(designs.flatMap((w) => [...marksOf(doc, w)].filter(([key, state]) => state === 'new' && key.startsWith('entity:')).map(([key]) => key.slice('entity:'.length))))
 }
 
 /** Cited test files must exist and contain the named test. Source references on entities must point at real files and symbols. */

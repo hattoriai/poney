@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Minus, Plus } from 'lucide-react'
-import type { ChangeState, Scene, View, Walkthrough } from '@hattoriai/poney-core'
+import { indexOf, modeDocument, viewHasModel, type ChangeState, type PoneyDocument, type Scene, type View, type Walkthrough } from '@hattoriai/poney-core'
 import { layoutView, type SceneBase, type ViewLayoutOptions, type Rect } from '@hattoriai/poney-layout'
-import { fit, followFrame, panViewBox, SceneStory, drawsAsStory, StoryProvider, sceneFrame, sceneLayoutOptions, storyState, zoomViewBox, type Mode, type ViewBox } from '@hattoriai/poney-react'
-import { useDoc, useIndex } from '@/features/store'
+import { copyDrawing, fit, followFrame, panViewBox, playModeChange, RenderProvider, SceneStory, drawsAsStory, StoryProvider, sceneFrame, sceneLayoutOptions, storyState, useRenderValue, zoomViewBox, type DrawingCopy, type Mode, type ViewBox } from '@hattoriai/poney-react'
+import { useDoc } from '@/features/store'
 import { useOverlayFacts } from '@/features/overlays'
 import { diagramFor } from '@hattoriai/poney-react'
 import { focusNextElement } from '@/features/interaction'
@@ -23,7 +23,7 @@ const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matc
  * scrolling still scrolls the page. A new frame, or "Reset view", brings the
  * camera back to the scene.
  */
-export function Stage({ frame, label, children, pad = 56, maxScale = 1.25 }: { frame: Rect; label: string; children: ReactNode; pad?: number; maxScale?: number }) {
+export function Stage({ frame, label, children, pad = 56, maxScale = 1.25, svgRef }: { frame: Rect; label: string; children: ReactNode; pad?: number; maxScale?: number; svgRef?: React.Ref<SVGSVGElement> }) {
   const host = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [vb, setVb] = useState<ViewBox | null>(null)
@@ -165,7 +165,7 @@ export function Stage({ frame, label, children, pad = 56, maxScale = 1.25 }: { f
       }}
     >
       {vb && (
-        <svg className="absolute inset-0 h-full w-full" viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} role="img" aria-label={label}>
+        <svg ref={svgRef} className="absolute inset-0 h-full w-full" viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} role="img" aria-label={label}>
           {children}
         </svg>
       )}
@@ -190,11 +190,21 @@ export function Stage({ frame, label, children, pad = 56, maxScale = 1.25 }: { f
 
 const cache = new WeakMap<object, Map<string, Promise<SceneBase>>>()
 
-function useLayout(view: View, options: ViewLayoutOptions) {
-  const doc = useDoc()
-  const key = `${view.id}|${JSON.stringify(options)}`
-  const [state, setState] = useState<{ key: string; scene: SceneBase } | null>(null)
+/** A layout, with the model and mode it was made for: until the next one is ready, the last one stays on the page. */
+interface Laid {
+  key: string
+  view: string
+  scene: SceneBase
+  doc: PoneyDocument
+  mode: Mode
+}
+
+function useLayout(doc: PoneyDocument, view: View, options: ViewLayoutOptions, mode: Mode, drawable: boolean): Laid | undefined {
+  const key = `${view.id}|${mode}|${JSON.stringify(options)}`
+  const [state, setState] = useState<Laid | null>(null)
   useEffect(() => {
+    // The view has nothing in this mode's model: there is nothing to lay out.
+    if (!drawable) return
     let live = true
     let perDoc = cache.get(doc)
     if (!perDoc) cache.set(doc, (perDoc = new Map()))
@@ -203,12 +213,12 @@ function useLayout(view: View, options: ViewLayoutOptions) {
       pending = document.fonts.ready.then(() => layoutView(doc, view, options))
       perDoc.set(key, pending)
     }
-    pending.then((scene) => live && setState({ key, scene }))
+    pending.then((scene) => live && setState({ key, view: view.id, scene, doc, mode }))
     return () => {
       live = false
     }
-  }, [doc, key])
-  return state?.key === key ? state.scene : state?.scene
+  }, [doc, key, drawable])
+  return state ?? undefined
 }
 
 export interface SceneViewProps {
@@ -244,9 +254,30 @@ export function SceneView({ view, walkthrough, marks, mode, focus, callouts, hot
   )
   // Callouts come as a new list on each render; their text keeps the layout from running again.
   const calloutKey = callouts.join(' ')
-  const options = useMemo(() => ({ ...sceneLayoutOptions(view, walkthrough, focus, calloutKey ? calloutKey.split(' ') : []), ...(collapsed ? { collapsed } : {}) }), [view, walkthrough, focus, calloutKey, collapsed])
-  const scene = useLayout(view, options)
-  const idx = useIndex()
+  const options = useMemo(() => ({ ...sceneLayoutOptions(view, walkthrough, focus, calloutKey ? calloutKey.split(' ') : [], marks), ...(collapsed ? { collapsed } : {}) }), [view, walkthrough, focus, calloutKey, collapsed, marks])
+  // Each mode of a change draws its own model, laid out on its own.
+  const source = useDoc()
+  const drawn = walkthrough ? modeDocument(source, walkthrough, mode) : source
+  const nothing = !viewHasModel(drawn, view)
+  const laid = useLayout(drawn, view, options, mode, !nothing)
+  // A layout of another view never draws this one: its model and index may not match.
+  const scene = nothing || laid?.view !== view.id ? undefined : laid.scene
+  const idx = indexOf(laid?.doc ?? drawn)
+  const shownMode = laid?.mode ?? mode
+  // When the picture changes to another mode, the old one moves to the new one.
+  const svg = useRef<SVGSVGElement>(null)
+  const drawnMode = useRef<{ mode: Mode; view: string } | null>(null)
+  const copy = useRef<DrawingCopy | null>(null)
+  const last = drawnMode.current
+  if (last && last.view === view.id && last.mode !== shownMode && svg.current && !copy.current) copy.current = copyDrawing(svg.current)
+  useLayoutEffect(() => {
+    if (!scene) return void (drawnMode.current = null)
+    drawnMode.current = { mode: shownMode, view: view.id }
+    if (copy.current && svg.current && !reduced()) playModeChange(svg.current, copy.current)
+    copy.current = null
+  }, [scene, shownMode, view.id])
+  const outer = useRenderValue()
+  const render = useMemo(() => (outer ? { ...outer, idx } : null), [outer, idx])
   const whole = useMemo<Rect | null>(() => (scene ? sceneFrame(scene, view, focus, idx, walkthrough) : null), [scene, view, focus, idx, walkthrough])
   // While a trace plays, the camera follows the step: the line and the two things it joins.
   const step = traceStep !== null ? sceneData?.trace[traceStep]?.ref : undefined
@@ -257,7 +288,7 @@ export function SceneView({ view, walkthrough, marks, mode, focus, callouts, hot
     () => ({
       ...storyState({
         marks,
-        mode,
+        mode: shownMode,
         view,
         focus,
         callouts,
@@ -273,19 +304,21 @@ export function SceneView({ view, walkthrough, marks, mode, focus, callouts, hot
       }),
       ...(view.type === 'map' ? { toggleGroup } : {}),
     }),
-    [marks, mode, view, focus, callouts, hot, setHot, idx, walkthrough, toggleGroup, sceneData, traceStep, facts],
+    [marks, shownMode, view, focus, callouts, hot, setHot, idx, walkthrough, toggleGroup, sceneData, traceStep, facts],
   )
 
+  if (nothing) return <div className="grid h-full place-items-center text-[13px] text-ink-3">{mode === 'before' ? 'Not there before the change.' : 'Removed by the change.'}</div>
   if (!scene || !frame) return <div className="grid h-full place-items-center text-ink-3">Drawing…</div>
-  return (
+  const picture = (
     <StoryProvider value={story}>
         <div className="h-full" onContextMenu={onDiagramContextMenu(view.id)}>
-        <Stage frame={frame} label={view.title} maxScale={maxScale}>
-          {drawsAsStory(view) ? <SceneStory view={view} scene={scene} extra={walkthrough?.removed.entities} /> : <Fallback view={view} scene={scene} />}
+        <Stage frame={frame} label={view.title} maxScale={maxScale} svgRef={svg}>
+          {drawsAsStory(view) ? <SceneStory view={view} scene={scene} /> : <Fallback view={view} scene={scene} />}
         </Stage>
         </div>
     </StoryProvider>
   )
+  return render ? <RenderProvider value={render}>{picture}</RenderProvider> : picture
 }
 
 /** Other view types draw with their explorer renderer. */

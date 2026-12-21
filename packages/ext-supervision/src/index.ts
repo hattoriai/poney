@@ -112,7 +112,9 @@ export const supervision = defineExtension({
     doc.views.forEach((v, i) => {
       const data = readViewData(supervision, 'tree', v)
       if (!data || v.type !== 'extension') return
-      const inTree = new Set(subtree(doc, data.root).map((e) => e.id))
+      // A walkthrough's model before the change can hold parts that the model no longer has: the tree of that model draws them.
+      const models = [doc, ...doc.walkthroughs.flatMap((w) => (w.before ? [{ ...doc, model: w.before }] : []))]
+      const inTree = new Set(models.flatMap((m) => subtree(m, data.root).map((e) => e.id)))
       v.entities.forEach((id, j) => {
         if (!inTree.has(id)) warn(`views.${i}.entities.${j}`, 'supervision-not-in-tree', `"${id}" is not under the supervisor "${data.root}", so the tree does not draw it.`, 'List the root and the entities under it, or remove this one.')
       })

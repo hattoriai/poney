@@ -41,14 +41,16 @@ describe('the supervision extension', () => {
   it('warns about a dynamic supervisor that is not one for one, a restart type with no supervisor, and a view entity outside the tree', () => {
     const d = example()
     entity(d, 'tasks').ext.supervision.strategy = 'one-for-all'
+    // The repo leaves the tree, before the change and after it.
     entity(d, 'repo').parent = undefined
+    entity({ model: d.walkthroughs[0].before }, 'repo').parent = undefined
     d.views[1].entities.push('endpoint')
     expect(codes(d)).toEqual([
       ['supervision-unsupervised', 'model.entities.3.ext.supervision'],
       ['supervision-dynamic-strategy', 'model.entities.9.ext.supervision.strategy'],
-      // The repo has left the tree, so the first view lists it in vain.
+      // The first view lists the repo in vain.
       ['supervision-not-in-tree', 'views.0.entities.3'],
-      ['supervision-not-in-tree', 'views.1.entities.4'],
+      ['supervision-not-in-tree', `views.1.entities.${d.views[1].entities.length - 1}`],
     ])
   })
 
@@ -96,8 +98,9 @@ describe('the supervision tree layout', () => {
     }
   })
 
-  it('draws only the part of the tree a view lists, and what a change removed', () => {
-    const s = layoutSupervisionTree(d, view('rooms'), { extraEntities: d.walkthroughs[0].removed.entities })
-    expect(s.nodes.map((n) => n.entityId)).toEqual(['rooms-sup', 'registry', 'room-sup', 'janitor', 'room'])
+  it('draws only the part of the tree a view lists, and what the model before a change had', () => {
+    expect(layoutSupervisionTree(d, view('rooms')).nodes.map((n) => n.entityId)).toEqual(['rooms-sup', 'registry', 'room-sup', 'room'])
+    const before = { ...d, model: d.walkthroughs[0].before! }
+    expect(layoutSupervisionTree(before, view('rooms')).nodes.map((n) => n.entityId)).toEqual(['rooms-sup', 'registry', 'room-sup', 'janitor', 'room'])
   })
 })

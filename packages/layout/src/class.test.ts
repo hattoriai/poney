@@ -60,9 +60,12 @@ describe('class layout', () => {
     expect([order.moreAttributes, order.moreOperations]).toEqual([3, 3])
   })
 
-  it('draws elements a change removed, so before and after share one picture', async () => {
+  it('draws only what its model has, so the model before a change draws a class that the change removed', async () => {
     const gone = { id: 'old-class', kind: 'class', name: 'Legacy', summary: '', tags: [], sourceRefs: [], metadata: {}, ext: {} }
-    const s = await layoutClass(doc, view, { extraEntities: [gone], extraRelationships: [{ id: 'r-gone', kind: 'association', source: 'old-class', target: 'order-class', label: 'Used', data: [], metadata: {}, ext: {} }] })
+    const listed = { ...view, entities: [...view.entities, 'old-class'] }
+    expect((await layoutClass(doc, listed)).classes.some((c) => c.entityId === 'old-class')).toBe(false)
+    const before = { ...doc, model: { ...doc.model, entities: [...doc.model.entities, gone], relationships: [...doc.model.relationships, { id: 'r-gone', kind: 'association', source: 'old-class', target: 'order-class', label: 'Used', data: [], metadata: {}, ext: {} }] } }
+    const s = await layoutClass(before as typeof doc, listed)
     expect(s.classes.some((c) => c.entityId === 'old-class')).toBe(true)
     expect(s.lines.some((l) => l.id === 'r-gone')).toBe(true)
   })

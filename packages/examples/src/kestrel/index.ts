@@ -5,7 +5,9 @@ import { dataTypes, dataRelations, dataFlows } from './data'
 import { behaviors } from './behaviors'
 import { useCases, views } from './views'
 import { teams } from './teams'
-import { retryWalkthrough, tourWalkthrough } from './walkthroughs'
+import { retryBefore, retryWalkthrough, tourWalkthrough } from './walkthroughs'
+
+const model: NonNullable<PoneyDocumentInput['model']> = { entities: [...entities, ...teams], relationships, dataTypes, dataRelations, dataFlows, behaviors, useCases }
 
 /** Kestrel Commerce — the sample project. One model, its views, a change walkthrough and a tour. */
 export const commerce: PoneyDocumentInput = {
@@ -23,7 +25,7 @@ export const commerce: PoneyDocumentInput = {
     defaultView: 'architecture',
   },
   extensions: [{ name: 'ownership', version: '0.1.0' }],
-  model: { entities: [...entities, ...teams], relationships, dataTypes, dataRelations, dataFlows, behaviors, useCases },
+  model,
   views: [
     ...views,
     {
@@ -37,7 +39,7 @@ export const commerce: PoneyDocumentInput = {
       data: { teams: teams.map((t) => t.id) },
     },
   ],
-  walkthroughs: [retryWalkthrough, tourWalkthrough],
+  walkthroughs: [{ ...retryWalkthrough, before: retryBefore(model) }, tourWalkthrough],
   presentation: {
     kinds: {
       'ownership/team': { shape: 'card', tone: 'ochre', icon: 'users', label: 'Team' },

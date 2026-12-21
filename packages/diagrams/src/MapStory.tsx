@@ -12,10 +12,9 @@ const MapViewContext = createContext<{ viewId?: string; orthogonal: boolean }>({
 import { CalloutBadge, Head, lookClass, StateTag, stateFill, stateStroke, useLook, useLookAny, useStory } from './context'
 
 /** Draws a map scene in the crisp story style. */
-export function MapStory({ scene, extra = [], viewId }: { scene: MapScene; extra?: Entity[]; viewId?: string }) {
+export function MapStory({ scene, viewId }: { scene: MapScene; viewId?: string }) {
   const idx = useIndex()
-  const extraById = new Map(extra.map((e) => [e.id, e]))
-  const entityOf = (id: string) => idx.entities.get(id) ?? extraById.get(id)
+  const entityOf = (id: string) => idx.entities.get(id)
   const view = viewId ? idx.views.get(viewId) : undefined
   const laneIndex = (id: string) => (view?.type === 'map' ? view.lanes.findIndex((l) => l.id === id) : -1)
   const groupIndex = (id: string) => (view?.type === 'map' ? view.groups.findIndex((g) => g.id === id) : -1)

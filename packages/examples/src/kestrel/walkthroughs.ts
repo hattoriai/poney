@@ -1,6 +1,10 @@
 import type { PoneyDocumentInput } from '@hattoriai/poney-core'
 
 type WalkthroughInput = NonNullable<PoneyDocumentInput['walkthroughs']>[number]
+type Model = NonNullable<PoneyDocumentInput['model']>
+type Behavior = NonNullable<Model['behaviors']>[number]
+type StateMachine = Extract<Behavior, { kind: 'state-machine' }>
+type Step = { type: string; id: string; label?: string; branches?: { steps: Step[] }[] }
 type Line = { kind: 'add' | 'del' | 'ctx'; old?: number; new?: number; text: string }
 
 /** Builds diff lines from a compact notation: "+" added, "-" removed, " " context. */
@@ -41,45 +45,12 @@ export const retryWalkthrough: WalkthroughInput = {
       { label: 'To read', value: 'About 8 minutes: 96 lines to read, 129 to skim.' },
     ],
   },
+  // What is new, changed and removed follows from "before" (retryBefore) and the model. The marks give notes.
   marks: [
-    { ref: 'entity:retry-worker', state: 'new' },
-    { ref: 'relationship:r-retry-orderdb', state: 'new' },
-    { ref: 'relationship:r-retry-inventory', state: 'new' },
-    { ref: 'relationship:r-retry-eventbus', state: 'new' },
     { ref: 'entity:order-service', state: 'changed', note: 'New state, new endpoint, no release on decline.' },
     { ref: 'entity:storefront', state: 'changed', note: 'Shows the retry form.' },
     { ref: 'entity:order-db', state: 'changed', note: 'orders.payment_attempts' },
-    { ref: 'state:order-lifecycle:s-failed', state: 'new' },
-    { ref: 'transition:order-lifecycle:t-declined', state: 'new' },
-    { ref: 'transition:order-lifecycle:t-retry', state: 'new' },
-    { ref: 'transition:order-lifecycle:t-give-up', state: 'new' },
-    { ref: 'transition:order-lifecycle:t-decline-cancel', state: 'removed' },
-    { ref: 'message:checkout:c21', state: 'new' },
-    { ref: 'message:checkout:c22', state: 'changed' },
-    { ref: 'message:checkout:c24', state: 'changed' },
-    { ref: 'message:payment-retry:r2', state: 'new' },
-    { ref: 'message:payment-retry:r3', state: 'new' },
-    { ref: 'message:payment-retry:r4', state: 'new' },
-    { ref: 'message:payment-retry:r13', state: 'new' },
-    { ref: 'message:payment-retry:r14', state: 'new' },
-    { ref: 'message:payment-retry:r15', state: 'new' },
-    { ref: 'dataType:orders#payment_attempts', state: 'new' },
   ],
-  removed: {
-    transitions: [
-      {
-        stateMachine: 'order-lifecycle',
-        transition: {
-          id: 't-decline-cancel',
-          from: 's-awaiting',
-          to: 's-cancelled',
-          event: 'Payment declined',
-          triggeredBy: 'payment-service',
-          actions: ['Release reservations', 'Send cancellation email'],
-        },
-      },
-    ],
-  },
   scenes: [
     {
       id: 'lifecycle',
@@ -487,4 +458,45 @@ export const tourWalkthrough: WalkthroughInput = {
       question: 'Where would you add a second payment provider?',
     },
   ],
+}
+
+/** Every step of an interaction, with the steps inside its fragments. */
+const stepsOf = (steps: Step[]): Step[] => steps.flatMap((s) => [s, ...(s.branches ?? []).flatMap((b) => stepsOf(b.steps))])
+
+/**
+ * Kestrel before the payment retry: a declined card cancels the order at
+ * once. No retry worker, no Payment failed state, no count of attempts, and
+ * no way to pay the same order again.
+ */
+export function retryBefore(after: Model): Model {
+  const m: Model = JSON.parse(JSON.stringify(after))
+  m.entities = m.entities!.filter((e) => e.id !== 'retry-worker')
+  const entities = new Set(m.entities.map((e) => e.id))
+  m.relationships = m.relationships!.filter((r) => entities.has(r.source) && entities.has(r.target))
+  const orders = m.dataTypes!.find((t) => t.id === 'orders')!
+  orders.fields = orders.fields!.filter((f) => f.name !== 'payment_attempts')
+  m.behaviors = m.behaviors!.filter((b) => b.id !== 'payment-retry')
+
+  const lifecycle = m.behaviors.find((b) => b.id === 'order-lifecycle') as StateMachine
+  lifecycle.states = lifecycle.states.filter((s) => s.id !== 's-failed')
+  lifecycle.transitions = [
+    ...lifecycle.transitions.filter((t) => !['t-declined', 't-retry', 't-give-up'].includes(t.id)),
+    { id: 't-decline-cancel', from: 's-awaiting', to: 's-cancelled', event: 'Payment declined', triggeredBy: 'payment-service', actions: ['Release reservations', 'Send cancellation email'] },
+  ]
+
+  // At checkout, a decline cancelled the order and released its stock.
+  const checkout = m.behaviors.find((b) => b.id === 'checkout') as unknown as { steps: Step[] }
+  const declined = checkout.steps.flatMap((s) => s.branches ?? []).find((b) => b.steps.some((s) => s.id === 'c21'))!
+  declined.steps = declined.steps.map((s) =>
+    s.id === 'c21'
+      ? { type: 'message', id: 'c21-cancel', kind: 'self', from: 'order-service', to: 'order-service', label: 'Cancel the order, release stock', description: 'The first decline ended the order.' }
+      : s,
+  )
+  const step = (id: string) => stepsOf(checkout.steps).find((s) => s.id === id)!
+  step('c22').label = 'Declined, order cancelled'
+  step('c24').label = 'Start again from an empty cart'
+
+  // The history has not recorded the change yet.
+  for (const b of m.behaviors) if (b.kind === 'timeline') for (const item of b.items) item.events = (item.events ?? []).filter((e) => e.walkthrough !== 'payment-retry')
+  return m
 }

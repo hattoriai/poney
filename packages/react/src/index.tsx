@@ -15,6 +15,9 @@ import * as D from '@hattoriai/poney-diagrams'
 import { jsx } from '@hattoriai/poney-diagrams/jsx-runtime'
 
 export {
+  copyDrawing,
+  playModeChange,
+  MODE_CHANGE_MS,
   expandFocus,
   findScene,
   findTarget,
@@ -42,6 +45,7 @@ export {
   zoomViewBox,
   type AnyDiagramModule,
   type DiagramModule,
+  type DrawingCopy,
   type DrawingTarget,
   type FoundTarget,
   type IconData,
@@ -79,6 +83,8 @@ export const StoryProvider = ({ value, children }: { value: D.StoryState; childr
 /** The host's zoom level, for level-of-detail drawing. */
 export const ZoomProvider = ({ value, children }: { value: number; children?: ReactNode }) => <ZoomContext.Provider value={value}>{children}</ZoomContext.Provider>
 export const useRenderZoom = () => useContext(ZoomContext)
+/** The render value around this component: a host gives part of the page another model with it, such as a mode of a change. */
+export const useRenderValue = () => useContext(RenderContext)
 
 /* ─── Drawing ─────────────────────────────────────────────────────────────── */
 

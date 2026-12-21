@@ -4,13 +4,13 @@
 
 A design is one of two cases:
 
-- **A change to a system that exists.** Set `source.base` to the commit you read. The model describes the system **after** the design, and marks say what it adds, changes and removes, as in a change walkthrough. `story.before` and `story.after` are required. The reader gets the Before / After switch.
-- **A new system.** Leave out `source.base`. Everything is new, so there are no marks, no `removed`, and no before and after.
+- **A change to a system that exists.** Set `source.base` to the commit you read. The model describes the system **after** the design, and `before` describes it as it is now, as in a change walkthrough: same ids for what stays. `story.before` and `story.after` are required. The reader gets the Before / After switch.
+- **A new system.** Leave out `source.base`. Everything is new, so there is no `before`, no marks, and no before and after.
 
 ```
 source     { kind: "Request", base?, author? }
-marks      [{ ref, state: new|changed|removed, note? }]   only with a base
-removed    elements the design removes, as they are now   only with a base
+before     the model of the system as it is now          only with a base
+marks      [{ ref, state: new|changed|removed, note? }]   optional, only with a base
 options    [{ title, text, view? }]
 ```
 
@@ -30,21 +30,20 @@ options    [{ title, text, view? }]
 
 ## Choosing the scenes
 
-Order by what the person must agree to, from the outside in: what people can do, then the parts, then how a request flows, then the data, then the states. Use the diagram that answers each question (see "Choosing the diagram" in the guide).
+Plan the scenes before you write them: write down what the person must understand and agree to, one sentence for each point, and give each point one scene. A small design has two or three; a new system rarely needs more than five. A question that the request does not raise needs no scene.
 
-For a new system, this order usually works:
+Then give each point the diagram that answers it (see "Choosing the diagram" in the guide), and order the scenes from the outside in: what people can do, then the parts, then how a request flows, then the data, then the states. These are the questions a design of a new system usually answers; take only the ones that this request raises:
 
 | Question | Usually |
 |---|---|
 | What can people do with it? | a use case view |
-| What is the system, and what is around it? | a map of the people and outside systems |
-| What are its parts? | a map of the apps, services and stores |
-| What happens in the main actions? | a sequence for each of the two or three main actions |
+| What are its parts, and what is around it? | a map of the people, outside systems, apps, services and stores |
+| What happens in the main action? | a sequence of the action that matters most |
 | What is kept, and how does it link? | an ERD |
-| What states can the main records be in? | a state machine |
+| What states can the main record be in? | a state machine |
 | Where does it run? | a deployment view, when the person asked or it changes a choice |
 
-For a change to a system, show each part of the design on the diagram where it lives, with its mark, as in a change walkthrough.
+For a change to a system, show each part of the design on the diagram where it lives, as in a change walkthrough.
 
 ## Enough detail
 

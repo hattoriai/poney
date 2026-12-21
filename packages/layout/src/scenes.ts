@@ -9,7 +9,7 @@ export * from './dependency'
 export * from './map'
 export * from './class'
 
-import { deploymentAsMap, type Entity, type Relationship, type PoneyDocument, type Transition, type View } from '@hattoriai/poney-core'
+import { deploymentAsMap, type PoneyDocument, type View } from '@hattoriai/poney-core'
 import type { SceneBase, SceneFooter } from './types'
 import { layoutArchitecture } from './architecture'
 import { layoutSequence } from './sequence'
@@ -32,12 +32,10 @@ export interface ViewLayoutOptions {
   expanded?: string[]
   /** Data flow: also draw relationships that carry no data. */
   controlFlow?: boolean
-  /** Elements that are not in the model but must be drawn, such as ones a change removed. */
-  extraEntities?: Entity[]
-  extraRelationships?: Relationship[]
-  extraTransitions?: Transition[]
   /** Sequence: draw only these messages and their participants. */
   only?: string[]
+  /** Sequence: with `only`, also these messages where they sit among or next to the ones it keeps (steps a change removed). */
+  between?: string[]
   /** Sequence: narrow columns, for stories. */
   compact?: boolean
 }
@@ -101,8 +99,8 @@ async function layoutBody(doc: PoneyDocument, view: View, options: ViewLayoutOpt
       return layoutMap(doc, view, options)
     case 'deployment': {
       // Drawn as a map: each node a frame, each entity inside the node it runs on.
-      const m = deploymentAsMap(doc, view, { entities: options.extraEntities, relationships: options.extraRelationships })
-      return layoutMap(m.doc, m.view, { ...options, extraEntities: m.extraEntities })
+      const m = deploymentAsMap(doc, view)
+      return layoutMap(m.doc, m.view, options)
     }
     case 'sequence':
       return layoutSequence(doc, view, options)
@@ -113,13 +111,13 @@ async function layoutBody(doc: PoneyDocument, view: View, options: ViewLayoutOpt
     case 'erd':
       return layoutErd(doc, view, options)
     case 'state':
-      return layoutState(doc, view, options)
+      return layoutState(doc, view)
     case 'usecase':
       return layoutUseCase(doc, view)
     case 'dependency':
       return layoutDependency(doc, view)
     case 'class':
-      return layoutClass(doc, view, options)
+      return layoutClass(doc, view)
     case 'timeline':
       return layoutTimeline(doc, view)
     case 'extension': {

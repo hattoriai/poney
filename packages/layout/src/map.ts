@@ -1,4 +1,4 @@
-import { indexOf, refKey, type Entity, type Relationship, type PoneyDocument, type ViewOf } from '@hattoriai/poney-core'
+import { indexOf, refKey, type Relationship, type PoneyDocument, type ViewOf } from '@hattoriai/poney-core'
 import { BASE_OPTIONS, runElk, type ElkNode } from './elk'
 import { measure, wrap } from './text'
 import type { Point, Rect, SceneBase } from './types'
@@ -85,9 +85,6 @@ export interface MapScene extends SceneBase {
 }
 
 export interface MapLayoutOptions {
-  /** Entities to draw that are not in the model, such as ones a change removed. */
-  extraEntities?: Entity[]
-  extraRelationships?: Relationship[]
   /** Groups drawn closed. Defaults to the view's own list. */
   collapsed?: string[]
 }
@@ -138,14 +135,13 @@ interface Line {
 
 export async function layoutMap(doc: PoneyDocument, view: ViewOf<'map'>, options: MapLayoutOptions = {}): Promise<MapScene> {
   const idx = indexOf(doc)
-  const extra = new Map((options.extraEntities ?? []).map((e) => [e.id, e]))
-  const entity = (id: string) => idx.entities.get(id) ?? extra.get(id)
+  const entity = (id: string) => idx.entities.get(id)
   const through = new Set(view.passThrough)
-  const ids = [...view.entities.filter((id) => idx.entities.has(id) && !through.has(id)), ...[...extra.keys()].filter((id) => !view.entities.includes(id))]
+  const ids = view.entities.filter((id) => idx.entities.has(id) && !through.has(id))
   const shown = new Set(ids)
   const listed = view.relationships ? new Set(view.relationships) : undefined
-  const all = [...doc.model.relationships, ...(options.extraRelationships ?? [])]
-  const candidate = (r: Relationship) => !listed || listed.has(r.id) || (options.extraRelationships ?? []).includes(r)
+  const all = doc.model.relationships
+  const candidate = (r: Relationship) => !listed || listed.has(r.id)
 
   // Direct lines, and lines through the entities the map leaves out.
   const lines: Line[] = all.filter((r) => candidate(r) && shown.has(r.source) && shown.has(r.target)).map((r) => ({ id: r.id, relationships: [r.id], source: r.source, target: r.target, text: r.label }))

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { object } from './strict'
-import { Entity, Id, Relationship, Transition } from './model'
+import { Id, SemanticModel } from './model'
 import { InlineView } from './views'
 import { Tone } from './presentation'
 
@@ -10,9 +10,10 @@ import { Tone } from './presentation'
  *
  * A walkthrough reads like a guided tour: what changes for a person, a
  * verdict, then scenes in reading order. Each scene points the camera at part
- * of a view, numbers what matters, and carries the proof and the code. Marks
- * say which elements the change adds, changes or removes, so every diagram
- * can show the change without a second model.
+ * of a view, numbers what matters, and carries the proof and the code. A
+ * change has two models: the document's model is the system after the
+ * change, and the walkthrough's `before` is the system before it. What is
+ * new, changed and removed follows from the two; marks add notes.
  */
 
 /**
@@ -134,11 +135,11 @@ export const Scene = object({
 export type SceneInput = z.input<typeof Scene>
 
 /**
- * A "change" walkthrough explains one change: marks, before and after.
+ * A "change" walkthrough explains one change: a model before it, and after.
  * A "tour" explains code as it is, to someone new to it: no marks, no modes.
  * A "design" explains a change before its code exists, for a person to
- * approve: marks, before and after when it changes a system (`source.base`),
- * no marks when it describes a new one.
+ * approve: a model before it when it changes a system (`source.base`), none
+ * when it describes a new one.
  */
 export const WalkthroughKind = z.enum(['change', 'tour', 'design'])
 export type WalkthroughKind = z.infer<typeof WalkthroughKind>
@@ -182,20 +183,20 @@ export const Walkthrough = object({
       findings: z.array(object({ text: z.string(), severity: z.enum(['risk', 'note']).default('risk'), scene: Id.optional() })).default([]),
     })
     .optional(),
+  /**
+   * Notes on what the change adds, changes or removes. The states follow
+   * from `before` and the model; a mark gives a note, or marks as changed an
+   * element whose description is the same but whose code changed.
+   */
   marks: z.array(Mark).default([]),
   /** Of a design: the options it considered and did not choose, each with why, and a view when a picture helps. */
   options: z.array(object({ title: z.string().min(1), text: z.string(), view: Id.optional() })).default([]),
   /**
-   * Elements the change removes. The model describes the system after the
-   * change, so removed elements live here, to be drawn as they were.
+   * The system before the change, as a model of its own: the elements the
+   * walkthrough talks about, as they were. An element that stays keeps its
+   * id. A change, and a design with `source.base`, have it.
    */
-  removed: z
-    .object({
-      entities: z.array(Entity).default([]),
-      relationships: z.array(Relationship).default([]),
-      transitions: z.array(object({ stateMachine: Id, transition: Transition })).default([]),
-    })
-    .prefault({}),
+  before: SemanticModel.optional(),
   scenes: z.array(Scene).min(1),
 })
 export type WalkthroughInput = z.input<typeof Walkthrough>

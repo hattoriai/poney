@@ -89,11 +89,39 @@ describe('walkthroughs (R13)', () => {
     expect(result.issues).toContainEqual(expect.objectContaining({ path: 'walkthroughs.0.scenes.0.callouts.0.target', message: 'Nothing in the model matches "state:order-lifecycle:s-limbo"', severity: 'error' }))
   })
 
-  it('requires removed marks to point at removed elements', () => {
+  it('requires a mark to agree with the model before the change', () => {
     const doc = clone(commerce)
-    doc.walkthroughs![0].marks!.push({ ref: 'entity:redis', state: 'removed' })
-    const result = withExt(doc)
-    expect(result.issues.some((i) => i.message === '"entity:redis" is marked removed but is not in "removed"')).toBe(true)
+    doc.walkthroughs![0].marks!.push({ ref: 'entity:order-db', state: 'new' }, { ref: 'entity:retry-worker', state: 'changed' }, { ref: 'state:order-lifecycle:s-failed', state: 'removed' })
+    const messages = withExt(doc).issues.map((i) => i.message)
+    expect(messages).toContain('"entity:order-db" is marked new but is in "before"')
+    expect(messages).toContain('"entity:retry-worker" is marked changed but is not in "before"')
+    expect(messages).toContain('"state:order-lifecycle:s-failed" is marked removed but is in the model')
+  })
+
+  it('needs the model before a change, and checks it as a model', () => {
+    const doc = clone(commerce)
+    const w = doc.walkthroughs![0] as Record<string, any>
+    const before = w.before
+    delete w.before
+    expect(withExt(doc).issues.map((i) => i.message)).toContain('A change walkthrough needs "before"')
+    w.before = { ...before, relationships: [...before.relationships, { id: 'r-x', kind: 'calls', source: 'nobody', target: 'order-service', label: 'x' }] }
+    expect(withExt(doc).issues.some((i) => i.path === `walkthroughs.0.before.relationships.${before.relationships.length}.source`)).toBe(true)
+  })
+
+  it('names an element in both models once in a hint', () => {
+    const doc = clone(commerce)
+    doc.walkthroughs![0].scenes[0].callouts![0].target = 'entity:order-servic'
+    const issue = withExt(doc).issues.find((i) => i.path === 'walkthroughs.0.scenes.0.callouts.0.target')
+    expect(issue?.hint).toBe('Did you mean "entity:order-service"?')
+  })
+
+  it('refuses a line that joins other elements before the change under the same id', () => {
+    const doc = clone(commerce)
+    const w = doc.walkthroughs![0] as Record<string, any>
+    const lifecycle = w.before.behaviors.find((b: { id: string }) => b.id === 'order-lifecycle')
+    lifecycle.transitions.push({ id: 't-declined', from: 's-awaiting', to: 's-cancelled', event: 'Payment declined' })
+    const issue = withExt(doc).issues.find((i) => i.message.startsWith('"t-declined" joins'))
+    expect(issue?.message).toBe('"t-declined" joins "s-awaiting" to "s-cancelled" before the change, and "s-awaiting" to "s-failed" after it')
   })
 
   it('reports a scene that shows an unknown view', () => {

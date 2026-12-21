@@ -1,19 +1,14 @@
-import type { ChangeState, PoneyDocument, Walkthrough } from '../schema/document'
-import type { Step } from '../schema/model'
-import { indexOf } from './query'
+import type { ChangeState, SemanticModel, Step } from '../schema/document'
 
-type Mark = { ref: string; state: ChangeState }
-type Removed = Walkthrough['removed']
-
-/** What changed from one model to another: marks by ref, and what was removed, as a change walkthrough holds them. */
-export interface ModelChanges {
-  marks: Mark[]
-  removed: Removed
+/** What changed for one element, by its ref key. */
+export interface Change {
+  ref: string
+  state: ChangeState
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
-/** Items in `after` that are new or changed from `before`, by id; and the ids only in `before`. */
+/** The items of `after` that are new or changed from `before`, by id, and the items only in `before`. */
 function byId<T extends { id: string }>(before: T[], after: T[], comparable: (t: T) => unknown = (t) => t) {
   const old = new Map(before.map((t) => [t.id, t]))
   const now = new Set(after.map((t) => t.id))
@@ -26,94 +21,87 @@ function byId<T extends { id: string }>(before: T[], after: T[], comparable: (t:
   return { changes, gone: before.filter((t) => !now.has(t.id)) }
 }
 
+type Fragment = Extract<Step, { type: 'fragment' }>
+type Message = Extract<Step, { type: 'message' }>
+
 /** A fragment without the steps inside it: a message that changes inside does not change the fragment. */
-const fragmentShape = (f: Extract<Step, { type: 'fragment' }>) => ({ ...f, branches: f.branches.map((b) => ({ guard: b.guard })) })
+const fragmentShape = (f: Fragment) => ({ ...f, branches: f.branches.map((b) => ({ guard: b.guard })) })
 
 /** Every fragment of an interaction, with nested ones. */
-function fragmentsOf(steps: Step[]): Extract<Step, { type: 'fragment' }>[] {
+export function fragmentsOf(steps: Step[]): Fragment[] {
   return steps.flatMap((s) => (s.type === 'fragment' ? [s, ...s.branches.flatMap((b) => fragmentsOf(b.steps))] : []))
 }
 
+/** Every message of an interaction, with those inside fragments, in order. */
+export function messagesOf(steps: Step[]): Message[] {
+  return steps.flatMap((s) => (s.type === 'message' ? [s] : s.branches.flatMap((b) => messagesOf(b.steps))))
+}
+
 /**
- * What changed from `before` to `after`, by id: each element of `after`
- * that is new or changed gets a mark, and each entity, relationship or
- * transition only in `before` goes into `removed` with a `removed` mark.
- * With these, any view of `after` can show Before, Change and After, as a
- * change walkthrough does.
+ * What changed from `before` to `after`, by id: each element only in
+ * `after` is new, each element only in `before` is removed, and each element
+ * in both that is not the same is changed. A field is compared by its name.
  *
- * Ids are what tell two versions of an element apart: an element with a new
- * id is new, and the old one is removed. A walkthrough's `removed` holds
- * only entities, relationships and transitions, so a removed field marks its
- * table changed, and a removed table, message, state or activity step has
- * no mark.
+ * Ids tell two versions of an element apart: an element with a new id is
+ * new, and the old one is removed. A walkthrough of a change gets its states
+ * from this, with `before` and the document's model (marksOf).
  */
-export function compareModels(before: PoneyDocument, after: PoneyDocument): ModelChanges {
-  const marks: Mark[] = []
-  const removed: Removed = { entities: [], relationships: [], transitions: [] }
-  const mark = (ref: string, state: ChangeState) => marks.push({ ref, state })
-  const b = before.model
-  const a = after.model
+export function compareModels(before: SemanticModel, after: SemanticModel): Change[] {
+  const out: Change[] = []
+  const mark = (ref: string, state: ChangeState) => out.push({ ref, state })
+  const all = <T extends { id: string }>(prefix: string, b: T[], a: T[], comparable?: (t: T) => unknown) => {
+    const found = byId(b, a, comparable)
+    found.changes.forEach((c) => mark(`${prefix}${c.item.id}`, c.state))
+    found.gone.forEach((t) => mark(`${prefix}${t.id}`, 'removed'))
+  }
 
-  const entities = byId(b.entities, a.entities)
-  entities.changes.forEach((c) => mark(`entity:${c.item.id}`, c.state))
-  entities.gone.forEach((e) => {
-    removed.entities.push(e)
-    mark(`entity:${e.id}`, 'removed')
-  })
-  const relationships = byId(b.relationships, a.relationships)
-  relationships.changes.forEach((c) => mark(`relationship:${c.item.id}`, c.state))
-  relationships.gone.forEach((r) => {
-    removed.relationships.push(r)
-    mark(`relationship:${r.id}`, 'removed')
-  })
+  all('entity:', before.entities, after.entities)
+  all('relationship:', before.relationships, after.relationships)
 
-  // Tables: a field gets its own mark; the table is changed when the rest of it changes, or a field goes.
-  const tables = byId(b.dataTypes, a.dataTypes, ({ fields: _f, ...rest }) => rest)
-  const oldTables = new Map(b.dataTypes.map((t) => [t.id, t]))
-  for (const t of a.dataTypes) {
+  // Tables: a field gets its own mark; the table is changed when the rest of it changes.
+  const oldTables = new Map(before.dataTypes.map((t) => [t.id, t]))
+  for (const t of after.dataTypes) {
     const was = oldTables.get(t.id)
     if (!was) {
       mark(`dataType:${t.id}`, 'new')
       continue
     }
+    const { fields: _f, ...rest } = t
+    const { fields: _g, ...restWas } = was
+    if (!same(rest, restWas)) mark(`dataType:${t.id}`, 'changed')
     const fieldsWere = new Map(was.fields.map((f) => [f.name, f]))
-    const lostField = was.fields.some((f) => !t.fields.some((g) => g.name === f.name))
-    if (tables.changes.some((c) => c.item.id === t.id) || lostField) mark(`dataType:${t.id}`, 'changed')
     for (const f of t.fields) {
       const old = fieldsWere.get(f.name)
       if (!old) mark(`dataType:${t.id}#${f.name}`, 'new')
       else if (!same(old, f)) mark(`dataType:${t.id}#${f.name}`, 'changed')
     }
+    for (const f of was.fields) if (!t.fields.some((g) => g.name === f.name)) mark(`dataType:${t.id}#${f.name}`, 'removed')
   }
-  byId(b.dataRelations, a.dataRelations).changes.forEach((c) => mark(`dataRelation:${c.item.id}`, c.state))
-  byId(b.dataFlows, a.dataFlows).changes.forEach((c) => mark(`dataFlow:${c.item.id}`, c.state))
-  byId(b.useCases, a.useCases).changes.forEach((c) => mark(`useCase:${c.item.id}`, c.state))
+  const tables = new Set(after.dataTypes.map((t) => t.id))
+  before.dataTypes.filter((t) => !tables.has(t.id)).forEach((t) => mark(`dataType:${t.id}`, 'removed'))
 
-  // Behaviors: their steps, states and transitions, by id within each behavior.
-  const was = indexOf(before)
-  const now = indexOf(after)
-  for (const behavior of a.behaviors) {
-    const old = b.behaviors.find((x) => x.id === behavior.id && x.kind === behavior.kind)
-    if (behavior.kind === 'interaction') {
-      const oldMessages = old ? was.messages(old.id).map((m) => m.message) : []
-      const messages = byId(oldMessages, now.messages(behavior.id).map((m) => m.message))
-      messages.changes.forEach((c) => mark(`message:${behavior.id}:${c.item.id}`, c.state))
-      const fragments = byId(old?.kind === 'interaction' ? fragmentsOf(old.steps) : [], fragmentsOf(behavior.steps), fragmentShape)
-      fragments.changes.forEach((c) => mark(`fragment:${behavior.id}:${c.item.id}`, c.state))
-    } else if (behavior.kind === 'state-machine') {
-      const before = old?.kind === 'state-machine' ? old : undefined
-      byId(before?.states ?? [], behavior.states).changes.forEach((c) => mark(`state:${behavior.id}:${c.item.id}`, c.state))
-      const transitions = byId(before?.transitions ?? [], behavior.transitions)
-      transitions.changes.forEach((c) => mark(`transition:${behavior.id}:${c.item.id}`, c.state))
-      transitions.gone.forEach((t) => {
-        removed.transitions.push({ stateMachine: behavior.id, transition: t })
-        mark(`transition:${behavior.id}:${t.id}`, 'removed')
-      })
-    } else if (behavior.kind === 'activity') {
-      const before = old?.kind === 'activity' ? old : undefined
-      byId(before?.nodes ?? [], behavior.nodes).changes.forEach((c) => mark(`activityNode:${behavior.id}:${c.item.id}`, c.state))
-      byId(before?.flows ?? [], behavior.flows).changes.forEach((c) => mark(`activityFlow:${behavior.id}:${c.item.id}`, c.state))
+  all('dataRelation:', before.dataRelations, after.dataRelations)
+  all('dataFlow:', before.dataFlows, after.dataFlows)
+  all('useCase:', before.useCases, after.useCases)
+
+  // Behaviors: their steps, states and transitions, by id within each behavior. A behavior that is gone takes them all.
+  const ids = [...new Set([...after.behaviors, ...before.behaviors].map((b) => b.id))]
+  for (const id of ids) {
+    const a = after.behaviors.find((x) => x.id === id)
+    const kind = (a ?? before.behaviors.find((x) => x.id === id))!.kind
+    const b = before.behaviors.find((x) => x.id === id && x.kind === kind)
+    if (kind === 'interaction') {
+      const was = b?.kind === 'interaction' ? b.steps : []
+      const now = a?.kind === 'interaction' ? a.steps : []
+      all(`message:${id}:`, messagesOf(was), messagesOf(now))
+      all(`fragment:${id}:`, fragmentsOf(was), fragmentsOf(now), fragmentShape)
+    } else if (kind === 'state-machine') {
+      all(`state:${id}:`, b?.kind === 'state-machine' ? b.states : [], a?.kind === 'state-machine' ? a.states : [])
+      all(`transition:${id}:`, b?.kind === 'state-machine' ? b.transitions : [], a?.kind === 'state-machine' ? a.transitions : [])
+    } else if (kind === 'activity') {
+      all(`activityNode:${id}:`, b?.kind === 'activity' ? b.nodes : [], a?.kind === 'activity' ? a.nodes : [])
+      all(`activityFlow:${id}:`, b?.kind === 'activity' ? b.flows : [], a?.kind === 'activity' ? a.flows : [])
     }
   }
-  return { marks, removed }
+  return out
 }

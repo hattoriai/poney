@@ -1,5 +1,5 @@
 {
-  "poneyVersion": "0.4.0",
+  "poneyVersion": "0.5.0",
   "project": {
     "id": "acme-notes",
     "name": "Acme Notes",
@@ -416,20 +416,6 @@
           "state": "new"
         }
       ],
-      "removed": {
-        "transitions": [
-          {
-            "stateMachine": "note",
-            "transition": {
-              "id": "t-delete",
-              "from": "active",
-              "to": "gone",
-              "event": "Deleted",
-              "triggeredBy": "user"
-            }
-          }
-        ]
-      },
       "options": [
         {
           "title": "A separate trash table",
@@ -585,7 +571,149 @@
             }
           ]
         }
-      ]
+      ],
+      "before": {
+        "entities": [
+          {
+            "id": "user",
+            "kind": "person",
+            "name": "User",
+            "summary": "Writes and keeps notes."
+          },
+          {
+            "id": "web",
+            "kind": "web-app",
+            "name": "Web app",
+            "summary": "Where people write their notes.",
+            "technology": "React",
+            "sourceRefs": [
+              {
+                "path": "web/src"
+              }
+            ]
+          },
+          {
+            "id": "api",
+            "kind": "service",
+            "name": "Notes API",
+            "summary": "Saves, lists and deletes notes.",
+            "technology": "Node.js",
+            "sourceRefs": [
+              {
+                "path": "api/src/notes/routes.ts",
+                "symbol": "deleteNote"
+              }
+            ]
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "name": "Notes DB",
+            "summary": "Every note.",
+            "technology": "PostgreSQL 16"
+          }
+        ],
+        "relationships": [
+          {
+            "id": "r-user-web",
+            "kind": "uses",
+            "source": "user",
+            "target": "web",
+            "label": "Writes notes in"
+          },
+          {
+            "id": "r-web-api",
+            "kind": "calls",
+            "source": "web",
+            "target": "api",
+            "label": "Saves and lists notes",
+            "protocol": "HTTPS"
+          },
+          {
+            "id": "r-api-db",
+            "kind": "reads-writes",
+            "source": "api",
+            "target": "db",
+            "label": "Reads and writes notes"
+          }
+        ],
+        "dataTypes": [
+          {
+            "id": "notes",
+            "kind": "table",
+            "name": "notes",
+            "summary": "One row per note.",
+            "storedIn": "db",
+            "ownedBy": "api",
+            "fields": [
+              {
+                "name": "id",
+                "type": "uuid",
+                "primaryKey": true
+              },
+              {
+                "name": "owner_id",
+                "type": "uuid"
+              },
+              {
+                "name": "title",
+                "type": "text"
+              },
+              {
+                "name": "body",
+                "type": "text"
+              },
+              {
+                "name": "updated_at",
+                "type": "timestamptz"
+              }
+            ]
+          }
+        ],
+        "behaviors": [
+          {
+            "kind": "state-machine",
+            "id": "note",
+            "name": "Note",
+            "summary": "A note from creation to deletion.",
+            "owner": "api",
+            "states": [
+              {
+                "id": "start",
+                "kind": "initial",
+                "name": "Start"
+              },
+              {
+                "id": "active",
+                "kind": "state",
+                "name": "In use"
+              },
+              {
+                "id": "gone",
+                "kind": "final",
+                "name": "Deleted",
+                "outcome": "failure"
+              }
+            ],
+            "transitions": [
+              {
+                "id": "t-create",
+                "from": "start",
+                "to": "active",
+                "event": "Created",
+                "triggeredBy": "user"
+              },
+              {
+                "id": "t-delete",
+                "from": "active",
+                "to": "gone",
+                "event": "Deleted",
+                "triggeredBy": "user"
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }

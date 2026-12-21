@@ -21,7 +21,7 @@ You write the content as one JSON document (a `.poney` file). You never write co
 ## The document
 
 ```
-poneyVersion   "0.4.0"
+poneyVersion   "0.5.0"
 project          { id, name, description }
 model            what the walkthrough talks about — only that
   entities       parts of the system: { id, kind, name, summary, parent?, technology?, sourceRefs? }
@@ -75,7 +75,7 @@ verdict    { risk: look|routine, facts: [{ label, value }], findings: [{ text, s
 scenes     in reading order
 ```
 
-A change, and a design of a change, also have `marks` and `removed`; a design has `options`. See the part for your kind.
+A change, and a design of a change, also have `before` (the model before the change) and `marks`; a design has `options`. See the part for your kind.
 
 ### Text
 
@@ -178,8 +178,9 @@ An extension adds kinds and data under its own name. Declare it in `extensions`,
 
 ## What good looks like
 
-- **Small pictures.** A map shows at most twelve boxes (a closed group counts as one); a sequence at most sixteen messages (focus on fewer); an ERD, an activity or a class diagram of more than about eight tables, sixteen steps or ten classes needs a focus. If a picture needs more, it is two scenes.
-- **The right diagram for each scene.** Use the table in "Choosing the diagram". Most walkthroughs need more than one kind.
+- **Few scenes.** Decide first what the reader must take away; one scene for each point, and no more. A scene that repeats another, or that shows a diagram only to show one, costs the reader time.
+- **Small pictures.** A map shows at most twelve boxes (a closed group counts as one); a sequence at most sixteen messages (focus on fewer); an ERD, an activity or a class diagram of more than about eight tables, sixteen steps or ten classes needs a focus. Focus a big picture on the part that makes the point.
+- **The right diagram for each scene.** Use the table in "Choosing the diagram": choose the kind from the point, not to have many kinds.
 - **Order by understanding**, not by file.
 - **Plain words.** Name things as people do. Explain why, not only what.
 - **Every claim checked.** Every ref resolves (the checker proves it). Every test you cite exists. Every line of code you show is where you say it is.

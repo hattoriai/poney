@@ -1,6 +1,6 @@
 # A tour
 
-`"kind": "tour"`. It teaches a codebase as it is, to a person who is new to it. A tour has no marks, no `removed`, and no before and after: the diagrams show the code as it is today.
+`"kind": "tour"`. It teaches a codebase as it is, to a person who is new to it. A tour has no `before`, no marks, and no before and after: the diagrams show the code as it is today.
 
 - **title**: what the reader will understand. "How Acme Notes saves a note", "A first walk through the billing service".
 - **summary**: one sentence: what the codebase is, and what the tour covers.
@@ -11,7 +11,7 @@
 
 ## Choosing the scenes
 
-Five to eight scenes. Each one answers one question a newcomer has. Choose the questions that matter for this codebase, and for each one the diagram that answers it (see "Choosing the diagram" in the guide):
+First decide which questions a newcomer to this codebase has; each one is one scene, and most tours need four to six. Choose the questions that matter for this codebase, and for each one the diagram that answers it (see "Choosing the diagram" in the guide):
 
 | Question | Usually |
 |---|---|

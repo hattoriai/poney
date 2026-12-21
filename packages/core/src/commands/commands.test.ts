@@ -148,7 +148,12 @@ describe('data.rename', () => {
     next = applyCommand(next, { type: 'data.rename', element: 'field', id: 'orders', field: 'payment_attempts', value: 'attempts' })
     expect(table(next, 'orders').fields.some((f) => f.name === 'attempts')).toBe(true)
     expect(JSON.stringify(next.walkthroughs)).not.toContain('dataType:orders#payment_attempts')
-    expect(JSON.stringify(next.walkthroughs)).toContain('dataType:orders#attempts')
+    // A field that the change did not add has the new name before the change too.
+    const before = (d: typeof doc) => d.walkthroughs[0].before!.dataTypes.find((t) => t.id === 'orders')!
+    expect(before(next).fields.some((f) => f.name === 'attempts')).toBe(false)
+    next = applyCommand(next, { type: 'data.rename', element: 'field', id: 'orders', field: 'currency', value: 'currency_code' })
+    expect(before(next).fields.some((f) => f.name === 'currency_code')).toBe(true)
+    expect(next.walkthroughs[0].before!.dataTypes.find((t) => t.id === 'orders')!.fields.some((f) => f.name === 'currency')).toBe(false)
     next = applyCommand(next, { type: 'data.rename', element: 'field', id: 'order-items', field: 'order_id', value: 'order_ref' })
     expect(next.model.dataRelations.find((r) => r.id === 'rel-order-items')?.via).toBe('order_ref')
     // The same name on another table stays.

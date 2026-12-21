@@ -2,6 +2,20 @@
 
 Every package in this repository has the same version. The format has its own version, in `poneyVersion` (see [spec/SPEC.md](spec/SPEC.md)).
 
+## 0.8.0
+
+### The model before a change (format 0.5.0)
+
+- A change, and a design with `source.base`, hold the system before the change as a full model, in `before`, with the same members as `model`. An element that stays keeps its id. The walkthrough's `removed` is gone.
+- What is new, changed and removed follows from the two models (`compareModels(before, after)` in `@hattoriai/poney-core`, now for every kind of element). Marks are optional: a mark adds a note, or marks `changed` an element whose code changed and whose description did not. `marksOf(doc, walkthrough)` gives the states of both.
+- Rules: a change and a design with a base need `before`; a tour and a design of a new system have none (R14). A mark agrees with the two models, `before` is checked as a model, and a view may name elements of either model (R13). A line in both models joins the same two elements (R20): a line that moves is a new line.
+- Each mode draws its own model, laid out on its own: Before is a true picture of the system before the change, with no step that points at a new one and no hole where a new part will be. Change draws the two models together, each removed element where it was. `modeDocument(doc, walkthrough, mode)` gives the document of a mode. A view with nothing in a mode (a sequence that the change adds, before it) says so.
+- A sequence in a scene that focuses on some messages also draws a removed message among them or next to them.
+- `<poney-diagram>` and Studio move from one mode to the next: a box in both pictures moves to its new place, the rest fades out and in. Readers who ask for reduced motion get the new picture at once. `copyDrawing` and `playModeChange` in `@hattoriai/poney-diagrams` do it for any host.
+- A 0.4.0 document upgrades on read: `before` is the model without what is marked new, with what was removed, and without any element that names one it no longer has (a flow marked changed whose end is new becomes new). The removed entities join the views of the walkthrough that drew them. Every example and conformance document is 0.5.0.
+- `poney compare` and `poney check --git` read the states of a design and a change from their two models.
+- The guide asks agents to plan the scenes first: one scene for each point the reader must take away, usually two to four for a change, no scene only to show another kind of diagram, and no scene for routine changes. It tells them how to write `before`.
+
 ## 0.7.0
 
 ### Poney keeps its documents

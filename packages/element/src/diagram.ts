@@ -28,7 +28,7 @@
  * Events (bubbling, composed): poney-select { ref }, poney-hover { ref },
  * poney-ready { title, view }, poney-error { message, issues? }.
  */
-import { indexOf, marksOf, parseRef, refKey, validateDocument, type ModelIndex, type PoneyDocument, type PoneyExtension, type Ref, type ValidationIssue } from '@hattoriai/poney-core'
+import { indexOf, marksOf, modeDocument, parseRef, refKey, validateDocument, viewHasModel, type Mode, type ModelIndex, type PoneyDocument, type PoneyExtension, type Ref, type ValidationIssue } from '@hattoriai/poney-core'
 import { layoutView, setFonts, type Rect, type SceneBase, type ViewLayoutOptions } from '@hattoriai/poney-layout'
 import {
   createElement,
@@ -37,9 +37,11 @@ import {
   findTarget,
   fit,
   followFrame,
+  copyDrawing,
   Icon,
   LUCIDE,
   panViewBox,
+  playModeChange,
   resolve,
   sceneFrame,
   sceneLayoutOptions,
@@ -52,7 +54,6 @@ import {
   type Component,
   type Drawing,
   type FoundTarget,
-  type Mode,
   type RenderValue,
   type StoryState,
   type ViewBox,
@@ -82,6 +83,16 @@ interface Current {
   layoutKey: string
   /** A walkthrough scene draws as a story; a view on its own draws with its diagram renderer. */
   story: boolean
+  /** The mode of a change, and the index of the model that mode draws. */
+  mode: Mode
+  idx: ModelIndex
+}
+
+/** What a mode says when the scene's view has nothing in its model. */
+const NOTHING: Record<Mode, string> = {
+  before: 'Not there before the change.',
+  change: 'Nothing to show.',
+  after: 'Removed by the change.',
 }
 
 type Props = Record<string, unknown>
@@ -93,6 +104,8 @@ export class PoneyDiagramElement extends HTMLElement {
   #idx?: ModelIndex
   #svg?: SVGSVGElement
   #message?: HTMLElement
+  /** Says that the scene's view has nothing in the mode's model. */
+  #nothing?: HTMLElement
   #drawing?: Drawing<Props>
   #component?: Component<Props>
   #current?: Current
@@ -208,25 +221,59 @@ export class PoneyDiagramElement extends HTMLElement {
       return this.#fail((e as Error).message)
     }
     const story = !this.hasAttribute('view') && !!found.walkthrough
-    const options = this.#layoutOptions(found, story)
-    const layoutKey = JSON.stringify([found.view.id, found.walkthrough?.id, found.scene?.id, options])
+    // Each mode of a change draws its own model, laid out on its own.
+    const mode = story ? this.#mode() : 'after'
+    const drawn = story && found.walkthrough ? modeDocument(doc, found.walkthrough, mode) : doc
+    if (!viewHasModel(drawn, found.view)) return this.#showNothing(found, mode)
+    const modeIdx = drawn === doc ? idx : indexOf(drawn)
+    const options = this.#layoutOptions(found, story, modeIdx)
+    const layoutKey = JSON.stringify([found.view.id, found.walkthrough?.id, found.scene?.id, mode, options])
     let scene = this.#current?.layoutKey === layoutKey ? this.#current.scene : undefined
     if (!scene) {
       try {
         await this.#fonts()
-        scene = await layoutView(doc, found.view, options)
+        scene = await layoutView(drawn, found.view, options)
       } catch (e) {
         return this.#fail(`The view "${found.view.id}" could not be laid out: ${(e as Error).message}`)
       }
       // A newer update started while this one waited for the layout.
       if (run !== this.#run) return
     }
-    const first = !this.#current || this.#current.found.view.id !== found.view.id
-    this.#current = { found, scene, layoutKey, story }
+    const before = this.#current
+    const first = !before || before.found.view.id !== found.view.id
+    // Another mode of the same scene: the old picture moves to the new one.
+    const copy = !first && before.mode !== mode && before.found.scene?.id === found.scene?.id && !this.#nothing?.isConnected && this.#svg.firstElementChild ? copyDrawing(this.#svg) : undefined
+    this.#current = { found, scene, layoutKey, story, mode, idx: modeIdx }
     this.#message?.remove()
+    this.#nothing?.remove()
+    this.#svg.removeAttribute('hidden')
     this.#draw()
+    if (copy) playModeChange(this.#svg, copy)
     this.#frame(!first)
     if (first) this.#emit('poney-ready', { title: found.title, view: found.view.id })
+  }
+
+  #mode(): Mode {
+    const mode = this.getAttribute('mode')
+    return mode === 'before' || mode === 'after' ? mode : 'change'
+  }
+
+  /** The scene's view has nothing in this mode's model: a sequence that the change adds has nothing before it. */
+  #showNothing(found: FoundTarget, mode: Mode) {
+    if (!this.#svg) return
+    this.#nothing ??= Object.assign(document.createElement('p'), { className: 'poney-diagram-nothing' })
+    this.#nothing.textContent = NOTHING[mode]
+    this.#svg.replaceChildren()
+    this.#svg.setAttribute('hidden', '')
+    this.#drawing = undefined
+    this.#component = undefined
+    this.#current = undefined
+    this.#message?.remove()
+    if (!this.#nothing.isConnected) {
+      this.append(this.#nothing)
+      if (!reducedMotion()) this.#nothing.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 300 })
+    }
+    this.#emit('poney-ready', { title: found.title, view: found.view.id })
   }
 
   #target(doc: PoneyDocument) {
@@ -237,8 +284,9 @@ export class PoneyDiagramElement extends HTMLElement {
     return { view, walkthrough, scene }
   }
 
-  #layoutOptions(found: FoundTarget, story: boolean): ViewLayoutOptions {
-    if (story) return { ...sceneLayoutOptions(found.view, found.walkthrough, found.focus, found.callouts), ...(this.#collapsed ? { collapsed: this.#collapsed } : {}) }
+  #layoutOptions(found: FoundTarget, story: boolean, idx: ModelIndex): ViewLayoutOptions {
+    const marks = story && found.walkthrough ? marksOf(idx.doc, found.walkthrough) : undefined
+    if (story) return { ...sceneLayoutOptions(found.view, found.walkthrough, found.focus, found.callouts, marks), ...(this.#collapsed ? { collapsed: this.#collapsed } : {}) }
     const ui = this.#viewState.get(found.view.id)
     return { collapsed: ui?.collapsed, expanded: ui?.expandedTables, controlFlow: ui?.controlFlow }
   }
@@ -257,7 +305,7 @@ export class PoneyDiagramElement extends HTMLElement {
 
   #draw() {
     const cur = this.#current
-    const idx = this.#idx
+    const idx = cur?.idx
     if (!cur || !idx || !this.#svg) return
     const { found, scene } = cur
     const still = this.hasAttribute('still')
@@ -279,8 +327,8 @@ export class PoneyDiagramElement extends HTMLElement {
     if (cur.story) {
       const asStory = drawsAsStory(found.view)
       component = (asStory ? SceneStory : diagramFor(found.view)?.Renderer) as Component<Props>
-      props = asStory ? { view: found.view, scene, extra: found.walkthrough?.removed.entities } : { view: found.view, scene }
-      storyValue = this.#story(found)
+      props = { view: found.view, scene }
+      storyValue = this.#story(found, cur)
     } else {
       component = diagramFor(found.view)?.Renderer as Component<Props>
       props = { view: found.view, scene }
@@ -296,12 +344,11 @@ export class PoneyDiagramElement extends HTMLElement {
     }
   }
 
-  #story(found: FoundTarget): StoryState {
-    const mode = (this.getAttribute('mode') as Mode | null) ?? 'change'
+  #story(found: FoundTarget, cur: Current): StoryState {
     const step = this.getAttribute('trace-step')
     const state = storyState({
-      marks: found.walkthrough ? marksOf(found.walkthrough) : new Map(),
-      mode: mode === 'before' || mode === 'after' ? mode : 'change',
+      marks: found.walkthrough && this.#doc ? marksOf(this.#doc, found.walkthrough) : new Map(),
+      mode: cur.mode,
       view: found.view,
       focus: found.focus,
       callouts: found.callouts,
@@ -312,7 +359,7 @@ export class PoneyDiagramElement extends HTMLElement {
         this.#point(key)
         this.#draw()
       },
-      idx: this.#idx,
+      idx: cur.idx,
       walkthrough: found.walkthrough,
       effects: found.scene?.effects,
       badges: found.scene?.badges,
@@ -383,16 +430,16 @@ export class PoneyDiagramElement extends HTMLElement {
    */
   #frames(): { rect: Rect; whole: Rect } | undefined {
     const cur = this.#current
-    if (!cur || !this.#idx) return undefined
+    if (!cur) return undefined
     const { found, scene } = cur
     if (!cur.story) {
       const all = { x: 0, y: 0, w: scene.width, h: scene.height }
       return { rect: all, whole: all }
     }
-    const whole = sceneFrame(scene, found.view, found.focus, this.#idx, found.walkthrough)
+    const whole = sceneFrame(scene, found.view, found.focus, cur.idx, found.walkthrough)
     const step = this.getAttribute('trace-step')
     const ref = step === null || step === '' ? undefined : found.scene?.trace[Number(step)]?.ref
-    return { rect: followFrame(scene, whole, ref, this.#idx, found.walkthrough), whole }
+    return { rect: followFrame(scene, whole, ref, cur.idx, found.walkthrough), whole }
   }
 
   /** Frames the scene: at once, or with a glide from the last frame. */

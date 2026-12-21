@@ -24,7 +24,7 @@
       "file": "valid/walkthrough.poney",
       "valid": true,
       "rule": "\u00a75.8",
-      "description": "A walkthrough with a mark, a focused scene and a callout."
+      "description": "A walkthrough with the model before the change, a mark, a focused scene and a callout."
     },
     {
       "file": "valid/design.poney",
@@ -337,6 +337,34 @@
         "views.1.nodes.1",
         "views.1.entities.0",
         "views.1.collapsed.0"
+      ]
+    },
+    {
+      "file": "invalid/change-without-before.poney",
+      "valid": false,
+      "rule": "R14",
+      "description": "A change holds the model of the system before it in \"before\".",
+      "errorPaths": [
+        "walkthroughs.0.before"
+      ]
+    },
+    {
+      "file": "invalid/mark-against-models.poney",
+      "valid": false,
+      "rule": "R13",
+      "description": "A mark agrees with the two models: \"new\" only for an element that is not in \"before\", \"removed\" only for one that is not in the model.",
+      "errorPaths": [
+        "walkthroughs.0.marks.0.state",
+        "walkthroughs.0.marks.1.state"
+      ]
+    },
+    {
+      "file": "invalid/line-moves-ends.poney",
+      "valid": false,
+      "rule": "R20",
+      "description": "A line in both models joins the same two elements: a line that moves is a new line with a new id.",
+      "errorPaths": [
+        "walkthroughs.0.before.relationships.0"
       ]
     }
   ]
