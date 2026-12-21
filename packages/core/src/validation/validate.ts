@@ -26,7 +26,8 @@ export interface ValidationIssue {
 /** The closest candidates to an unknown id, for "did you mean" hints. */
 export function suggest(value: string, candidates: Iterable<string>, max = 3): string[] {
   const scored: [number, string][] = []
-  for (const c of candidates) {
+  // A candidate can come more than once, as an element in both the model and "before".
+  for (const c of new Set(candidates)) {
     const d = distance(value, c)
     const limit = Math.max(2, Math.floor(Math.max(value.length, c.length) / 3))
     if (d <= limit || c.includes(value) || value.includes(c)) scored.push([d, c])

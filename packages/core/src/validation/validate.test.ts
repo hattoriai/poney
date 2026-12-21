@@ -108,6 +108,13 @@ describe('walkthroughs (R13)', () => {
     expect(withExt(doc).issues.some((i) => i.path === `walkthroughs.0.before.relationships.${before.relationships.length}.source`)).toBe(true)
   })
 
+  it('names an element in both models once in a hint', () => {
+    const doc = clone(commerce)
+    doc.walkthroughs![0].scenes[0].callouts![0].target = 'entity:order-servic'
+    const issue = withExt(doc).issues.find((i) => i.path === 'walkthroughs.0.scenes.0.callouts.0.target')
+    expect(issue?.hint).toBe('Did you mean "entity:order-service"?')
+  })
+
   it('refuses a line that joins other elements before the change under the same id', () => {
     const doc = clone(commerce)
     const w = doc.walkthroughs![0] as Record<string, any>
